@@ -12,3 +12,6 @@ public/fonts/
 test-results/
 *.log
 .DS_Store
+
+# agent worktrees (local only)
+.claude/worktrees/
