@@ -1,0 +1,55 @@
+/* STUB styles — owned by the Covers agent. */
+.tape-spine,
+.tape-cover,
+.tape-back {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--tape-radius);
+  overflow: hidden;
+}
+.tape-spine {
+  background: var(--spine-bg);
+  color: var(--spine-fg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 8%;
+}
+.tape-spine__title {
+  writing-mode: vertical-rl;
+  font-size: 30px;
+  margin-bottom: auto;
+  margin-top: 30%;
+}
+.tape-spine__name {
+  font-family: var(--font-sans);
+  font-size: 8px;
+  letter-spacing: var(--tracking-wide);
+}
+.tape-cover {
+  background: var(--tape-cream);
+  color: var(--c-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8%;
+}
+.tape-cover__line {
+  font-family: var(--font-sans);
+  font-size: 9px;
+  letter-spacing: var(--tracking-label);
+}
+.tape-cover__title {
+  font-size: 48px;
+  text-align: center;
+}
+.tape-back {
+  background: var(--c-paper-light);
+}
+.tape-badge {
+  font-family: var(--font-display);
+  font-size: 12px;
+  border: 1px solid currentColor;
+  padding: 1px 3px;
+}

@@ -1,0 +1,39 @@
+{
+  "name": "rahatkhan.github.io",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The Rahat Khan Collection — personal site as a shelf of VHS tapes.",
+  "scripts": {
+    "theme": "tsx scripts/gen-theme.ts",
+    "content": "tsx scripts/content/build.ts",
+    "fonts": "tsx scripts/fonts.ts",
+    "prepare-all": "npm run theme && npm run fonts && npm run content",
+    "dev": "npm run prepare-all && vite",
+    "build": "npm run prepare-all && tsc --noEmit && vite build && tsx scripts/prerender.ts",
+    "preview": "vite preview --port 4173",
+    "typecheck": "tsc --noEmit",
+    "todo": "tsx scripts/todo.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "gsap": "^3.15.1"
+  },
+  "devDependencies": {
+    "@fontsource-variable/instrument-sans": "^5.3.0",
+    "@fontsource-variable/newsreader": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.0",
+    "@types/node": "^26.6.6",
+    "gray-matter": "^4.0.3",
+    "marked": "^18.2.1",
+    "opentype.js": "^2.0.0",
+    "playwright": "^1.65.1",
+    "sharp": "^0.35.5",
+    "subset-font": "^2.9.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
+  }
+}

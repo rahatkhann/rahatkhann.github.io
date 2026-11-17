@@ -1,0 +1,14 @@
+node_modules/
+dist/
+# third-party reference video: never commit
+reference/
+# generated at build time
+src/generated/
+src/theme/tokens.css
+src/styles/fonts.css
+public/generated/
+public/fonts/
+.cache/
+test-results/
+*.log
+.DS_Store
