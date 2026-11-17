@@ -1,2 +1,106 @@
-/** STUB: owned by the Frame agent. Keep the signature. */
-export function initCursor(_root: HTMLElement): void {}
+/**
+ * Custom cursor: thin ink ring + dot; morphs to a burgundy "OPEN" disc.
+ * Fine pointer only, not reduced-motion / forced-colors. One rAF loop that sleeps when settled.
+ */
+import './cursor.css';
+import { bus } from '../bus';
+import { finePointer, reducedMotion } from '../motion';
+import { motion } from '../theme/tokens';
+import type { CursorState } from '../types';
+
+export function initCursor(root: HTMLElement): void {
+  if (!finePointer() || reducedMotion() || window.matchMedia('(forced-colors: active)').matches) return;
+
+  root.innerHTML =
+    '<div class="cursor" data-state="default">' +
+    '<div class="cursor__ring"></div><div class="cursor__dot"></div>' +
+    '<div class="cursor__disc"><span class="cursor__label t-micro">Open</span></div></div>';
+  const cursor = root.firstElementChild as HTMLElement;
+  const label = cursor.querySelector('.cursor__label') as HTMLElement;
+  document.documentElement.classList.add('has-custom-cursor');
+
+  let tx = -100;
+  let ty = -100;
+  let x = tx;
+  let y = ty;
+  let seen = false;
+  let pinned: { x: number; y: number } | null = null;
+  let busState: CursorState = 'default';
+  let autoHover = false;
+  let outside = false;
+  let raf = 0;
+
+  const render = () => {
+    const state: CursorState = busState === 'default' && autoHover ? 'hover' : busState;
+    cursor.dataset.state = state;
+    cursor.classList.toggle('is-away', outside || !seen);
+  };
+
+  const tick = () => {
+    raf = 0;
+    const gx = pinned ? pinned.x : tx;
+    const gy = pinned ? pinned.y : ty;
+    x += (gx - x) * motion.cursorLerp;
+    y += (gy - y) * motion.cursorLerp;
+    if (Math.abs(gx - x) < 0.05 && Math.abs(gy - y) < 0.05) {
+      x = gx;
+      y = gy;
+    } else {
+      raf = requestAnimationFrame(tick);
+    }
+    cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  };
+  const wake = () => {
+    if (!raf) raf = requestAnimationFrame(tick);
+  };
+
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      tx = e.clientX;
+      ty = e.clientY;
+      if (!seen) {
+        seen = true;
+        x = tx;
+        y = ty;
+      }
+      outside = false;
+      const t = e.target as Element | null;
+      const h = !!t?.closest?.('a, button, [role="button"], summary');
+      if (h !== autoHover) autoHover = h;
+      render();
+      wake();
+    },
+    { passive: true },
+  );
+  document.documentElement.addEventListener('mouseleave', () => {
+    outside = true;
+    render();
+  });
+  document.documentElement.addEventListener('mouseenter', () => {
+    outside = false;
+    render();
+  });
+  window.addEventListener('blur', () => {
+    outside = true;
+    render();
+  });
+
+  bus.on('cursor:state', ({ state, label: text }) => {
+    busState = state;
+    label.textContent = text ?? 'Open';
+    render();
+  });
+  bus.on('cursor:pin', (p) => {
+    pinned = p;
+    if (p && !seen) {
+      seen = true;
+      x = p.x;
+      y = p.y;
+    }
+    render();
+    wake();
+  });
+  render();
+}

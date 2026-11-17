@@ -141,3 +141,55 @@ a {
     scroll-behavior: auto !important;
   }
 }
+
+/* === Frame agent: global a11y / mobile / motion === */
+:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 3px;
+}
+a:focus-visible,
+button:focus-visible,
+[tabindex]:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 3px;
+}
+[tabindex='-1']:focus:not(:focus-visible) {
+  outline: none;
+}
+::selection {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+@media (pointer: coarse) {
+  .btn-outline {
+    min-height: var(--layout-tap-target);
+    min-width: var(--layout-tap-target);
+  }
+  button,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+  .btn-outline,
+  .btn-outline--accent {
+    border-color: ButtonText;
+  }
+}
+/* === end Frame agent block === */

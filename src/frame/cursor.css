@@ -1,0 +1,79 @@
+/* Custom cursor. Everything morphs through transform + opacity only. */
+#cursor-root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-cursor);
+  pointer-events: none;
+}
+.cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  will-change: transform;
+  transition: opacity var(--dur-fade) ease;
+}
+.cursor.is-away,
+.cursor[data-state='hidden'] {
+  opacity: 0;
+}
+.cursor__ring,
+.cursor__dot,
+.cursor__disc {
+  position: absolute;
+  border-radius: 50%;
+  transition: transform 280ms var(--ease-out-expo), opacity var(--dur-fade) ease;
+}
+.cursor__ring {
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border: 1px solid var(--c-ink);
+}
+.cursor__dot {
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  background: var(--c-ink);
+}
+.cursor__disc {
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  display: grid;
+  place-items: center;
+  transform: scale(0.5625); /* 36 / 64: grows out of the ring */
+  opacity: 0;
+}
+.cursor__label {
+  letter-spacing: var(--tracking-label);
+}
+.cursor[data-state='hover'] .cursor__ring {
+  transform: scale(1.25);
+}
+.cursor[data-state='open'] .cursor__ring {
+  transform: scale(1.78);
+  opacity: 0;
+}
+.cursor[data-state='open'] .cursor__dot {
+  opacity: 0;
+}
+.cursor[data-state='open'] .cursor__disc {
+  transform: scale(1);
+  opacity: 1;
+}
+
+/* Hide the native cursor only while ours is active; keep it for text entry. */
+html.has-custom-cursor,
+html.has-custom-cursor * {
+  cursor: none !important;
+}
+html.has-custom-cursor input,
+html.has-custom-cursor textarea,
+html.has-custom-cursor select,
+html.has-custom-cursor [contenteditable]:not([contenteditable='false']) {
+  cursor: text !important;
+}
