@@ -6,7 +6,7 @@ import { marked } from 'marked';
 import { tape, art, onTape } from '../../src/theme/tokens.ts';
 import { itemRoute, BADGE, COVER_LINE } from '../../src/routes.ts';
 import type { Item, ItemFrontmatter, SiteConfig, Links, Content } from '../../src/types.ts';
-import { processItemImages } from './images.ts';
+import { processItemImages, generateSiteAssets } from './images.ts';
 import { ROOT, CONTENT_DIR } from './paths.ts';
 
 const TYPES = ['project', 'vlog', 'experience', 'me'];
@@ -66,6 +66,7 @@ export async function build() {
   }
   items.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 
+  await generateSiteAssets(items, site);
   const out: Content = { site, links, items };
   mkdirSync(join(ROOT, 'src/generated'), { recursive: true });
   writeFileSync(join(ROOT, 'src/generated/content.json'), JSON.stringify(out, null, 2));

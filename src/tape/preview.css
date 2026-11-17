@@ -1,0 +1,58 @@
+/* Dev-only preview of the tape faces. Not part of the app bundle. */
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('/node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Instrument Sans Variable';
+  src: url('/node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: block;
+}
+body {
+  margin: 0;
+  padding: 24px;
+  overflow: auto;
+  font-family: var(--font-sans);
+}
+h2 {
+  font: 600 11px/1 var(--font-sans);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin: 28px 0 12px;
+}
+.row {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.box {
+  position: relative;
+  flex: none;
+}
+.box.spine77 {
+  width: 77px;
+  height: 462px;
+}
+.box.spine40 {
+  width: 40px;
+  height: 240px;
+}
+.box.cover250 {
+  width: 250px;
+  height: 462.5px;
+}
+.box.cover420 {
+  width: 420px;
+  height: 777px;
+}
+.box.back250 {
+  width: 250px;
+  height: 462.5px;
+}
+.box {
+  filter: drop-shadow(0 6px 8px rgba(var(--c-shadow), 0.25));
+}
