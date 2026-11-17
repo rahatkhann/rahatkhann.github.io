@@ -1,0 +1,359 @@
+/* Shelf. All values from tokens; --W --H --D --base are set by src/shelf/index.ts. */
+.sh-root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-shelf);
+  overflow: hidden;
+  outline: none;
+  --sh-edge: calc(var(--space-6) + var(--space-2));
+  --sh-meta-top: calc(var(--base) + var(--space-7));
+}
+
+/* ---- stage ---- */
+.sh-stage {
+  position: absolute;
+  inset: 0;
+  perspective: var(--perspective);
+  perspective-origin: 50% calc(var(--base) - var(--H) / 2);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+.sh-root.is-dragging .sh-stage {
+  cursor: grabbing;
+}
+.sh-slot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+.sh-box {
+  position: absolute;
+  left: calc(var(--W) / -2);
+  top: calc(var(--H) * -1);
+  width: var(--W);
+  height: var(--H);
+  transform-style: preserve-3d;
+  will-change: transform;
+  outline: none;
+}
+.sh-box:focus-visible::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 2px solid var(--c-accent);
+  pointer-events: none;
+  transform: translateZ(calc(var(--D) / 2 + 2px));
+}
+.sh-face {
+  position: absolute;
+  background: var(--spine, var(--tape-cream));
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  container-type: size;
+  overflow: hidden;
+  border-radius: var(--tape-radius);
+}
+.sh-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--c-shadow));
+  opacity: var(--shade, 0);
+  pointer-events: none;
+}
+.sh-face--front {
+  --shade: calc(0.55 * (1 - var(--o, 0)));
+  width: var(--W);
+  height: var(--H);
+  transform: translateZ(calc(var(--D) / 2));
+}
+.sh-face--spine {
+  --shade: calc(0.35 * var(--o, 0));
+  width: var(--D);
+  height: var(--H);
+  left: calc((var(--W) - var(--D)) / 2);
+  transform: rotateY(-90deg) translateZ(calc(var(--W) / 2));
+}
+.sh-face--back {
+  --shade: 0.5;
+  width: var(--W);
+  height: var(--H);
+  transform: rotateY(180deg) translateZ(calc(var(--D) / 2));
+}
+.sh-face--right {
+  --shade: 0.5;
+  width: var(--D);
+  height: var(--H);
+  left: calc((var(--W) - var(--D)) / 2);
+  transform: rotateY(90deg) translateZ(calc(var(--W) / 2));
+}
+.sh-face--top {
+  --shade: 0.4;
+  width: var(--W);
+  height: var(--D);
+  top: calc((var(--H) - var(--D)) / 2);
+  transform: rotateX(90deg) translateZ(calc(var(--H) / 2));
+}
+
+/* contact shadow on the shelf line (flat, never rotates) */
+.sh-shadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--W);
+  height: var(--space-8);
+  transform: translateX(-50%);
+  background: linear-gradient(to bottom, rgba(var(--c-shadow), 0.14), rgba(var(--c-shadow), 0));
+  pointer-events: none;
+}
+
+/* play disc, 45% outside the selected cover's lower-left edge */
+.sh-disc {
+  position: absolute;
+  left: calc(var(--space-4) * -1);
+  bottom: var(--space-5);
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--c-accent);
+  border-radius: 50%;
+  background: var(--c-paper);
+  color: var(--c-accent);
+  transform: translateZ(calc(var(--D) / 2 + 1px));
+  backface-visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.sh-disc svg {
+  margin-left: 2px;
+}
+
+/* ---- title block ---- */
+.sh-meta {
+  position: absolute;
+  top: var(--sh-meta-top);
+  left: 50%;
+  width: min(100% - var(--space-9) * 2, 36rem);
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+  z-index: 2;
+}
+.sh-meta__mask {
+  display: grid;
+  overflow: hidden;
+  padding-block: var(--space-1);
+}
+.sh-meta__item {
+  grid-area: 1 / 1;
+}
+.sh-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: var(--fs-h3);
+  line-height: var(--lh-tight);
+  letter-spacing: 0;
+}
+.sh-sub {
+  margin: var(--space-2) 0 0;
+}
+.sh-year {
+  margin: var(--space-1) 0 0;
+  color: var(--c-ink-muted);
+}
+
+/* ---- arrows ---- */
+.sh-arrow {
+  position: absolute;
+  top: calc(var(--sh-meta-top) + var(--space-1));
+  width: var(--layout-tap-target);
+  height: var(--layout-tap-target);
+  display: grid;
+  place-items: center;
+  color: var(--c-ink);
+  z-index: 2;
+  transition: color var(--dur-fade) ease;
+}
+.sh-arrow:hover {
+  color: var(--c-accent);
+}
+.sh-arrow--prev {
+  left: var(--sh-edge);
+}
+.sh-arrow--next {
+  right: var(--sh-edge);
+}
+
+/* ---- filters ---- */
+.sh-filters-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: max(calc(var(--space-9) + var(--space-3)), calc(var(--base) - var(--H) - 78px));
+  z-index: 2;
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sh-filters-wrap::-webkit-scrollbar {
+  display: none;
+}
+.sh-filters {
+  display: flex;
+  align-items: stretch;
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+  width: max-content;
+}
+.sh-tab {
+  min-height: 28px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--c-rule);
+  margin-left: -1px;
+  white-space: nowrap;
+  background: transparent;
+  transition: background-color var(--dur-fade) ease, color var(--dur-fade) ease, border-color var(--dur-fade) ease;
+}
+.sh-tab:first-child {
+  margin-left: 0;
+}
+.sh-tab:hover {
+  background: rgba(var(--c-shadow), 0.07);
+}
+.sh-tab[aria-pressed='true'] {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+  color: var(--c-on-accent);
+  position: relative;
+}
+.sh-tab--list {
+  margin-left: var(--space-4);
+}
+.sh-tab:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---- list view ---- */
+.sh-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--space-9);
+  top: calc(max(calc(var(--space-9) + var(--space-3)), calc(var(--base) - var(--H) - 78px)) + var(--space-8));
+  overflow-y: auto;
+  z-index: 1;
+  padding-inline: var(--space-5);
+}
+.sh-list[hidden] {
+  display: none;
+}
+.sh-list__inner {
+  max-width: 56rem;
+  margin-inline: auto;
+  padding-bottom: var(--space-7);
+}
+.sh-group {
+  margin-top: var(--space-7);
+}
+.sh-group:first-child {
+  margin-top: 0;
+}
+.sh-group__title {
+  margin: 0;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--c-rule);
+  color: var(--c-ink);
+}
+.sh-group__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sh-li {
+  display: grid;
+  grid-template-columns: var(--space-8) minmax(0, 1fr) auto var(--space-6);
+  align-items: baseline;
+  column-gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid rgba(var(--c-shadow), 0.22);
+  text-decoration: none;
+  color: var(--c-ink);
+}
+.sh-li__title {
+  font-family: var(--font-serif);
+  font-size: var(--fs-lede);
+  line-height: var(--lh-tight);
+  transition: color var(--dur-fade) ease;
+}
+.sh-li__year {
+  color: var(--c-ink-muted);
+}
+.sh-li__arrow {
+  justify-self: end;
+  color: var(--c-accent);
+  opacity: 0;
+  transform: translateX(calc(var(--space-2) * -1));
+  transition: opacity var(--dur-fade) ease, transform var(--dur-fade) var(--ease-out-expo);
+}
+.sh-li:hover .sh-li__title,
+.sh-li:focus-visible .sh-li__title {
+  color: var(--c-accent);
+}
+.sh-li:hover .sh-li__arrow,
+.sh-li:focus-visible .sh-li__arrow {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---- mobile ---- */
+@media (max-width: 719.98px) {
+  .sh-root {
+    --sh-edge: var(--space-1);
+    --sh-meta-top: calc(var(--base) + var(--space-6));
+  }
+  .sh-tab {
+    min-height: var(--layout-tap-target);
+    padding-inline: var(--space-4);
+  }
+  .sh-meta {
+    width: calc(100% - var(--space-9));
+  }
+  .sh-title {
+    font-size: var(--fs-h3);
+  }
+  .sh-li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--space-1);
+  }
+  .sh-li__year,
+  .sh-li__arrow {
+    display: none;
+  }
+  .sh-li__kicker {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .sh-list {
+    padding-inline: var(--space-4);
+    bottom: var(--space-8);
+  }
+}
+
+.sh-root.is-inactive .sh-stage,
+.sh-root.is-inactive .sh-arrow,
+.sh-root.is-inactive .sh-filters-wrap {
+  pointer-events: none;
+}
+.sh-root.is-list .sh-meta,
+.sh-root.is-list .sh-arrow,
+.sh-root.is-list .sh-stage {
+  visibility: hidden;
+}
