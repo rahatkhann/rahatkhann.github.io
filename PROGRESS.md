@@ -14,10 +14,10 @@ Everything is merged into `main`. The agent worktrees and branches have been rem
   - List mode per shelf opens with the same transition from the row thumbnail.
   - A "List all" index is linked from the footer.
 - **Shelf**
-  - 3D tape boxes with an infinite loop.
+  - 3D objects; a shelf loops infinitely only when its items overfill the width.
   - Selection moves with ←/→ keys, buttons, wheel, drag, swipe or a click on a spine.
   - Neighbouring spines wobble on a spring.
-  - Filters (ALL / PROJECTS / VLOGS / EXPERIENCE / ME), plus a list view.
+  - Shelf tabs (ME / PROJECTS / EXPERIENCE / VLOGS) and a per-shelf list view.
   - Keyboard and screen-reader support.
 - **Covers**
   - Covers are generated at build time from `/content` in a two-colour risograph style.
