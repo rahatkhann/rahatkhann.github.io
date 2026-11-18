@@ -2,7 +2,8 @@
 import type { CursorState, Filter, ItemType } from './types';
 
 export type View = 'room' | 'shelf' | 'detail';
-export type NavTarget = { to: 'room' } | { to: 'shelf'; type: ItemType; select?: string };
+/** Navigation requests. `item` opens that item's detail page (from anywhere, with its shelf behind). */
+export type NavTarget = { to: 'room' } | { to: 'shelf'; type: ItemType; select?: string } | { to: 'item'; id: string };
 
 export interface Events {
   /** Selection changed on the shelf. source = how it happened. */
@@ -26,7 +27,14 @@ export interface Events {
   'nav:state': { view: View; shelf: ItemType | null };
   /** The bookcase changed its active shelf by itself (↑/↓, wheel, swipe, dimmed-shelf click). */
   'shelf:changed': { type: ItemType };
+  /** The room's SVG is mounted and its objects registered (features can query the DOM now). */
+  'room:ready': Record<string, never>;
+  /** The room just came on / went off stage (router). */
+  'room:stage': { on: boolean };
+  /** A room object was used (pointer, key, guide, terminal); for analytics-free side effects like the soft click. */
+  'room:act': { id: string; source: ActSource };
 }
+export type ActSource = 'pointer' | 'key' | 'guide' | 'terminal';
 
 type Handler<T> = (payload: T) => void;
 const handlers = new Map<keyof Events, Set<Handler<any>>>();

@@ -1,4 +1,4 @@
-/* The room (opening screen): one inline SVG illustration + a paper-grain layer. */
+/* The room (opening screen): one inline SVG illustration + a paper-grain layer + a UI layer. */
 .room {
   position: fixed;
   inset: 0;
@@ -9,9 +9,13 @@
 .room.is-offstage {
   visibility: hidden;
 }
+.room-cam,
 .room-stage {
   position: absolute;
   inset: 0;
+}
+.room-cam {
+  will-change: transform;
 }
 .room-svg {
   display: block;
@@ -33,6 +37,72 @@
   background-size: 320px 320px;
   will-change: transform;
 }
+.room-ui {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* ---------- interactive objects (objects.ts) ---------- */
+.room-svg .is-interactive {
+  cursor: pointer;
+  outline: none;
+}
+.room-svg .can-lift {
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.room-svg .can-lift.is-hot {
+  transform: translateY(-3px);
+}
+/* hover/focus: the object's ink outlines turn burgundy and a touch heavier (paper/colour strokes keep theirs) */
+.room-svg .is-hot:not([data-shelf]) > .i .k:not([stroke]),
+.room-svg .is-hot:not([data-shelf]) > .i .k[stroke="#1A1412"] {
+  stroke: var(--c-accent);
+}
+.room-svg .is-hot:not([data-shelf]) > .i {
+  filter: drop-shadow(0 0 0.35px var(--c-accent));
+}
+/* shelves: the whole row is the target, so outline the row instead of recolouring every spine */
+.room-svg .hit-shelf {
+  stroke: none;
+}
+.room-svg [data-shelf].is-hot .hit-shelf {
+  stroke: var(--c-accent);
+  stroke-width: 3;
+}
+.room-svg [data-shelf].can-lift.is-hot {
+  transform: none; /* the row stays put; its books do the moving */
+}
+/* keyboard focus ring (a rect moved onto the focused object's box) */
+.room-ring {
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 2.5;
+  pointer-events: none;
+}
+/* the tag label: 12px tracked caps on a small cream label with a 1px ink border, always on top */
+.room-tag {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: calc(var(--z-header) + 2);
+  padding: 4px 8px 3px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--c-ink);
+  background: var(--c-paper-light);
+  border: 1px solid var(--c-ink);
+  pointer-events: none;
+}
+.room-tag[hidden] {
+  display: none;
+}
+
 .room-hint {
   display: none;
 }
@@ -47,6 +117,9 @@
     translate: -50% 0;
     margin: 0;
     padding: var(--space-1) var(--space-3);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--c-ink);
     background: var(--c-paper);
     border: 1px solid var(--c-rule);
     white-space: nowrap;
@@ -71,5 +144,10 @@
     width: auto;
     aspect-ratio: 1600 / 1000;
     overflow: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-svg .can-lift {
+    transition: none;
   }
 }

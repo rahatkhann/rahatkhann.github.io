@@ -4,11 +4,12 @@
  * desk corner → media console → floor objects.
  */
 import { defs } from './art/defs';
-import { clock, pendant, rug, skyNow, wallAndFloor, windowAndSky } from './art/base';
+import { pendant, rug, skyNow, wallAndFloor, windowAndSky } from './art/base';
 import { arduino, chair, desk, drawer, envelope, iron, lamp, laptop, mug, scope } from './art/desk';
 import { bookcase } from './art/bookcase';
 import { ball, calendar, corkboard, plant } from './art/right';
-import { console_, flag, jersey, turntable, tvSet } from './art/media';
+import { console_, turntable, tvSet } from './art/media';
+import { clock, flag, jersey } from './art/wall';
 import type { Content } from '../types';
 
 export const SCENE = { w: 1600, h: 1000 };
@@ -43,5 +44,5 @@ export function sceneSVG(c: Content): string {
     on('plant') ? plant() : '',
     on('ball') ? ball() : '',
   ];
-  return `<svg class="room-svg" viewBox="0 0 ${SCENE.w} ${SCENE.h}" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Rahat Khan's room: a desk by the window, a tall bookcase with four shelves, a TV and a jersey on the wall" focusable="false">${defs()}<g class="scene">${parts.join('')}</g></svg>`;
+  return `<svg class="room-svg" viewBox="0 0 ${SCENE.w} ${SCENE.h}" preserveAspectRatio="xMidYMax meet" role="group" aria-label="Rahat Khan's room. Every object you can use is a button; the Room guide in the footer lists them all.">${defs()}<g class="scene">${parts.join('')}</g></svg>`;
 }

@@ -86,38 +86,6 @@ export function pendant(): string {
   return obj('pendant', col, inkL, 'data-sway');
 }
 
-/**
- * Wall clock above the window, set to the time it was drawn. Hands are groups (.clock-h/.clock-m/
- * .clock-s) rotated about the centre; the room ticks them via their transform attribute.
- */
-export const CLOCK = { cx: 150, cy: 122, r: 30 };
-export function clock(now = new Date()): string {
-  const { cx, cy, r } = CLOCK;
-  const face = r - 6;
-  let ticks = '';
-  for (let i = 0; i < 12; i++) {
-    const a = (i * Math.PI) / 6, l = i % 3 ? 2.6 : 5;
-    ticks += `M${n(cx + Math.sin(a) * (face - 1))} ${n(cy - Math.cos(a) * (face - 1))}L${n(cx + Math.sin(a) * (face - 1 - l))} ${n(cy - Math.cos(a) * (face - 1 - l))}`;
-  }
-  const h = now.getHours() % 12, m = now.getMinutes(), sec = now.getSeconds();
-  const hand = (cls: string, deg: number, d: string, w: number, stroke: string = color.ink) =>
-    `<g class="${cls}" transform="rotate(${n(deg)} ${cx} ${cy})"><path d="${d}" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" fill="none"/></g>`;
-  const col = hatch(E(cx + 3, cy + 4, r, r), 'h45d', 'opacity=".5"') + fill(E(cx, cy, r, r), SPOT.ochreTint) + fill(E(cx, cy, face, face), PAPER); // shadow on the wall, then the clock
-  const inkL =
-    hatch(`M${cx} ${cy - r}A${r} ${r} 0 0 1 ${cx} ${cy + r}L${cx} ${cy + face}A${face} ${face} 0 0 0 ${cx} ${cy - face}Z`, 'h45') +
-    ink(E(cx, cy, r, r), 1.4) +
-    ink(E(cx, cy, face, face), 1) +
-    ink(ticks, 0.9) +
-    `<text x="${cx}" y="${cy - 9}" class="t-serif" font-size="8" text-anchor="middle">12</text>` +
-    hand('clock-h', (h + m / 60) * 30, `M${cx} ${cy + 3}V${cy - 11}`, 2.2) +
-    hand('clock-m', (m + sec / 60) * 6, `M${cx} ${cy + 4}V${cy - 18}`, 1.4) +
-    hand('clock-s', sec * 6, `M${cx} ${cy + 6}V${cy - 19}`, 0.7, SPOT.vermilion) +
-    `<circle cx="${cx}" cy="${cy}" r="1.8" fill="${color.ink}"/>` +
-    ink(L(cx, cy - r, cx, cy - r - 8), 0.8) +
-    `<circle cx="${cx}" cy="${cy - r - 9}" r="1.6" fill="${color.ink}"/>`;
-  return obj('clock', col, inkL);
-}
-
 export type Sky = 'day' | 'evening' | 'night';
 export function skyNow(d = new Date()): Sky {
   const h = d.getHours() + d.getMinutes() / 60;

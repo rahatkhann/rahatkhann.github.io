@@ -58,7 +58,10 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
     tabEls.set(s.type, a);
     tabs.append(a);
   }
-  right.append(tabs);
+  // the global sound toggle (rendered by the room's media feature) sits next to the tabs
+  const sound = el('div', 'frame__sound');
+  sound.id = 'frame-sound';
+  right.append(sound, tabs);
 
   header.replaceChildren(left, center, right);
 

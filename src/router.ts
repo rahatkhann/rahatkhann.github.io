@@ -138,7 +138,14 @@ export function initRouter(shelf: ShelfAPI, room: RoomAPI): void {
   };
 
   /* ---------- requests ---------- */
-  bus.on('nav:go', (n: NavTarget) => void navigate(n.to === 'room' ? { view: 'room' } : { view: 'shelf', type: n.type, select: n.select }));
+  bus.on('nav:go', (n: NavTarget) => {
+    if (n.to === 'item') {
+      const item = byId(n.id);
+      if (item) void navigate({ view: 'detail', item });
+      return;
+    }
+    void navigate(n.to === 'room' ? { view: 'room' } : { view: 'shelf', type: n.type, select: n.select });
+  });
 
   bus.on('tape:open', ({ id }) => {
     const item = byId(id);
