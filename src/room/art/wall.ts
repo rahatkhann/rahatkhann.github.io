@@ -71,7 +71,7 @@ export function jersey(cfg: RoomConfig['jersey']): string {
       : `<text x="1290" y="486" class="t-cap" font-size="12" text-anchor="middle" style="fill:${trim};letter-spacing:.2em">${cfg.name}</text>` +
         `<text x="1290" y="546" class="t-serif" font-size="50" text-anchor="middle" style="fill:${trim}">${cfg.number}</text>`);
   const flip = (inner: (s: 'front' | 'back') => string) =>
-    `<g class="jersey-shirt" style="transform-origin:1290px 500px"><g class="jersey-front">${inner('front')}</g><g class="jersey-back" display="none">${inner('back')}</g></g>`;
+    `<g class="jersey-hang"><g class="jersey-shirt"><g class="jersey-front">${inner('front')}</g><g class="jersey-back" display="none">${inner('back')}</g></g></g>`;
   const hook =
     ink(`M${hookX} ${hookY}q6 0 6 6t-6 6`, 1.4) +
     `<circle cx="${hookX}" cy="${hookY - 3}" r="2.2" fill="${SPOT.ochre}" stroke="${INK}" stroke-width=".8"/>` +

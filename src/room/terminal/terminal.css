@@ -1,0 +1,142 @@
+/* The laptop terminal: cream paper, ink text, burgundy prompt, a monospace stack. */
+.pn-terminal .pn__body {
+  padding: 0;
+}
+.tm {
+  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--c-ink);
+  background: var(--c-paper-light);
+}
+.tm__log {
+  height: min(46vh, 380px);
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  overscroll-behavior: contain;
+  outline: none;
+}
+.tm__line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tm__dim {
+  color: var(--c-ink-muted);
+}
+.tm__err {
+  color: var(--c-accent);
+}
+.tm__p,
+.tm__prompt {
+  color: var(--c-accent);
+  font-weight: 700;
+}
+.tm__line a {
+  color: var(--c-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.tm__line a:hover {
+  color: var(--c-accent-hover);
+}
+.tm__art {
+  margin: var(--space-2) 0;
+  font: inherit;
+  line-height: 1.25;
+  white-space: pre;
+  overflow-x: auto;
+}
+.tm__form {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  border-top: 1px solid var(--c-ink);
+}
+.tm__prompt {
+  white-space: nowrap;
+}
+.tm__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0;
+  font: inherit;
+  color: var(--c-ink);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  caret-color: var(--c-accent);
+}
+.tm__input:focus,
+.tm__input:focus-visible {
+  outline: none;
+}
+.tm__form:focus-within {
+  box-shadow: inset 0 -2px 0 var(--c-accent);
+}
+.tm__fetch {
+  display: flex;
+  gap: var(--space-4);
+  margin: var(--space-2) 0;
+  align-items: flex-start;
+}
+.tm__fetch pre {
+  margin: 0;
+  font: inherit;
+  line-height: 1.25;
+  color: var(--c-accent);
+}
+.tm__fetch-head {
+  font-weight: 700;
+  color: var(--c-accent);
+  border-bottom: 1px solid var(--c-ink);
+  margin-bottom: 2px;
+}
+.tm__fetch-info b {
+  color: var(--c-accent);
+  font-weight: 700;
+}
+.tm__swatches {
+  display: flex;
+  gap: 4px;
+  margin-top: var(--space-2);
+}
+.tm__swatches i {
+  width: 18px;
+  height: 12px;
+  border: 1px solid var(--c-ink);
+}
+.tm__swatches i:nth-child(1) {
+  background: var(--c-accent);
+}
+.tm__swatches i:nth-child(2) {
+  background: var(--tape-ochre);
+}
+.tm__swatches i:nth-child(3) {
+  background: var(--c-ink);
+}
+.tm__swatches i:nth-child(4) {
+  background: var(--c-paper);
+}
+@media (max-width: 719.98px) {
+  .tm__log {
+    height: 38vh;
+  }
+  .tm__input {
+    font-size: 16px; /* no iOS zoom on focus */
+  }
+  .tm__fetch {
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+}
+@media (max-width: 719.98px) {
+  .pn-terminal {
+    max-height: 56vh !important;
+  }
+  .tm__log {
+    height: 30vh;
+  }
+}
