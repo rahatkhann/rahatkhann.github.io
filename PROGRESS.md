@@ -1,8 +1,38 @@
 # Progress
 
-> **Resume here (paused 2026-11-18, last commit 9752d56).** The refinement brief is at the step 6 checkpoint. The three room layouts were shown to the user with the pick **B**, and their confirmation is still pending. Ask for it, or take the user's answer, then do step 7 (the "To do in step 7" list under "Room layouts" below), then step 8 QA. Setup: `npm run build && npx vite preview --port 4173`, then compare with `/room?layout=A|B|C`. Read the whole brief section below first; the user may re-paste the brief after a /clear.
+> **Resume here.** Brief "Room refinement, part 2" (received 2026-11-18). Read the section below, then `git log --oneline -10`. Dev: `npm run dev`; QA: `node scripts/qa/room.mjs http://localhost:5173 .cache/qa/r2 <tag>` (screenshots at 1440/1920/390 + a centring/overlap/cord/rug report).
 
-## In progress: "Room + homepage refinement" (brief received 2026-11-18)
+## In progress: "Room refinement, part 2" (brief received 2026-11-18)
+The user picked layout **C**. Lock it in (A/B/C switch removed), then the changes below. Keep the art style, palette, fonts and every feature unless the brief says otherwise. Main session only; commit after each step; never push.
+
+| Step | Status |
+|---|---|
+| 1. Layout on C: bookcase centred under the name; scene ≤ 94vw / 1760px; flags as a matched pair; plant moved; envelope 1.5×; chai mug (+ terminal `chai`); pendant cord clear of the header; rug above the footer; leftover step-7 items | done (this commit) |
+| 2. Cursor: 10px burgundy dot at the pointer + small OPEN pill offset below-right (flips at edges); ring stays 24px | — |
+| 3. Soccer ball: 2D floor physics (kick from the clicked side, flick by drag, rolling = distance / radius, friction, bounces, perspective scale, collisions, idle return, 120Hz fixed step + interpolation) | — |
+| 4. Kitten (room.json colour + name; behaviour state machine; pet / wake; terminal cat, pet, feed; food bowl) | — |
+| 5. QA: 1440 / 1920 / 390 screenshots, recorded ball kick + kitten behaviours, cursor never covers, no overlaps | — |
+
+**Step 1 notes.**
+- **One layout.** `src/room/layout.ts` holds the single layout (C, rebalanced). The scene is now **1760 × 1000** (`SCENE_W`), and the bookcase (580 wide) is centred on 880. The page centres the scene, so the bookcase sits under the name (checked: centres match within 1px at 1440 and 1920).
+- **Size.** The scene is at most `min(94vw, 1760px)` wide, and still clears the header (the topmost art, `artTop` = 70, stays 28px under the subtitle). At 1440×900 it's 1354px wide (scale 0.77); at 1920×1080, 1723px (0.98).
+- **Left of the bookcase:**
+  - the window (0.72), with the Bangladesh and pirate flags above it as a matched pair, tops aligned;
+  - the pendant to its left;
+  - the plant on a small new wall shelf (`wallShelf` in `art/right.ts`) right of the window. There's no room for a floor plant beside a desk this long.
+  - The desk is 570 wide. Left to right: lamp 0.9, iron 0.85, Pi 0.9, laptop 1.7 (under the window, chair under it), envelope 1.5, chai mug 1.25, scope 0.9.
+- **Right of the bookcase:**
+  - calendar, corkboard, clock and pennant on the wall;
+  - the jersey under the calendar;
+  - the TV (1.4) + turntable cabinet against the right edge;
+  - the ball on the floor.
+- **Ceiling.** A slim crown moulding (`ceiling()` in `art/base.ts`). `room/index.ts` moves it to 10px under the header's bottom edge on every resize. The pendant's cord and its new ceiling rose start there, so the cord never crosses the header text at any size. The pendant swings from the rose.
+- **Rug.** Lifted to y 958 (scale 0.86), so it's fully above the footer strip.
+- **Chai.** "chai" is hand-lettered (Caveat) on the mug. Label CHAI; aria "Chai mug: Refill chai". The terminal has a hidden `chai` (alias `tea`): an ASCII cup, then "brewing... ☕ chai ready".
+- **Phones.** ← HOME is an icon-sized ← button under the RK mark, not a row of its own.
+- **QA script.** `scripts/qa/room.mjs`. Overlaps compare each object's visible art, not its tap target.
+
+## Done (superseded by part 2): "Room + homepage refinement" (brief received 2026-11-18)
 Keep the art style, palette, fonts and every feature unless the brief says otherwise. Main session only; commit after each step; never push.
 
 | Step | Status |

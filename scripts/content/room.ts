@@ -21,7 +21,7 @@ export const ROOM_OBJECTS: Record<string, string> = {
   drawer: 'Resume',
   rpi: 'Raspberry Pi',
   iron: 'Soldering iron',
-  mug: 'Coffee',
+  mug: 'Chai',
   scope: 'Oscilloscope',
   chair: 'Chair',
   calendar: 'Book a meeting',

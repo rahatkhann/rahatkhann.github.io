@@ -13,7 +13,7 @@ import type { audio } from '../audio';
 export interface RoomCtx {
   /** The room root (position: fixed, full viewport). */
   root: HTMLElement;
-  /** The illustration (viewBox 0 0 1600 1000). Query objects by [data-obj] / [data-ctl] / classes. */
+  /** The illustration (viewBox 0 0 1760 1000). Query objects by [data-obj] / [data-ctl] / classes. */
   svg: SVGSVGElement;
   /** The layer the camera transforms (contains the scrollable stage + svg). */
   cam: HTMLElement;

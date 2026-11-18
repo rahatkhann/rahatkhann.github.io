@@ -392,7 +392,9 @@ function lights(ctx: RoomCtx): void {
   // the pendant sways gently on its cord
   const pend = Array.from(svg.querySelectorAll<SVGElement>('.pend'));
   if (pend.length) {
-    gsap.set(pend, { svgOrigin: '236 0', rotation: -0.9 });
+    // it swings from the ceiling rose (the cord's top, set by the room's layout under the header)
+    const top = svg.querySelector('.pend-cord')?.getAttribute('d')?.match(/^M[\d.]+ (-?[\d.]+)/)?.[1] ?? '0';
+    gsap.set(pend, { svgOrigin: `236 ${top}`, rotation: -0.9 });
     ambient.add(gsap.timeline({ repeat: -1, yoyo: true }).to(pend, { rotation: 0.9, duration: 3.4, ease: 'sine.inOut' }));
   }
 }

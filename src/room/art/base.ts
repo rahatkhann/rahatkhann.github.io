@@ -2,20 +2,21 @@
 import { E, L, PAPER, R, SPOT, fill, hatch, ink, n, obj, poly, solid } from './kit';
 import { sceneryLayers, skyLayers, weatherLayers } from './sky';
 import { color } from '../../theme/tokens';
+import { SCENE_W } from '../layout';
 
 export const FLOOR_Y = 840;
-const VP = { x: 800, y: 420 }; // one-point perspective for the floor
+const VP = { x: SCENE_W / 2, y: 420 }; // one-point perspective for the floor
 const atY = (x: number, y: number) => VP.x + (x - VP.x) * ((y - VP.y) / (FLOOR_Y - VP.y));
 
 /** Wall + baseboard + floor (drawn wide so any viewport aspect stays filled). */
 export function wallAndFloor(): string {
-  const X0 = -900, X1 = 2500;
+  const X0 = -900, X1 = SCENE_W + 900;
   // the wall: paper with a faint vertical texture; slightly darker towards the corners
   const wall =
     fill(R(X0, -700, X1 - X0, FLOOR_Y + 700), PAPER) +
     hatch(R(X0, -700, X1 - X0, FLOOR_Y + 700), 'wall') +
     hatch(R(X0, -700, 900, FLOOR_Y + 700), 'h45', 'opacity=".18"') +
-    hatch(R(1600, -700, 900, FLOOR_Y + 700), 'h45', 'opacity=".18"');
+    hatch(R(SCENE_W, -700, 900, FLOOR_Y + 700), 'h45', 'opacity=".18"');
   // baseboard
   const bb = ink(L(X0, 806, X1, 806), 1.1) + ink(L(X0, 810, X1, 810), 0.6) + ink(L(X0, FLOOR_Y, X1, FLOOR_Y), 1.4) + hatch(R(X0, 822, X1 - X0, 18), 'h45');
   // floorboards in one-point perspective
@@ -70,6 +71,26 @@ export function rug(): string {
   return obj('rug', col, inkL, '', outer);
 }
 
+/**
+ * A slim crown moulding where the wall meets the ceiling. It is drawn at y = 0 and the room moves it
+ * (transform) to just under the header, so the pendant's cord starts below the header text at any
+ * viewport size (room/index.ts).
+ */
+export function ceiling(): string {
+  const X0 = -900, X1 = SCENE_W + 900;
+  return (
+    `<g class="ceiling" aria-hidden="true">` +
+    fill(R(X0, -14, X1 - X0, 14), PAPER) +
+    hatch(R(X0, -10, X1 - X0, 6), 'h45') +
+    ink(L(X0, -14, X1, -14), 0.6) +
+    ink(L(X0, -10, X1, -10), 0.9) +
+    ink(L(X0, -4, X1, -4), 0.6) +
+    ink(L(X0, 0, X1, 0), 1.1) +
+    hatch(R(X0, 0, X1 - X0, 5), 'h45d', 'opacity=".5"') +
+    `</g>`
+  );
+}
+
 /** Pendant lamp hanging over the desk. The `.pend` group swings (window feature), `.pend-bulb` goes dark when the light is off. */
 export function pendant(): string {
   const cx = 236, top = 118, rim = 160;
@@ -77,7 +98,7 @@ export function pendant(): string {
   const col = `<g class="pend">${fill(shade, SPOT.burgundy)}${fill(E(cx, rim + 4, 10, 6), SPOT.ochre, 'class="pend-bulb"')}</g>`;
   const inkL =
     `<g class="pend">` +
-    ink(L(cx, -700, cx, top - 10), 0.9) +
+    `<path d="${L(cx, -700, cx, top - 10)}" class="k pend-cord" stroke-width="0.9"/>` +
     ink(R(cx - 5, top - 12, 10, 8), 1) +
     hatch(`M${cx + 6} ${top + 1}Q${cx + 38} ${top + 10} ${cx + 44} ${rim}L${cx + 18} ${rim}Z`, 'h45d') +
     ink(shade, 1.4) +
@@ -87,7 +108,9 @@ export function pendant(): string {
     ink(`M${cx - 30} ${rim - 14}Q${cx} ${rim - 22} ${cx + 30} ${rim - 14}`, 0.6) +
     `<circle class="hit" cx="${cx}" cy="${rim}" r="30" fill="#000" fill-opacity="0"/>` +
     `</g>`;
-  return obj('pendant', col, inkL);
+  // the ceiling rose the cord hangs from (moved with the ceiling; it does not swing)
+  const rose = `<g class="pend-rose">${fill(`M${cx - 12} -700h24l-4 8h-16Z`, SPOT.ochreTint)}${ink(`M${cx - 12} -700h24l-4 8h-16Z`, 0.9)}</g>`;
+  return obj('pendant', col, rose + inkL);
 }
 
 export type Sky = 'day' | 'evening' | 'night';

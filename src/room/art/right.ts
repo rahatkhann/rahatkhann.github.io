@@ -137,3 +137,17 @@ export function plant(): string {
 }
 
 export { L };
+
+/** A small wall shelf on two brackets (the plant stands on it): `x`, `y` = top-left of the plank. */
+export function wallShelf(x: number, y: number, w: number): string {
+  const plank = R(x, y, w, 7);
+  const br = (bx: number) => `M${n(bx)} ${y + 7}h5v20q-2 -14 -5 -20Z`;
+  const brackets = br(x + 12) + br(x + w - 17);
+  return (
+    `<g class="wall-shelf" aria-hidden="true">` +
+    hatch(R(x + 4, y + 7, w - 2, 5), 'h45d', 'opacity=".55"') + // its shadow on the wall
+    `<g class="c">${fill(plank + brackets, SPOT.ochreTint)}</g>` +
+    `<g class="i">${hatch(plank, 'hh', 'opacity=".55"')}${ink(plank, 1.2)}${hatch(brackets, 'h45')}${ink(brackets, 0.9)}</g>` +
+    `</g>`
+  );
+}

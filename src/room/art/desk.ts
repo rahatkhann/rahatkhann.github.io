@@ -154,6 +154,8 @@ export function mug(): string {
     ink(`M234 608q9 0 9 8t-9 8`, 1.2) +
     ink(E(223, 602, 11, 2.4), 1) +
     hatch(E(223, 602.4, 9, 1.6), 'x45d') +
+    // "chai", hand-lettered on the mug
+    `<text x="222.8" y="629" font-size="10" text-anchor="middle" style="font-family:'Caveat',cursive;font-weight:500;fill:${SPOT.burgundy}">chai</text>` +
     `<g class="steam"><path d="M218 596c-4 -8 4 -12 0 -20s4 -12 0 -20" fill="none" stroke="#1A1412" stroke-width=".7" stroke-opacity=".75"/><path d="M227 594c-4 -8 4 -12 0 -18s4 -12 0 -18" fill="none" stroke="#1A1412" stroke-width=".7" stroke-opacity=".6"/></g>`;
   return obj('mug', col, inkL);
 }

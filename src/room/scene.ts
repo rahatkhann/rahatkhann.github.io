@@ -1,5 +1,5 @@
 /**
- * Composes the room illustration (one inline SVG, 1600 × 1000 scene) from the art modules,
+ * Composes the room illustration (one inline SVG, 1760 × 1000 scene) from the art modules,
  * content/room.json and the active layout (layout.ts). Back to front: wall/floor → window, pendant,
  * clock → wall decor → bookcase → desk corner → media console → floor objects.
  *
@@ -8,17 +8,17 @@
  * same on-screen spacing (`<id>-s<scale>`), so nothing prints thicker or coarser than its neighbours.
  */
 import { defs } from './art/defs';
-import { pendant, rug, skyNow, wallAndFloor, windowAndSky } from './art/base';
+import { ceiling, pendant, rug, skyNow, wallAndFloor, windowAndSky } from './art/base';
 import { chair, desk, drawer, envelope, iron, lamp, laptop, mug, scope } from './art/desk';
 import { bdFlag, pennant, rpi } from './art/decor';
 import { bookcase } from './art/bookcase';
-import { ball, calendar, corkboard, plant } from './art/right';
+import { ball, calendar, corkboard, plant, wallShelf } from './art/right';
 import { console_, turntable, tvSet } from './art/media';
 import { clock, flag, jersey } from './art/wall';
-import { layout, placement } from './layout';
+import { SCENE_H, SCENE_W, layout, placement } from './layout';
 import type { Content } from '../types';
 
-export const SCENE = { w: 1600, h: 1000 };
+export const SCENE = { w: SCENE_W, h: SCENE_H };
 
 const key = (s: number) => `s${String(Math.round(s * 100))}`;
 
@@ -58,6 +58,7 @@ export function sceneSVG(c: Content): string {
   };
   const parts = [
     wallAndFloor(),
+    ceiling(),
     on('window') ? placed('window', windowAndSky(skyNow(), on('curtain'))) : '',
     on('pendant') ? placed('pendant', pendant()) : '',
     on('clock') ? placed('clock', clock()) : '',
@@ -66,6 +67,7 @@ export function sceneSVG(c: Content): string {
     on('flag') ? placed('flag', flag()) : '',
     on('bdflag') ? placed('bdflag', bdFlag()) : '',
     on('pennant') ? placed('pennant', pennant()) : '',
+    on('plant') ? wallShelf(layout.plantShelf.x, layout.plantShelf.y, layout.plantShelf.w) + placed('plant', plant()) : '',
     on('jersey') ? placed('jersey', jersey(c.room.jersey)) : '',
     bookcase(shelves, c.items, on),
     on('rug') ? placed('rug', rug()) : '',
@@ -82,9 +84,8 @@ export function sceneSVG(c: Content): string {
     placed('console', console_()),
     on('turntable') ? placed('turntable', turntable()) : '',
     on('tv') ? placed('tv', tvSet()) : '',
-    on('plant') ? placed('plant', plant()) : '',
     on('ball') ? placed('ball', ball()) : '',
   ];
   const allDefs = defs();
-  return `<svg class="room-svg" viewBox="0 0 ${SCENE.w} ${SCENE.h}" preserveAspectRatio="xMidYMax meet" role="group" data-layout="${layout.id}" aria-label="Rahat Khan's room. Every object you can use is a button; the Room guide in the footer lists them all.">${allDefs}${pinnedPatterns(allDefs, scales)}<g class="scene">${parts.join('')}</g></svg>`;
+  return `<svg class="room-svg" viewBox="0 0 ${SCENE.w} ${SCENE.h}" preserveAspectRatio="xMidYMax meet" role="group" aria-label="Rahat Khan's room. Every object you can use is a button; the Room guide in the footer lists them all.">${allDefs}${pinnedPatterns(allDefs, scales)}<g class="scene">${parts.join('')}</g></svg>`;
 }

@@ -3,7 +3,7 @@
  *  - INK layer: outlines + shading by hatching only (patterns in defs.ts). No gradients, no blur.
  *  - COLOUR layer: flat spot fills (burgundy, ochre; vermilion only for tiny highlights; book
  *    spines in their own colours, muted), offset 1–2 units from the ink = riso misregistration.
- * Units: the scene is 1600 × 1000; at 1440px wide 1 unit = 0.9px.
+ * Units: the scene is 1760 × 1000 (layout.ts); at 1440px wide 1 unit ≈ 0.77px.
  */
 import { art, color, tape } from '../../theme/tokens';
 

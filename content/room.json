@@ -14,7 +14,7 @@
     "drawer": { "on": true, "label": "Resume" },
     "rpi": { "on": true, "label": "Raspberry Pi" },
     "iron": { "on": true, "label": "Soldering iron" },
-    "mug": { "on": true, "label": "Coffee" },
+    "mug": { "on": true, "label": "Chai" },
     "scope": { "on": true, "label": "Oscilloscope" },
     "chair": { "on": true, "label": "Chair" },
     "calendar": { "on": true, "label": "Book a meeting" },

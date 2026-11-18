@@ -324,6 +324,35 @@ html.is-detail-open .frame__right {
   .frame__home {
     justify-self: start;
   }
+  /* the room: ← HOME is an icon-sized button under the RK mark (no row of its own) */
+  html[data-view='room'] .frame--header {
+    grid-template-areas: 'left center .' 'tabs tabs tabs';
+  }
+  html[data-view='room'] .frame__home {
+    grid-area: left;
+    align-self: start;
+    position: relative;
+    margin: calc(36px + var(--space-2)) 0 0 0;
+    width: 36px; /* the RK mark's size; the tap area reaches 44px (::after) */
+    min-width: 0;
+    height: 36px;
+    min-height: 0;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+    font-size: 0;
+    letter-spacing: 0;
+  }
+  html[data-view='room'] .frame__home::before {
+    content: '←';
+    font-size: 17px;
+    line-height: 1;
+  }
+  html[data-view='room'] .frame__home::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
   .frame__foot-left {
     order: 2;
   }

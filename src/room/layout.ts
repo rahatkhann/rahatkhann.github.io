@@ -1,18 +1,24 @@
 /**
- * Room layout: where every object sits in the 1600 × 1000 scene, and at what size.
+ * Room layout: where every object sits in the 1760 × 1000 scene, and at what size.
  *
- * The art modules draw each object once, in its own (original) coordinates. A layout places it: the
- * object's anchor (the bottom-centre of its original drawing, see ANCHOR) moves to a target point,
- * optionally scaled about it. scene.ts wraps the object in that transform and compensates line
- * weights and hatch spacing (pinned patterns), so a scaled object prints with the same pen as the
- * rest. Feature code keeps working in the object's own coordinates (svgOrigin, clip paths, the TV
- * screen...), because those live inside the wrapper.
+ * The art modules draw each object once, in its own (original) coordinates. The layout places it:
+ * the object's anchor (the bottom-centre of its original drawing, see ANCHOR) moves to a target
+ * point, optionally scaled about it. scene.ts wraps the object in that transform and compensates
+ * line weights and hatch spacing (pinned patterns), so a scaled object prints with the same pen as
+ * the rest. Feature code keeps working in the object's own coordinates (svgOrigin, clip paths, the
+ * TV screen...), because those live inside the wrapper.
  *
  * Bookcase and desk are drawn to size instead (their width changes, not their scale).
  *
- * `?layout=A|B|C` picks a layout at runtime (to compare options); otherwise DEFAULT.
+ * Composition: the bookcase stands in the middle of the scene (= the middle of the page, under the
+ * name). Left of it: the window with the two flags hung as a pair above it, the pendant, the desk
+ * (the hero: the 1.7× laptop under the window), the plant on a wall shelf right of the window.
+ * Right of it: calendar, corkboard, pennant, clock, jersey, the TV + turntable cabinet.
  */
-export type LayoutId = 'A' | 'B' | 'C';
+
+/** Scene size (viewBox). The bookcase is centred on SCENE_W / 2. */
+export const SCENE_W = 1760;
+export const SCENE_H = 1000;
 
 /** Original anchor of each placeable object: bottom-centre of its drawing (scene units). */
 export const ANCHOR: Record<string, [number, number]> = {
@@ -50,12 +56,12 @@ export interface Place {
 }
 
 export interface Layout {
-  id: LayoutId;
-  name: string;
   /** Bookcase outer left + width (interior = 20 in from each side). */
   bookcase: { x: number; w: number };
   /** Desk top left + width. */
   desk: { x: number; w: number };
+  /** The small wall shelf the plant stands on (scene units: left, top, width). */
+  plantShelf: { x: number; y: number; w: number };
   place: Record<string, Place>;
   /** Phones: the scene x the pannable view centres on at first (the hero). */
   focusX: number;
@@ -63,129 +69,47 @@ export interface Layout {
   artTop: number;
 }
 
-const FLOOR = 840;
 const DESK_TOP = 640; // desk front edge (things on the desk stand here)
+const BOOKCASE_W = 580;
+const PLANT_SHELF = { x: 470, y: 404, w: 92 };
 
-/* A: desk + window left, bookcase centre, TV + wall items right. */
-const A: Layout = {
-  id: 'A',
-  name: 'Desk + window left, bookcase centre, TV right',
-  bookcase: { x: 640, w: 580 },
-  desk: { x: 18, w: 602 },
-  focusX: 520,
-  artTop: 96,
+export const layout: Layout = {
+  bookcase: { x: SCENE_W / 2 - BOOKCASE_W / 2, w: BOOKCASE_W },
+  desk: { x: 14, w: 570 },
+  plantShelf: PLANT_SHELF,
+  focusX: 312,
+  artTop: 70,
   place: {
-    window: { x: 216, y: 554 },
-    clock: { x: 152, y: 166, s: 0.9 },
-    pendant: { x: 520, y: 196, s: 0.9 },
-    bdflag: { x: 470, y: 278 },
-    pennant: { x: 560, y: 350, s: 0.95 },
-    flag: { x: 530, y: 466, s: 0.72 },
-    lamp: { x: 104, y: 637 },
-    rpi: { x: 196, y: DESK_TOP },
-    iron: { x: 268, y: 639 },
-    mug: { x: 320, y: 639 },
-    scope: { x: 376, y: DESK_TOP },
-    laptop: { x: 512, y: DESK_TOP, s: 1.7 },
-    envelope: { x: 420, y: 633 },
-    chair: { x: 470, y: 895 },
-    calendar: { x: 1290, y: 371 },
-    corkboard: { x: 1468, y: 357 },
-    jersey: { x: 1300, y: 566, s: 0.88 },
-    console: { x: 1416, y: 852 },
-    turntable: { x: 1308, y: 714 },
-    tv: { x: 1490, y: 713, s: 1.4 },
-    plant: { x: 1604, y: FLOOR + 9, s: 0.78 },
-    ball: { x: 1180, y: 950, s: 0.8 },
-    rug: { x: 930, y: 999, s: 0.86 },
+    // left wall: the flags as a matched pair above the window, the pendant left of it, the plant right
+    window: { x: 312, y: 458, s: 0.72 },
+    bdflag: { x: 250, y: 145, s: 0.85 },
+    flag: { x: 376, y: 160, s: 0.7 },
+    pendant: { x: 88, y: 262, s: 0.9 },
+    plant: { x: PLANT_SHELF.x + PLANT_SHELF.w / 2 - 4, y: PLANT_SHELF.y + 1, s: 0.6 },
+    // the desk, left → right (the laptop and chair centred under the window)
+    lamp: { x: 91, y: 637, s: 0.9 },
+    iron: { x: 123, y: 639, s: 0.85 },
+    rpi: { x: 188, y: DESK_TOP, s: 0.9 },
+    laptop: { x: 312, y: DESK_TOP, s: 1.7 },
+    envelope: { x: 443, y: 631, s: 1.5 },
+    mug: { x: 498, y: 639, s: 1.25 },
+    scope: { x: 553, y: DESK_TOP, s: 0.9 },
+    chair: { x: 312, y: 895 },
+    // right wall
+    calendar: { x: 1249, y: 371 },
+    corkboard: { x: 1434, y: 357 },
+    clock: { x: 1640, y: 246, s: 0.85 },
+    pennant: { x: 1622, y: 352, s: 0.95 },
+    jersey: { x: 1249, y: 566, s: 0.88 },
+    // the media cabinet against the right edge
+    console: { x: 1552, y: 852 },
+    turntable: { x: 1444, y: 714 },
+    tv: { x: 1626, y: 713, s: 1.4 },
+    // floor
+    rug: { x: SCENE_W / 2, y: 958, s: 0.86 },
+    ball: { x: 1290, y: 935, s: 0.8 },
   },
 };
-
-/* B: bookcase left, desk + window centre (the desk is the hero), TV right. */
-const B: Layout = {
-  id: 'B',
-  name: 'Bookcase left, desk + window centre, TV right',
-  bookcase: { x: 30, w: 572 },
-  desk: { x: 640, w: 582 },
-  focusX: 944,
-  artTop: 150,
-  place: {
-    window: { x: 944, y: 470, s: 0.8 },
-    pendant: { x: 1146, y: 196, s: 0.9 },
-    bdflag: { x: 708, y: 270 },
-    flag: { x: 714, y: 440, s: 0.82 },
-    pennant: { x: 1150, y: 300, s: 0.95 },
-    clock: { x: 1146, y: 420, s: 0.85 },
-    lamp: { x: 724, y: 637 },
-    iron: { x: 780, y: 639 },
-    rpi: { x: 836, y: DESK_TOP },
-    laptop: { x: 944, y: DESK_TOP, s: 1.7 },
-    mug: { x: 1066, y: 639 },
-    scope: { x: 1154, y: DESK_TOP },
-    envelope: { x: 1020, y: 633 },
-    chair: { x: 944, y: 895 },
-    calendar: { x: 1300, y: 371 },
-    corkboard: { x: 1478, y: 357 },
-    jersey: { x: 1306, y: 566, s: 0.88 },
-    console: { x: 1424, y: 852 },
-    turntable: { x: 1314, y: 714 },
-    tv: { x: 1496, y: 713, s: 1.4 },
-    plant: { x: 1612, y: FLOOR + 9, s: 0.78 },
-    ball: { x: 1180, y: 950, s: 0.8 },
-    rug: { x: 944, y: 999, s: 0.8 },
-  },
-};
-
-/* C: like A, but the window is narrower and higher, with the flags beside it. */
-const C: Layout = {
-  id: 'C',
-  name: 'Desk + small high window left (flags beside it), bookcase centre, TV right',
-  bookcase: { x: 640, w: 580 },
-  desk: { x: 18, w: 602 },
-  focusX: 330,
-  artTop: 150,
-  place: {
-    window: { x: 330, y: 470, s: 0.8 },
-    bdflag: { x: 96, y: 262 },
-    flag: { x: 100, y: 430, s: 0.78 },
-    pennant: { x: 548, y: 300, s: 0.95 },
-    pendant: { x: 548, y: 196, s: 0.9 },
-    clock: { x: 548, y: 430, s: 0.85 },
-    lamp: { x: 100, y: 637 },
-    iron: { x: 168, y: 639 },
-    rpi: { x: 222, y: DESK_TOP },
-    laptop: { x: 330, y: DESK_TOP, s: 1.7 },
-    mug: { x: 452, y: 639 },
-    scope: { x: 540, y: DESK_TOP },
-    envelope: { x: 410, y: 633 },
-    chair: { x: 330, y: 895 },
-    calendar: { x: 1290, y: 371 },
-    corkboard: { x: 1468, y: 357 },
-    jersey: { x: 1300, y: 566, s: 0.88 },
-    console: { x: 1416, y: 852 },
-    turntable: { x: 1308, y: 714 },
-    tv: { x: 1490, y: 713, s: 1.4 },
-    plant: { x: 1604, y: FLOOR + 9, s: 0.78 },
-    ball: { x: 1180, y: 950, s: 0.8 },
-    rug: { x: 930, y: 999, s: 0.86 },
-  },
-};
-
-export const LAYOUTS: Record<LayoutId, Layout> = { A, B, C };
-export const DEFAULT_LAYOUT: LayoutId = 'B';
-
-function pick(): Layout {
-  try {
-    const q = new URLSearchParams(location.search).get('layout')?.toUpperCase();
-    if (q && q in LAYOUTS) return LAYOUTS[q as LayoutId];
-  } catch {
-    /* no location (pre-render) */
-  }
-  return LAYOUTS[DEFAULT_LAYOUT];
-}
-
-/** The active layout (fixed for the page's life). */
-export const layout: Layout = pick();
 
 /** The transform for an object, or null when it stays where it was drawn. */
 export function placement(id: string): { tf: string; s: number } | null {
@@ -205,5 +129,13 @@ export function toScene(id: string, x: number, y: number): [number, number] {
   if (!p || !a) return [x, y];
   const s = p.s ?? 1;
   return [p.x + (x - a[0]) * s, p.y + (y - a[1]) * s];
+}
+/** A scene point → an object's own drawing coordinates (the inverse of toScene). */
+export function toLocal(id: string, x: number, y: number): [number, number] {
+  const p = layout.place[id];
+  const a = ANCHOR[id];
+  if (!p || !a) return [x, y];
+  const s = p.s ?? 1;
+  return [a[0] + (x - p.x) / s, a[1] + (y - p.y) / s];
 }
 export const scaleOf = (id: string): number => layout.place[id]?.s ?? 1;

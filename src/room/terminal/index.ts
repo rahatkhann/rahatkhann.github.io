@@ -39,9 +39,10 @@ const COMMANDS: Record<string, { help: string; args?: readonly string[] }> = {
   soccer: { help: '' },
   led: { help: '' },
   neofetch: { help: '' },
+  chai: { help: '' },
 };
-const HIDDEN = new Set(['whoami', 'sudo', 'soccer', 'led', 'neofetch']);
-const ALIASES: Record<string, string> = { quit: 'exit', q: 'exit', cls: 'clear', ball: 'soccer', football: 'soccer', calendar: 'book', meeting: 'book', cv: 'resume', '?': 'help' };
+const HIDDEN = new Set(['whoami', 'sudo', 'soccer', 'led', 'neofetch', 'chai']);
+const ALIASES: Record<string, string> = { quit: 'exit', q: 'exit', cls: 'clear', ball: 'soccer', football: 'soccer', tea: 'chai', calendar: 'book', meeting: 'book', cv: 'resume', '?': 'help' };
 
 const BALL = String.raw`      _.--._
     .'\  ||  /'.
@@ -50,6 +51,12 @@ const BALL = String.raw`      _.--._
    \  \ .-""-. /  /
     '. \/  ()  \/ .'
       '-.____.-'`;
+const CUP = String.raw`    ( (
+     ) )
+  ........
+  |      |]
+  \      /
+   '----'`;
 const FETCH_LOGO = String.raw`   .-------.
   /  _ _  /|
  /_______/ |
@@ -202,6 +209,11 @@ export function openTerminal(ctx: RoomCtx, anchor: Element, onClose: () => void)
         soccer: () => {
           art(BALL, 'ASCII art of a soccer ball');
           line('GOOOAL! (the real one is on the floor: give it a kick)');
+        },
+        chai: () => {
+          art(CUP, 'ASCII art of a cup of chai');
+          const l = line('brewing...', 'tm__dim');
+          later(() => (l.textContent = 'brewing... ☕ chai ready'), reducedMotion() ? 0 : 900);
         },
         led: () => {
           const frames = ['     ,-.\n    ( * )  blink\n     `-\'\n     | |\n    _|_|_', '     ,-.\n    (   )  blink\n     `-\'\n     | |\n    _|_|_'];

@@ -5,6 +5,7 @@
  * the name, tabs and footer fade in. Reduced motion: no print, just a fade (the welcome crossfades).
  */
 import { reducedMotion } from '../motion';
+import { SCENE_W } from './layout';
 
 const html = document.documentElement;
 const svgEl = () => document.querySelector<SVGSVGElement>('.room-svg');
@@ -28,8 +29,8 @@ export function playIntro(): void {
     if (g.classList.contains('bookcase')) g.querySelectorAll<SVGGraphicsElement>(':scope > g').forEach((c) => units.push(c));
     else units.push(g);
   });
-  // stagger by distance from the bookcase centre (scene 800, 480)
-  const centre = { x: 800, y: 480 };
+  // stagger by distance from the bookcase centre
+  const centre = { x: SCENE_W / 2, y: 480 };
   let far = 1;
   const dist = units.map((u) => {
     const b = u.getBBox();

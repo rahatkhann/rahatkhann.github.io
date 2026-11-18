@@ -342,7 +342,7 @@ export function init(ctx: RoomCtx): void {
   }
 
   /* =====================================================================
-   * Mug: steam, refill on click
+   * Chai mug: steam, refill on click
    * ===================================================================== */
   {
     const steamPaths = all<SVGPathElement>('[data-obj="mug"] .steam path');
@@ -350,7 +350,7 @@ export function init(ctx: RoomCtx): void {
     if (animated()) steamPaths.forEach((p, i) => loop(gsap.fromTo(p, { y: 0, opacity: 0.8 }, { y: -5, opacity: 0.2, duration: 2.1 + i * 0.7, ease: 'sine.inOut', repeat: -1, yoyo: true })));
     reg({
       id: 'mug',
-      aria: 'Coffee mug: refill it',
+      aria: 'Chai mug: Refill chai',
       act: () => {
         if (!animated() || !steam.length) return;
         gsap.fromTo(steam, { scaleY: 1, opacity: 1 }, { scaleY: 1.6, opacity: 1, svgOrigin: '222 598', duration: 0.5, ease: 'power2.out', yoyo: true, repeat: 1, repeatDelay: 1.2 });
