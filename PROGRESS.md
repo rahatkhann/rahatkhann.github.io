@@ -13,8 +13,8 @@ This brief replaces steps 5–7 of the "My room" section below. It covers:
 | 1. Plan (user said "go") | done |
 | 2. Art cleanup + wall decor (lamp, back panel, fuller shelves, plates, jersey, flag, radio, clock, drawer, console + turntable) | done (4d4e728) |
 | 3. Shared core: `src/room/{state,objects,camera,panel,ambient,ctx}.ts`, `src/audio/index.ts`, room.json schema, bus events | done (a7b5775) |
-| 4. Four agents (Sonnet, each on its own worktree), merged one at a time | **in progress** |
-| 5. Final QA: screenshots, mouse/keyboard/touch, reduced motion | — |
+| 4. Four agents (Sonnet, each on its own worktree), merged one at a time | done (C f84483e, A 673dfe2, B 0eb3012, D e7865ef) |
+| 5. Final QA: screenshots, mouse/keyboard/touch, reduced motion | **in progress** |
 
 **Agent split.** Each agent owns its own files, and shared files only get small additive changes, which the agent must report. Each agent's branch lives under `.claude/worktrees/`.
 - **A. Welcome + navigation**
@@ -30,7 +30,13 @@ This brief replaces steps 5–7 of the "My room" section below. It covers:
   - Code: `features/desk.ts`, `src/room/terminal/*`, `src/room/notes/*`, `art/desk.ts`, `art/right.ts`, `art/wall.ts`.
   - Work: the terminal, corkboard notes, and all the small interactions plus desk ambient (steam, smoke, LED, trace, code scroll, clock, sway).
 
-**Exact next step.** Wait for the agents, then merge their branches into main in the order A, B, C, D. After each merge: typecheck, take screenshots, commit. Then run the final QA.
+**Exact next step.** Final QA. Fix these known issues:
+- the player panel disc is cropped;
+- the phone footer strip covers the bottom of the floor and ball;
+- the hover tag lingers after a camera zoom;
+- the TV knob tap targets on phones are small.
+
+Then take screenshots, run the build size check (under 1.2MB for the room), update this file and commit. The agent worktrees can be removed after QA (`git worktree remove`), keeping their branches.
 
 ## In progress: "My room" opening screen (started 2026-11-17)
 Spec: the user's "Big update: illustrated my room" brief (header fixes, routes, room art, interactions, room→shelf zoom, ambient animations, QA).
