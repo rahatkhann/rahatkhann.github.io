@@ -1,6 +1,6 @@
 # Progress
 
-> **Resume here.** The latest brief, "Small room tweaks", is done (see below). Before that: "Room refinement, part 2". Dev: `npm run dev`; QA: `node scripts/qa/room.mjs http://localhost:5173 .cache/qa/r2 <tag>` (screenshots at 1440/1920/390 + a centring/overlap/cord/rug report).
+> **Resume here (paused 2026-11-18).** All briefs so far are done and committed; nothing pushed, no remote yet. **Next:** fill in the real content (`npm run todo` lists 211 TODO lines). The user may paste a resume, project list and experience for Claude to turn into `content/items/*.md`, `site.json` and `links.json`. Then, optionally, deploy (see "Deploy"). The latest brief, "Small room tweaks", is done (see below). Before that: "Room refinement, part 2". Dev: `npm run dev`; QA: `node scripts/qa/room.mjs http://localhost:5173 .cache/qa/r2 <tag>` (screenshots at 1440/1920/390 + a centring/overlap/cord/rug report).
 
 ## Done: "Small room tweaks" (brief received 2026-11-18)
 Keep everything else as is; commit when done; never push.
