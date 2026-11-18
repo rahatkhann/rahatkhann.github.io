@@ -32,6 +32,9 @@ const COMMANDS: Record<string, { help: string; args?: readonly string[] }> = {
   lights: { help: 'lights <on|off>', args: ['on', 'off'] },
   music: { help: 'music <play|pause|next>', args: ['play', 'pause', 'next'] },
   tv: { help: 'tv <on|off>', args: ['on', 'off'] },
+  cat: { help: 'say hi to the kitten' },
+  pet: { help: 'pet the kitten' },
+  feed: { help: 'feed the kitten' },
   clear: { help: 'clear the screen' },
   exit: { help: 'close the terminal (or press Esc)' },
   whoami: { help: '' },
@@ -42,7 +45,7 @@ const COMMANDS: Record<string, { help: string; args?: readonly string[] }> = {
   chai: { help: '' },
 };
 const HIDDEN = new Set(['whoami', 'sudo', 'soccer', 'led', 'neofetch', 'chai']);
-const ALIASES: Record<string, string> = { quit: 'exit', q: 'exit', cls: 'clear', ball: 'soccer', football: 'soccer', tea: 'chai', calendar: 'book', meeting: 'book', cv: 'resume', '?': 'help' };
+const ALIASES: Record<string, string> = { quit: 'exit', q: 'exit', cls: 'clear', ball: 'soccer', football: 'soccer', tea: 'chai', kitten: 'cat', kitty: 'cat', calendar: 'book', meeting: 'book', cv: 'resume', '?': 'help' };
 
 const BALL = String.raw`      _.--._
     .'\  ||  /'.
@@ -57,6 +60,9 @@ const CUP = String.raw`    ( (
   |      |]
   \      /
    '----'`;
+const KITTY = String.raw` /\_/\
+( o.o )
+ > ^ <`;
 const FETCH_LOGO = String.raw`   .-------.
   /  _ _  /|
  /_______/ |
@@ -130,6 +136,10 @@ export function openTerminal(ctx: RoomCtx, anchor: Element, onClose: () => void)
           bus.emit('nav:go', target);
         }, reducedMotion() ? 200 : 650);
       };
+      const kittenName = () => {
+        const n = content.room.kitten?.name;
+        return n && n.toUpperCase() !== 'TODO' ? n : 'the kitten';
+      };
       const titles = (type: string) => content.items.filter((i) => i.type === type).map((i) => i.title);
       const aboutId = content.items.find((i) => i.type === 'me' && i.layout === 'about')?.id;
 
@@ -177,6 +187,20 @@ export function openTerminal(ctx: RoomCtx, anchor: Element, onClose: () => void)
           if (!s) return;
           ctx.state.set({ scenery: s as Scenery });
           line(`scenery → ${s}`);
+        },
+        cat: () => {
+          art(KITTY, 'ASCII art of a small cat');
+          line(`${kittenName()} says mrrp.`);
+        },
+        pet: () => {
+          if (!ctx.run('kitten', 'terminal')) return void line('no kitten here right now.', 'tm__err');
+          line(`you pet ${kittenName()}. purrrr… ♥`);
+        },
+        feed: () => {
+          if (content.room.objects.kitten?.on === false) return void line('no kitten here right now.', 'tm__err');
+          bus.emit('kitten:feed', {});
+          line('kibble in the bowl…', 'tm__dim');
+          later(() => line(`${kittenName()} trots over to eat. nom nom.`), reducedMotion() ? 0 : 600);
         },
         lights: (arg) => {
           const a = need('lights', arg, ['on', 'off']);

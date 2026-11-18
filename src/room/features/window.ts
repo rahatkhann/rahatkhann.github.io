@@ -9,6 +9,7 @@
  *   mainLight / deskLamp                   → data-main / data-lamp on the svg (CSS: night overlay, glow, bulbs)
  */
 import gsap from 'gsap';
+import { bus } from '../../bus';
 import type { RoomCtx } from '../ctx';
 import type { Scenery, Weather } from '../../types';
 import { reducedMotion } from '../../motion';
@@ -228,14 +229,20 @@ function curtains(ctx: RoomCtx): void {
   gsap.set(L, { svgOrigin: `${lx} ${top}` });
   gsap.set(Rr, { svgOrigin: `${rx} ${top}` });
   const disp = { v: state.get().curtains, sway: 0 };
+  const bat = { l: 0, r: 0 }; // the kitten's paw: one panel swings on its own
   let prevV = disp.v;
   let goal = disp.v;
   const apply = () => {
     const sc = 1 - (1 - open) * disp.v;
-    gsap.set(L, { scaleX: sc, skewX: disp.sway });
-    gsap.set(Rr, { scaleX: sc, skewX: -disp.sway });
+    gsap.set(L, { scaleX: sc, skewX: disp.sway + bat.l });
+    gsap.set(Rr, { scaleX: sc, skewX: -disp.sway + bat.r });
   };
   apply();
+  bus.on('curtain:bat', ({ side, strength }) => {
+    if (reducedMotion()) return;
+    const dir = side === 'l' ? -1 : 1;
+    gsap.fromTo(bat, { [side]: dir * 4.2 * strength }, { [side]: 0, duration: 1.5, ease: 'elastic.out(1, 0.28)', onUpdate: apply, overwrite: true });
+  });
   const swayStep = () => {
     const dv = disp.v - prevV;
     prevV = disp.v;

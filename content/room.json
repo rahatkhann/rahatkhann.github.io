@@ -31,8 +31,10 @@
     "radio": { "on": true, "label": "Radio" },
     "plant": { "on": true, "label": "Water the plant" },
     "ball": { "on": true, "label": "Kick the ball" },
-    "rug": { "on": true, "label": "Rug" }
+    "rug": { "on": true, "label": "Rug" },
+    "kitten": { "on": true, "label": "Kitten" }
   },
+  "kitten": { "name": "TODO", "color": "orange" },
   "jersey": { "body": "#C8102E", "trim": "#FFFFFF", "name": "KHAN", "number": "10" },
   "window": { "weather": "clear", "scenery": "palms", "live": { "lat": 34.05, "lon": -118.24 } },
   "tv": { "channels": ["vlogs", "static", "test"] },

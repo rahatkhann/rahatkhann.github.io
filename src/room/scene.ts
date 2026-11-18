@@ -15,6 +15,7 @@ import { bookcase } from './art/bookcase';
 import { ball, calendar, corkboard, plant, wallShelf } from './art/right';
 import { console_, turntable, tvSet } from './art/media';
 import { clock, flag, jersey } from './art/wall';
+import { foodBowl } from './art/kitten';
 import { SCENE_H, SCENE_W, layout, placement } from './layout';
 import type { Content } from '../types';
 
@@ -84,6 +85,7 @@ export function sceneSVG(c: Content): string {
     placed('console', console_()),
     on('turntable') ? placed('turntable', turntable()) : '',
     on('tv') ? placed('tv', tvSet()) : '',
+    on('kitten') && layout.bowl ? foodBowl(layout.bowl.x, layout.bowl.y, layout.bowl.w) : '',
     on('ball') ? placed('ball', ball()) : '',
   ];
   const allDefs = defs();

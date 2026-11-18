@@ -29,6 +29,7 @@ import * as nav from './features/nav';
 import * as windowFeature from './features/window';
 import * as media from './features/media';
 import * as desk from './features/desk';
+import * as kitten from './features/kitten';
 import './room.css';
 
 export interface RoomAPI {
@@ -138,6 +139,7 @@ export function initRoom(root: HTMLElement): RoomAPI {
   windowFeature.init(ctx);
   media.init(ctx);
   desk.init(ctx);
+  kitten.init(ctx);
   bus.emit('room:ready', {});
 
   return {

@@ -9,9 +9,42 @@ The user picked layout **C**. Lock it in (A/B/C switch removed), then the change
 |---|---|
 | 1. Layout on C: bookcase centred under the name; scene ≤ 94vw / 1760px; flags as a matched pair; plant moved; envelope 1.5×; chai mug (+ terminal `chai`); pendant cord clear of the header; rug above the footer; leftover step-7 items | done (a307ca9) |
 | 2. Cursor: 10px burgundy dot at the pointer + small OPEN pill offset below-right (flips at edges); ring stays 24px | done (06f3a23) |
-| 3. Soccer ball: 2D floor physics (kick from the clicked side, flick by drag, rolling = distance / radius, friction, bounces, perspective scale, collisions, idle return, 120Hz fixed step + interpolation) | done (this commit) |
-| 4. Kitten (room.json colour + name; behaviour state machine; pet / wake; terminal cat, pet, feed; food bowl) | — |
+| 3. Soccer ball: 2D floor physics (kick from the clicked side, flick by drag, rolling = distance / radius, friction, bounces, perspective scale, collisions, idle return, 120Hz fixed step + interpolation) | done (9187e04) |
+| 4. Kitten (room.json colour + name; behaviour state machine; pet / wake; terminal cat, pet, feed; food bowl) | done (this commit) |
 | 5. QA: 1440 / 1920 / 390 screenshots, recorded ball kick + kitten behaviours, cursor never covers, no overlaps | — |
+
+**Step 4 notes (kitten).**
+- **Art** (`src/room/art/kitten.ts`).
+  - An original fluffy kitten in the room's style: scalloped fur outlines, ink, flat spot colours, stipple, tabby stripes.
+  - Five poses: stand, sit, loaf, sleep (curled) and stretch (a yawn with the mouth open).
+  - Every animated part (`data-k`) carries its own `.c` colour group plus ink, so it moves as one piece.
+  - Five coats from `room.json → kitten.color`: `orange` (default; ochre with ink stripes), `black`, `grey`, `calico`, `cream`.
+  - `foodBowl()` draws the bowl at `layout.bowl`, lettered "kitty", with `.bowl-food` kibble.
+- **Behaviour** (`src/room/features/kitten.ts`).
+  - **Waypoints:** floor (L, chair front, middle, rug, right, bowl, TV front), chair seat, desk (L, keyboard, R), sill (and its left end), the cabinet top and the TV top. Edges are walks or jumps (a projectile arc through a peak); BFS finds the route.
+  - **Behaviours,** weighted random, never the same twice in a row, each 5–40s:
+    - sleep (rug, chair or TV, then a stretch);
+    - groom (lick a paw with the tongue, wash the face);
+    - stretch + yawn;
+    - sill watch (chin up, tail flicks; with rain or storm the head follows the drops);
+    - curtain bat (paw swipes; `curtain:bat` makes that panel swing in `window.ts`);
+    - ball (trots after it, then paws it with `ballApi().push`);
+    - desk walk (stands on the keyboard while the laptop screen types random letters, then hops down);
+    - loaf + slow blink;
+    - wander.
+  - Sleep weighs 3× at night (22:00–07:00 on the visitor's clock) and 3× with the main light off.
+- **Look and motion.**
+  - The walk cycle moves diagonal leg pairs, with a body bob, tail sway and blinks.
+  - Size follows perspective by depth (base 1.42).
+  - Depth order is live against the ball and the bowl. The kitten sits under the night overlay (it dims at night) while its effects stay on top.
+- **Petting.** Click or tap: purr lines, a heart, and a soft purr (low-passed noise, AM at 24Hz) when sound is on. A sleeper wakes and stretches. A walker stops, sits, then carries on.
+  - The hover tag is the name, or KITTEN while the name is `TODO` or empty.
+  - Only its painted body takes clicks. On the desk (and mid-jump) it takes none, so the laptop, mug and lamp stay clickable (checked: clicking it while it types opens the terminal).
+- **Terminal.** `cat` (ASCII cat + "… says mrrp."), `pet`, `feed` (the `kitten:feed` bus event: the bowl refills, it goes to eat with its head in the bowl, and the kibble goes down). Aliases: `kitten`, `kitty`.
+- **Reduced motion:** asleep and still on the rug; petting shows a still heart.
+- **Performance.** Transforms only, on one `ambient.tick`, so it pauses with a hidden tab or the room off stage. Frame dt at 1440 is 16.7 at p50.
+- **QA.** `node scripts/qa/kitten.mjs <base> .cache/qa [names]` loads `/room?kittendebug` (a hook that forces a behaviour and reads its state). It records `video/kitten.webm`, saves stills in `.cache/qa/kitten/`, and checks petting, feed, the desk click-through and reduced motion.
+- The app chunk is now 98KB gz (was 84): the ball and the kitten.
 
 **Step 3 notes (ball).** `src/room/features/ball.ts` replaces the old kick in `desk.ts`.
 - **State.** The floor plane is (x, y) in scene units, where y is the screen y of the contact point. The ball also has a hop height h and a spin angle a.

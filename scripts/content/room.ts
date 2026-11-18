@@ -38,12 +38,14 @@ export const ROOM_OBJECTS: Record<string, string> = {
   radio: 'Radio',
   plant: 'Water the plant',
   ball: 'Kick the ball',
+  kitten: 'Kitten',
   rug: 'Rug',
 };
 
 const WEATHER: (Weather | 'live')[] = ['clear', 'cloudy', 'rain', 'storm', 'snow', 'fog', 'live'];
 const SCENERY: Scenery[] = ['palms', 'mountains', 'city', 'beach', 'desert'];
 const CHANNELS: TvChannel[] = ['vlogs', 'static', 'test'];
+const KITTEN_COLORS = ['orange', 'black', 'grey', 'calico', 'cream'];
 const AUDIO = ['.mp3', '.ogg', '.m4a', '.wav', '.opus', '.webm'];
 
 const readJson = (f: string) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : {});
@@ -71,6 +73,10 @@ export function readRoom(): RoomConfig {
     window: { weather, scenery, live: { lat: Number(w.live?.lat ?? 34.05), lon: Number(w.live?.lon ?? -118.24) } },
     tv: { channels: channels.length ? channels : CHANNELS },
     music: { tracks: readMusic(), embed: raw.music?.embed || null },
+    kitten: {
+      name: String(raw.kitten?.name ?? 'TODO').trim(),
+      color: KITTEN_COLORS.includes(raw.kitten?.color) ? raw.kitten.color : 'orange',
+    },
   };
 }
 

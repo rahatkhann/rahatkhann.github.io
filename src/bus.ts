@@ -37,6 +37,10 @@ export interface Events {
   'room:stage': { on: boolean };
   /** A room object was used (pointer, key, guide, terminal); for analytics-free side effects like the soft click. */
   'room:act': { id: string; source: ActSource };
+  /** The terminal's `feed`: refill the bowl, the kitten goes to eat. */
+  'kitten:feed': Record<string, never>;
+  /** The kitten batted at a curtain (the window feature makes it sway). */
+  'curtain:bat': { side: 'l' | 'r'; strength: number };
 }
 export type ActSource = 'pointer' | 'key' | 'guide' | 'terminal';
 
