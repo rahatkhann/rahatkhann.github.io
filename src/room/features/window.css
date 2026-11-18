@@ -1,0 +1,137 @@
+/* Window, curtains, lights (features/window.ts). Layers are switched by data-attributes; transforms/opacity only. */
+
+/* ---------- outside the window ---------- */
+.room-svg .sky [data-st],
+.room-svg .sky [data-sc],
+.room-svg .sky [data-w] {
+  display: none;
+}
+.room-svg .sky[data-sky='day'] [data-st='day'],
+.room-svg .sky[data-sky='evening'] [data-st='evening'],
+.room-svg .sky[data-sky='night'] [data-st='night'],
+.room-svg .sky[data-scenery='palms'] [data-sc='palms'],
+.room-svg .sky[data-scenery='mountains'] [data-sc='mountains'],
+.room-svg .sky[data-scenery='city'] [data-sc='city'],
+.room-svg .sky[data-scenery='beach'] [data-sc='beach'],
+.room-svg .sky[data-scenery='desert'] [data-sc='desert'],
+.room-svg .sky[data-weather='cloudy'] [data-w~='cloudy'],
+.room-svg .sky[data-weather='rain'] [data-w~='rain'],
+.room-svg .sky[data-weather='storm'] [data-w~='storm'],
+.room-svg .sky[data-weather='snow'] [data-w~='snow'],
+.room-svg .sky[data-weather='fog'] [data-w~='fog'] {
+  display: inline;
+}
+.room-svg .sky [data-sc] {
+  animation: sc-in 500ms ease both;
+}
+@keyframes sc-in {
+  from {
+    opacity: 0;
+  }
+}
+/* birds, stars and the base clouds only belong to a clear sky; the moon also shows through thin cloud */
+.room-svg .sky:not([data-weather='clear']) .bird,
+.room-svg .sky:not([data-weather='clear']) .stars,
+.room-svg .sky:not([data-weather='clear']) .sky-clouds,
+.room-svg .sky:not([data-weather='clear']):not([data-weather='cloudy']) .moon {
+  display: none;
+}
+/* the night print: near layers burgundy, far layers burgundy tint, denser hatching, lit windows */
+.room-svg .sky[data-sky='night'] .fz {
+  fill: var(--sp-burg-t);
+}
+.room-svg .sky[data-sky='night'] .nr,
+.room-svg .sky[data-sky='night'] .ng {
+  fill: var(--sp-burg);
+}
+.room-svg .sky[data-sky='night'] .hn {
+  fill: url(#x45d);
+}
+.room-svg .sky[data-sky='night'] .cl {
+  fill: var(--sp-burg-t);
+}
+.room-svg .sky .lit {
+  display: none;
+  fill: var(--sp-ochre);
+}
+.room-svg .sky[data-sky='night'] .lit {
+  display: inline;
+}
+.room-svg .sky[data-sky='night'] .fg {
+  fill: var(--sp-burg-t);
+}
+.room-svg .sky .lightning .flash,
+.room-svg .sky .lightning .bolt {
+  opacity: 0;
+}
+
+/* ---------- the window knobs ---------- */
+.room-svg .knob-pointer {
+  transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.room-svg [data-ctl].is-hot .kn-face {
+  stroke: var(--c-accent);
+  stroke-width: 1.6;
+}
+.room-svg [data-ctl] .hit {
+  pointer-events: all;
+}
+
+/* ---------- curtains ---------- */
+.room-svg [data-obj='curtain'] {
+  touch-action: none;
+}
+.room-svg [data-panel] path {
+  vector-effect: non-scaling-stroke;
+}
+
+/* ---------- lights ---------- */
+.room-svg .night-ov .ov {
+  opacity: 0;
+  mix-blend-mode: multiply;
+  transition: opacity 600ms ease;
+}
+.room-svg[data-main='off'] .night-ov .ov-x {
+  opacity: 0.62;
+}
+.room-svg[data-main='off'][data-lamp='on'] .night-ov .ov-y {
+  opacity: 0.26;
+}
+.room-svg[data-main='off'][data-lamp='off'] .night-ov .ov-y,
+.room-svg[data-main='off'][data-lamp='off'] .night-ov .ov-z {
+  opacity: 0.62;
+}
+.room-svg[data-main='off'][data-lamp='on'] .night-ov .ov-wy {
+  opacity: 0.5;
+}
+.room-svg[data-main='off'][data-lamp='on'] .night-ov .ov-wz {
+  opacity: 0.4;
+}
+.room-svg .lamp-glow {
+  transition: opacity 400ms ease;
+}
+.room-svg[data-lamp='off'] .lamp-glow {
+  opacity: 0;
+}
+.room-svg[data-lamp='off'] .lamp-bulb,
+.room-svg[data-main='off'] .pend-bulb {
+  fill: var(--paper-s);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-svg .night-ov .ov,
+  .room-svg .lamp-glow,
+  .room-svg .knob-pointer {
+    transition: none;
+  }
+  .room-svg .sky [data-sc] {
+    animation: none;
+  }
+}
+/* night: palms keep the original dense hatch; the other views use a lighter one so their detail still reads */
+.room-svg .sky[data-sky='night'] .hn {
+  fill: url(#h45d);
+}
+.room-svg .sky[data-sky='night'] .hx {
+  fill: url(#x45d);
+}

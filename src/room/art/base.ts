@@ -1,5 +1,6 @@
 /** Wall, floor, rug, pendant lamp, window (+ sky), curtain. */
 import { E, L, PAPER, R, SPOT, fill, hatch, ink, n, obj, poly, solid } from './kit';
+import { sceneryLayers, skyLayers, weatherLayers } from './sky';
 import { color } from '../../theme/tokens';
 
 export const FLOOR_Y = 840;
@@ -69,12 +70,13 @@ export function rug(): string {
   return obj('rug', col, inkL, '', outer);
 }
 
-/** Pendant lamp hanging over the desk. */
+/** Pendant lamp hanging over the desk. The `.pend` group swings (window feature), `.pend-bulb` goes dark when the light is off. */
 export function pendant(): string {
   const cx = 236, top = 118, rim = 160;
   const shade = `M${cx - 44} ${rim}Q${cx - 40} ${top + 8} ${cx} ${top}Q${cx + 40} ${top + 8} ${cx + 44} ${rim}Z`;
-  const col = fill(shade, SPOT.burgundy) + fill(E(cx, rim + 4, 10, 6), SPOT.ochre);
+  const col = `<g class="pend">${fill(shade, SPOT.burgundy)}${fill(E(cx, rim + 4, 10, 6), SPOT.ochre, 'class="pend-bulb"')}</g>`;
   const inkL =
+    `<g class="pend">` +
     ink(L(cx, -700, cx, top - 10), 0.9) +
     ink(R(cx - 5, top - 12, 10, 8), 1) +
     hatch(`M${cx + 6} ${top + 1}Q${cx + 38} ${top + 10} ${cx + 44} ${rim}L${cx + 18} ${rim}Z`, 'h45d') +
@@ -82,8 +84,10 @@ export function pendant(): string {
     ink(E(cx, rim, 44, 4), 1) +
     hatch(E(cx, rim + 1.5, 40, 2.5), 'x45d') +
     ink(E(cx, rim + 4, 10, 6), 0.9) +
-    ink(`M${cx - 30} ${rim - 14}Q${cx} ${rim - 22} ${cx + 30} ${rim - 14}`, 0.6);
-  return obj('pendant', col, inkL, 'data-sway');
+    ink(`M${cx - 30} ${rim - 14}Q${cx} ${rim - 22} ${cx + 30} ${rim - 14}`, 0.6) +
+    `<circle class="hit" cx="${cx}" cy="${rim}" r="30" fill="#000" fill-opacity="0"/>` +
+    `</g>`;
+  return obj('pendant', col, inkL);
 }
 
 export type Sky = 'day' | 'evening' | 'night';
@@ -95,45 +99,58 @@ export function skyNow(d = new Date()): Sky {
   return 'night';
 }
 
-/** Palm-tree silhouette (Los Angeles out the window). */
-function palm(x: number, base: number, h: number, lean: number): string {
-  const tx = x + lean, ty = base - h;
-  let fronds = '';
-  for (const [dx, dy] of [[-26, 10], [-20, -6], [-6, -16], [12, -14], [24, -2], [26, 12], [-14, 18], [10, 18]]) {
-    fronds += `M${n(tx)} ${n(ty)}q${n(dx * 0.5)} ${n(dy * 0.4 - 6)} ${dx} ${dy}`;
-  }
-  return ink(`M${x} ${base}Q${n(x + lean * 0.2)} ${n(base - h * 0.5)} ${n(tx)} ${n(ty)}`, 1.6) + ink(fronds, 0.9);
+/** A small brass dial (window controls). Its pointer group turns; a bigger invisible circle is the tap target (>= 44px on phones). */
+function knob(ctl: string, cx: number, cy: number): string {
+  return `<g data-ctl="${ctl}"><circle class="kn-face" cx="${cx}" cy="${cy}" r="6.4" fill="${SPOT.ochre}" stroke="${color.ink}" stroke-width="1"/><circle cx="${cx}" cy="${cy}" r="3.4" fill="none" stroke="${color.ink}" stroke-width=".5"/><g class="knob-pointer" style="transform-origin:${cx}px ${cy}px"><path d="M${cx} ${cy}v-6" stroke="${color.ink}" stroke-width="1.3" stroke-linecap="round"/></g><circle class="hit" cx="${cx}" cy="${cy}" r="27" fill="#000" fill-opacity="0"/></g>`;
 }
 
-/** A small brass dial (window controls). Its pointer group turns; a bigger invisible circle is the tap target. */
-function knob(ctl: string, cx: number, cy: number): string {
-  return `<g data-ctl="${ctl}"><circle cx="${cx}" cy="${cy}" r="6.4" fill="${SPOT.ochre}" stroke="${color.ink}" stroke-width="1"/><circle cx="${cx}" cy="${cy}" r="3.4" fill="none" stroke="${color.ink}" stroke-width=".5"/><g class="knob-pointer" style="transform-origin:${cx}px ${cy}px"><path d="M${cx} ${cy}v-6" stroke="${color.ink}" stroke-width="1.3" stroke-linecap="round"/></g><circle class="hit" cx="${cx}" cy="${cy}" r="16" fill="#000" fill-opacity="0"/></g>`;
+/** Curtain geometry (closed state): two panels on the rod; `data-panel` groups are scaled towards their outer edge. */
+export const CURTAIN = { top: 182, bot: 548, lx: 46, lw: 162, rx: 380, rw: 190, open: 0.32 };
+
+function panel(side: 'l' | 'r'): { col: string; ink: string } {
+  const { top, bot } = CURTAIN;
+  const xo = side === 'l' ? CURTAIN.lx : CURTAIN.rx;
+  const w = side === 'l' ? CURTAIN.lw : CURTAIN.rw;
+  const dir = side === 'l' ? 1 : -1;
+  const xi = xo + dir * w;
+  const m1 = top + (bot - top) * 0.33, m2 = top + (bot - top) * 0.7;
+  // one wavy vertical line at x (the same wave for every fold, so pleats run parallel)
+  const wave = (x: number, down: boolean) => (down ? `C${n(x - 4)} ${n(m1)} ${n(x + 6)} ${n(m2)} ${n(x - 2)} ${bot}` : `C${n(x + 6)} ${n(m2)} ${n(x - 4)} ${n(m1)} ${n(x)} ${top}`);
+  const shape = `M${n(xo)} ${top}L${n(xi)} ${top}${wave(xi, true)}Q${n((xo + xi) / 2)} ${bot + 8} ${n(xo)} ${bot + 2}Z`;
+  const count = Math.round(w / 22);
+  let folds = '', stripes = '', rings = '';
+  for (let i = 1; i < count; i++) {
+    const fx = xo + (dir * w * i) / count;
+    folds += `M${n(fx)} ${top + 4}${wave(fx, true)}`;
+    rings += `M${n(fx)} ${top - 6}v6`;
+    if (i % 2 === 1) {
+      const fx2 = xo + (dir * w * (i + 1)) / count;
+      stripes += `M${n(fx)} ${top + 4}${wave(fx, true)}L${n(fx2 - 2)} ${bot}${wave(fx2, false).replace(`${n(fx2)} ${top}`, `${n(fx2)} ${top + 4}`)}Z`;
+    }
+  }
+  const edge = `M${n(xo)} ${top}L${n(xo + dir * 12)} ${top}${wave(xo + dir * 12, true)}L${n(xo)} ${bot + 2}Z`;
+  return {
+    col: `<g data-panel="${side}">${fill(shape, SPOT.burgundy)}</g>`,
+    ink:
+      `<g data-panel="${side}">` +
+      hatch(stripes, 'stip') +
+      hatch(edge, 'stipd') +
+      ink(shape, 1.2) +
+      ink(folds, 0.7) +
+      ink(rings, 0.8) +
+      `</g>`,
+  };
 }
 
 export function windowAndSky(sky: Sky, showCurtain: boolean): string {
   const x = 70, y = 190, w = 260, h = 320, f = 14; // ends above the desk lamp
   const gx = x + f, gy = y + f, gw = w - 2 * f, gh = h - 2 * f;
   const glass = R(gx, gy, gw, gh);
-  // ---- sky (its own group so ambient animation can swap it later)
-  let skyCol = '', skyInk = '';
-  if (sky === 'night') {
-    skyInk += hatch(glass, 'x45d') + `<circle cx="${gx + 172}" cy="${gy + 52}" r="17" fill="${PAPER}"/>` + ink(`M${gx + 172} ${gy + 35}a17 17 0 1 0 0.1 0`, 0.9);
-    skyInk += `<circle cx="${gx + 179}" cy="${gy + 50}" r="15" fill="url(#x45)"/>`;
-    for (const [sx, sy] of [[40, 40], [92, 80], [140, 128], [28, 150], [196, 110], [70, 196]]) skyInk += `<g class="star"><path d="M${gx + sx} ${gy + sy - 3}v6M${gx + sx - 3} ${gy + sy}h6" stroke="${PAPER}" stroke-width=".9"/></g>`;
-  } else {
-    if (sky === 'evening') skyCol += fill(R(gx, gy + gh * 0.45, gw, gh * 0.55), SPOT.ochre) + fill(R(gx, gy + gh * 0.3, gw, gh * 0.15), SPOT.ochreTint);
-    else skyCol += fill(glass, '#F8F2E4');
-    // clouds: engraved outlines with a little hatching underneath
-    const cloud = (cx: number, cy: number, s: number) =>
-      `<g class="cloud">${fill(`M${cx - 30 * s} ${cy}q2 -14 16 -12q6 -14 22 -8q14 -8 22 6q14 0 12 14Z`, PAPER)}${ink(`M${cx - 30 * s} ${cy}q2 -14 16 -12q6 -14 22 -8q14 -8 22 6q14 0 12 14Z`, 0.8)}${hatch(`M${cx - 26 * s} ${cy}h58v-5h-58Z`, 'hh')}</g>`;
-    skyInk += cloud(gx + 60, gy + 74, 1) + cloud(gx + 160, gy + 132, 0.8);
-    if (sky === 'day') skyInk += `<g class="bird">${ink(`M${gx + 120} ${gy + 44}q5 -5 9 0q4 -5 9 0`, 0.8)}</g>`;
-  }
-  // distant rooftops + palms in the lower panes
-  const roofs = poly(gx, gy + gh, gx, gy + gh - 38, gx + 40, gy + gh - 52, gx + 70, gy + gh - 40, gx + 70, gy + gh - 60, gx + 112, gy + gh - 60, gx + 112, gy + gh - 34, gx + 160, gy + gh - 46, gx + 196, gy + gh - 30, gx + gw, gy + gh - 42, gx + gw, gy + gh);
-  skyCol += fill(roofs, sky === 'night' ? SPOT.burgundy : SPOT.burgundyTint);
-  skyInk += hatch(roofs, sky === 'night' ? 'x45d' : 'h45') + ink(roofs, 0.8) + palm(gx + 52, gy + gh - 40, 120, 8) + palm(gx + 176, gy + gh - 36, 96, -6);
-  const skyG = `<g class="sky" data-sky="${sky}"><clipPath id="win-clip"><path d="${glass}"/></clipPath><g clip-path="url(#win-clip)"><g class="c">${skyCol}</g><g class="i">${skyInk}</g></g></g>`;
+  // ---- outside: sky + scenery + weather, all clipped to the glass (see art/sky.ts; the window CSS shows the right layers)
+  const s = skyLayers(), sc = sceneryLayers();
+  const skyG =
+    `<g class="sky" data-sky="${sky}" data-weather="clear" data-scenery="palms"><clipPath id="win-clip"><path d="${glass}"/></clipPath><g clip-path="url(#win-clip)"><g transform="translate(${gx} ${gy})">` +
+    `<g class="c">${s.col}${sc.col}</g><g class="i">${s.ink}${sc.ink}${weatherLayers()}</g></g></g></g>`;
 
   // ---- frame, mullions, sill
   const frame = `M${x} ${y}h${w}v${h}h${-w}ZM${gx} ${gy}v${gh}h${gw}v${-gh}Z`;
@@ -149,32 +166,22 @@ export function windowAndSky(sky: Sky, showCurtain: boolean): string {
     fill(sill, PAPER) +
     hatch(sill, 'h45') +
     ink(sill, 1.3) +
-    hatch(R(x - 6, y + h + 14, w + 12, 9), 'x45d') +
-    knob('weather-knob', x + 40, y + h - f / 2) +
-    knob('scenery-knob', x + w - 40, y + h - f / 2);
+    hatch(R(x - 6, y + h + 14, w + 12, 9), 'x45d');
   const windowObj = obj('window', '', skyG + frameInk);
 
-  // ---- curtain on a rod
+  // ---- curtain: two panels on a rod (the knobs sit on top of it so they stay reachable when it is closed)
   let curtain = '';
   if (showCurtain) {
-    const cx0 = 318, cx1 = 378, top = 182, bot = 548;
-    const m1 = top + (bot - top) * 0.33, m2 = top + (bot - top) * 0.7;
-    const shape = `M${cx0} ${top}C${cx0 - 6} ${m1} ${cx0 + 10} ${m2} ${cx0 - 4} ${bot}L${cx1} ${bot + 4}C${cx1 + 6} ${m2} ${cx1 - 6} ${m1} ${cx1} ${top}Z`;
-    let folds = '';
-    for (const fx of [332, 346, 360]) folds += `M${fx} ${top + 4}C${fx - 4} ${m1} ${fx + 6} ${m2} ${fx - 2} ${bot}`;
+    const { top } = CURTAIN;
+    const l = panel('l'), r = panel('r');
     curtain = obj(
       'curtain',
-      fill(shape, SPOT.burgundy),
-      hatch(`M${cx0} ${top}C${cx0 - 6} ${m1} ${cx0 + 10} ${m2} ${cx0 - 4} ${bot}L${cx0 + 12} ${bot}C${cx0 + 18} ${m2} ${cx0 + 4} ${m1} ${cx0 + 14} ${top}Z`, 'stipd') +
-        hatch(`M352 ${top}C348 ${m1} 358 ${m2} 350 ${bot + 2}L366 ${bot + 3}C370 ${m2} 360 ${m1} 366 ${top}Z`, 'stip') +
-        ink(shape, 1.2) +
-        ink(folds, 0.7) +
-        ink(L(40, top - 6, 392, top - 6), 2) +
-        `<circle cx="40" cy="${top - 6}" r="4.5" fill="${PAPER}" stroke="${color.ink}" stroke-width="1"/><circle cx="392" cy="${top - 6}" r="4.5" fill="${PAPER}" stroke="${color.ink}" stroke-width="1"/>` +
-        ink(`M${cx0 + 6} ${top - 6}v6M${cx0 + 26} ${top - 6}v6M${cx0 + 46} ${top - 6}v6`, 0.8),
+      l.col + r.col,
+      l.ink + r.ink + ink(L(40, top - 6, 392, top - 6), 2) + `<circle cx="40" cy="${top - 6}" r="4.5" fill="${PAPER}" stroke="${color.ink}" stroke-width="1"/><circle cx="392" cy="${top - 6}" r="4.5" fill="${PAPER}" stroke="${color.ink}" stroke-width="1"/>`,
     );
   }
-  return windowObj + curtain;
+  const knobs = knob('weather-knob', x + 40, y + h - f / 2) + knob('scenery-knob', x + w - 40, y + h - f / 2);
+  return windowObj + curtain + `<g class="win-knobs">${knobs}</g>`;
 }
 
 export { solid };
