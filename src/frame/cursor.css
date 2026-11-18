@@ -23,7 +23,7 @@
 .cursor__disc {
   position: absolute;
   border-radius: 50%;
-  transition: transform 280ms var(--ease-out-expo), opacity var(--dur-fade) ease;
+  transition: transform var(--dur-base) var(--ease-out-quint), opacity var(--dur-fade) ease;
 }
 .cursor__ring {
   width: 24px;

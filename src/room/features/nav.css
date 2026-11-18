@@ -11,7 +11,7 @@ html.is-intro-ui .frame--footer {
   opacity: 0;
 }
 .frame--header {
-  transition: opacity 700ms ease;
+  transition: opacity var(--dur-slow) ease;
 }
 html.is-intro-hold .frame--header,
 html.is-intro-hold .frame--footer {

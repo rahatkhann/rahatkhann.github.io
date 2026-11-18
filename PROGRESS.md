@@ -8,13 +8,37 @@ Keep the art style, palette, fonts and every feature unless the brief says other
 | 1. Remove X everywhere (links.json, footers, homepage icons, corkboard card, terminal `x`, contact page, twitter meta, README) | done (05ddabb) |
 | 2. Smaller cursor (24px ring + 4px dot, 1px stroke; OPEN disc 48px; tighter follow) | done (e35bda0) |
 | 3. Homepage: Projects → Experience → Vlogs (sections + nav); previews pop up in the side gutter next to the list (no cursor follow) | done (d818044) |
-| 4. Return to where you came from: navigation origin in history state (room object / shelf / homepage + scroll) | done (this commit) |
-| 5. Motion tokens + smoother animations (camera = one wrapper transform, time-based ambient loops, eased hovers, profiling) | next |
-| 6. Room layout: 3 options (screenshots at 1440 and 390), pick one, **show the user before finalizing** | — |
+| 4. Return to where you came from: navigation origin in history state (room object / shelf / homepage + scroll) | done (a540a94) |
+| 5. Motion tokens + smoother animations (camera = one wrapper transform, time-based ambient loops, eased hovers, profiling) | done (this commit); one open item below |
+| 6. Room layout: 3 options (screenshots at 1440 and 390), pick one, **show the user before finalizing** | next |
 | 7. Room layout final + fixes (scene outline, pirate flag vs antenna, stray strokes under the corkboard, header clearance, HOME/RK alignment, Raspberry Pi, Bangladesh flag, USC pennant) | — |
 | 8. QA: room 1440/390, homepage hovered row, recorded room → drawer → resume → close | — |
 
 **Order note.** Steps 2–5 don't depend on the room layout, so they come before the layout checkpoint (step 6). That way the user's review of the layouts is the only pause.
+
+**Motion (step 5).**
+- **Tokens.** In `src/theme/tokens.ts` → `motion`, also emitted as CSS vars:
+  - durations: `--dur-fast` 160, `--dur-base` 280, `--dur-slow` 600, `--dur-zoom` 750;
+  - easings: `--ease-out-quint` for entrances, `--ease-in-out-cubic` for camera moves;
+  - `motion.spring` for physics.
+  - Every CSS transition in the app now uses them. Hand-tuned curves stay: the knob's overshoot and the turntable arm.
+- **Camera** (`src/room/camera.ts`).
+  - One wrapper, transform only (translate3d + scale), run as a WAAPI compositor animation instead of per-frame GSAP.
+  - It starts from what's on screen, so an interrupted move continues from where it is.
+  - The end frame is committed in the same frame the animation ends, so there's no jump at either end.
+  - `will-change` is set only while moving or zoomed in.
+  - All camera moves use `--dur-zoom` with ease-in-out-cubic. The room → shelf crossfade moved into the last 40% of the move, where the in-out curve has the rows aligned.
+- **Ambient loops.** These were already time-based (GSAP timelines, and `ambient.tick(dt)` on rAF), so nothing was frame-count driven. The multimeter's `steps(7)` is a deliberate digital readout.
+- **Hovers.** Room objects' ink outlines now ease to burgundy (`stroke` transition). Lifts use `--dur-base` with ease-out-quint, both ways.
+- **Profiling** (`scripts/qa/perf.mjs` and `zoom.mjs`). Headless Chromium on the real GPU (ANGLE/D3D11, RTX 5070 Ti); software raster alone caps the room at about 24fps.
+  - **Room, steady state, at 1440:** 60.4fps in clear, rain, storm, snow and fog. 0 frames over 17ms; 0 long animation frames.
+  - **Shelf → room:** about 55fps (worst frame 83ms).
+  - **Room → object page:** one main-thread frame of about 280ms while the detail page mounts.
+  - **Open item.** The first room → shelf zoom in each browser launch has one long GPU raster flush, about 1.2–1.8s, around 2.5s after the click. Later zooms in the same session run at 33–67ms frames. It was already there before this pass (1.75s on the previous commit).
+    - It needs both the room and the shelf on the page: hiding either removes it.
+    - What I ruled out: the shelf's images (pre-decoding, hiding), blend modes, shadows and filters, `will-change`, the zoom depth (capping it at 5×), and a warm shader cache.
+    - Removing the shelf's background textures (worst frame about 580ms) or its 3D (about 480ms) shrinks it but changes the look.
+    - Next: confirm it in desktop Chrome's Performance panel (headless GPU memory limits may exaggerate it), then try rasterising the bookcase ahead of time while the room is idle.
 
 **Return to origin (step 4).**
 - Every detail history entry carries `{ origin, depth }` (`NavState` in `src/router.ts`). A shelf opened from the homepage carries `{ origin: "home" }`. When the room is left, its entry is stamped with `{ obj }`, the last object used (from `room:act`).

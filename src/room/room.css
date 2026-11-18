@@ -14,9 +14,7 @@
   position: absolute;
   inset: 0;
 }
-.room-cam {
-  will-change: transform;
-}
+/* .room-cam gets will-change only while the camera moves (camera.ts) */
 .room-svg {
   display: block;
   width: 100%;
@@ -49,7 +47,7 @@
   outline: none;
 }
 .room-svg .can-lift {
-  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform var(--dur-base) var(--ease-out-quint);
 }
 .room-svg .can-lift.is-hot {
   transform: translateY(-3px);
@@ -58,6 +56,11 @@
 .room-svg .is-hot:not([data-shelf]) > .i .k:not([stroke]),
 .room-svg .is-hot:not([data-shelf]) > .i .k[stroke="#1A1412"] {
   stroke: var(--c-accent);
+}
+/* outlines ease to burgundy and back (no snapping) */
+.room-svg .is-interactive > .i .k,
+.room-svg .hit-shelf {
+  transition: stroke var(--dur-fast) var(--ease-out-quint);
 }
 .room-svg .is-hot:not([data-shelf]) > .i {
   filter: drop-shadow(0 0 0.35px var(--c-accent));
@@ -129,7 +132,7 @@
     border: 1px solid var(--c-rule);
     white-space: nowrap;
     pointer-events: none;
-    transition: opacity 600ms ease;
+    transition: opacity var(--dur-slow) ease;
   }
   .room-hint.is-gone {
     opacity: 0;

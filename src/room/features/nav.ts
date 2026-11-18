@@ -9,13 +9,14 @@
 import gsap from 'gsap';
 import { bus, type View } from '../../bus';
 import { reducedMotion } from '../../motion';
+import { motion } from '../../theme/tokens';
 import type { ItemType } from '../../types';
 import type { RoomCtx, ZoomImpl } from '../ctx';
 import { baseRect } from '../camera';
 import { listObjects, runObject } from '../objects';
 import './nav.css';
 
-const DUR = 0.7;
+const DUR = motion.zoomMs / 1000;
 
 export function init(ctx: RoomCtx): ZoomImpl {
   const { svg, root } = ctx;
@@ -78,8 +79,10 @@ export function init(ctx: RoomCtx): ZoomImpl {
     }
     const to = pose(from, shelfItems(shelfEl));
     const move = ctx.camera.map(from, to, { duration: DUR });
-    gsap.to(shelfEl, { opacity: 1, duration: 0.35, delay: 0.3, ease: 'power1.inOut' });
-    gsap.to(root, { opacity: 0, duration: 0.35, delay: 0.38, ease: 'power1.inOut' });
+    // crossfade in the last 40% of the move: on the in-out curve the rows are aligned by then, so the
+    // swap from the room's books to the shelf's books never shows a jump
+    gsap.to(shelfEl, { opacity: 1, duration: DUR * 0.4, delay: DUR * 0.56, ease: 'power1.inOut' });
+    gsap.to(root, { opacity: 0, duration: DUR * 0.36, delay: DUR * 0.64, ease: 'power1.inOut' });
     await move;
     await ctx.camera.reset({ duration: 0 }); // the room is invisible now; park the camera
   };

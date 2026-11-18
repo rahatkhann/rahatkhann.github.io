@@ -48,7 +48,7 @@ html.is-detail-open .frame--header {
   gap: var(--space-3);
   /* the RK mark lines up with the cap height of the big name */
   padding-top: calc(var(--logo-fs) * 0.14 - 4px);
-  transition: padding-top var(--dur-shelf) var(--ease-out-expo);
+  transition: padding-top var(--dur-shelf) var(--ease-out-quint);
 }
 
 @media (min-width: 720px) {
@@ -128,7 +128,7 @@ html.is-detail-open .frame__close {
   font-family: var(--font-serif);
   font-weight: 500;
   font-size: var(--logo-fs);
-  transition: font-size var(--dur-shelf) var(--ease-out-expo), color var(--dur-fade) ease;
+  transition: font-size var(--dur-shelf) var(--ease-out-quint), color var(--dur-fade) ease;
   font-variation-settings: 'opsz' 72;
   line-height: 0.95;
   letter-spacing: -0.025em;
@@ -148,7 +148,7 @@ html.is-detail-open .frame__close {
   justify-self: end;
   /* vertically centred on the RK mark */
   padding-top: calc(var(--logo-fs) * 0.14 - 4px + 8px);
-  transition: opacity var(--dur-fade) ease, padding-top var(--dur-shelf) var(--ease-out-expo);
+  transition: opacity var(--dur-fade) ease, padding-top var(--dur-shelf) var(--ease-out-quint);
 }
 html[data-view=detail] .frame__right,
 html.is-detail-open .frame__right {

@@ -20,7 +20,7 @@
 }
 .pn.is-leaving {
   opacity: 0;
-  transition: opacity 160ms ease;
+  transition: opacity var(--dur-fast) ease;
 }
 .pn__head {
   display: flex;

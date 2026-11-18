@@ -83,7 +83,7 @@
 .room-svg .night-ov .ov {
   opacity: 0;
   mix-blend-mode: multiply;
-  transition: opacity 600ms ease;
+  transition: opacity var(--dur-slow) ease;
 }
 .room-svg[data-main='off'] .night-ov .ov-x {
   opacity: 0.74;
@@ -102,7 +102,7 @@
   opacity: 0.4;
 }
 .room-svg .lamp-glow {
-  transition: opacity 400ms ease;
+  transition: opacity var(--dur-base) ease;
 }
 .room-svg[data-lamp='off'] .lamp-glow {
   opacity: 0;

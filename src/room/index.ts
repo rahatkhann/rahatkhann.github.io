@@ -126,11 +126,11 @@ export function initRoom(root: HTMLElement): RoomAPI {
     focusObject(id, o = {}) {
       const el = objectEl(id);
       if (!el) return Promise.resolve();
-      return camera.focus(el, { fill: 0.5, duration: o.instant ? 0 : motion.zoomMs / 1000, ease: motion.gsapInOutCubic });
+      return camera.focus(el, { fill: 0.5, duration: o.instant ? 0 : motion.zoomMs / 1000 });
     },
     resetCamera(o = {}) {
       if (!camera.zoomed) return Promise.resolve();
-      return camera.reset({ duration: o.instant ? 0 : motion.zoomMs / 1000, ease: motion.gsapInOutCubic });
+      return camera.reset({ duration: o.instant ? 0 : motion.zoomMs / 1000 });
     },
   };
 }

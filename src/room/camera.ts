@@ -8,42 +8,78 @@
  *
  * Reduced motion: every move is instant (callers crossfade if they want).
  */
-import gsap from 'gsap';
 import { reducedMotion } from '../motion';
+import { motion } from '../theme/tokens';
 import { hideTag } from './objects';
 
 export interface CameraOpts {
-  /** Seconds (default 0.7). */
+  /** Seconds (default: the zoom token, 0.75). */
   duration?: number;
-  /** GSAP ease (default 'expo.out'). */
+  /** CSS easing (default: ease-in-out-cubic, the camera's curve). */
   ease?: string;
   /** focus(): fraction of the viewport the target fills (default 0.7). */
   fill?: number;
 }
 
+type Pose = { x: number; y: number; k: number };
 let cam: HTMLElement;
-let current = { x: 0, y: 0, k: 1 };
+let current: Pose = { x: 0, y: 0, k: 1 };
+let shown: Pose = current; // what's on screen (differs from `current` mid-move)
+let anim: Animation | null = null;
+
+const css = (p: Pose) => `translate3d(${p.x}px, ${p.y}px, 0) scale(${p.k})`;
 
 export function initCamera(layer: HTMLElement): void {
   cam = layer;
   cam.style.transformOrigin = '0 0';
 }
 
-function to(t: { x: number; y: number; k: number }, o: CameraOpts = {}): Promise<void> {
+/**
+ * One wrapper, transform only (translate3d + scale), run as a compositor animation (WAAPI): the
+ * scene keeps one raster for the whole move. Driving it per frame from JS made Chrome re-rasterise
+ * the hatched scene at the growing scale (GPU raster tasks of 0.4–1.1s, measured). The layer exists
+ * only while moving or zoomed (will-change), and the end frame is committed in the same frame the
+ * animation ends, so there's no jump at either end.
+ */
+function to(t: Pose, o: CameraOpts = {}): Promise<void> {
+  // start from what's on screen right now (an interrupted move continues from where it is)
+  if (anim) {
+    const m = new DOMMatrixReadOnly(getComputedStyle(cam).transform);
+    shown = { x: m.e, y: m.f, k: m.a || 1 };
+    anim.cancel();
+    anim = null;
+  }
+  const from = shown;
   current = t;
   hideTag(); // the tag would stay at the object's old screen position
   // zoomed in, the illustration runs under the header: give the header its paper back
   document.documentElement.classList.toggle('is-room-zoomed', t.k !== 1);
-  return new Promise((res) => {
-    gsap.killTweensOf(cam);
-    const props = { x: t.x, y: t.y, scale: t.k, force3D: true };
-    if (reducedMotion() || o.duration === 0) {
-      gsap.set(cam, props);
-      res();
-      return;
-    }
-    gsap.to(cam, { ...props, duration: o.duration ?? 0.7, ease: o.ease ?? 'expo.out', onComplete: res });
+  const commit = () => {
+    shown = t;
+    cam.style.transform = css(t);
+    // back at 1x: drop the layer (crisp raster). Zoomed in, keep it (a zoomed room is short-lived)
+    cam.style.willChange = t.k === 1 ? '' : 'transform';
+  };
+  if (reducedMotion() || o.duration === 0 || (from.x === t.x && from.y === t.y && from.k === t.k)) {
+    commit();
+    return Promise.resolve();
+  }
+  cam.style.willChange = 'transform';
+  const a = cam.animate([{ transform: css(from) }, { transform: css(t) }], {
+    duration: (o.duration ?? motion.zoomMs / 1000) * 1000,
+    easing: o.ease ?? motion.easeInOutCubic,
+    fill: 'forwards',
   });
+  anim = a;
+  return a.finished.then(
+    () => {
+      if (anim !== a) return;
+      commit();
+      a.cancel(); // the committed style takes over in the same frame
+      anim = null;
+    },
+    () => {}, // cancelled by a newer move
+  );
 }
 
 /** The untransformed screen rect of an element in the room (undoes the current camera). */

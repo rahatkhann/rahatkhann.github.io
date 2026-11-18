@@ -12,7 +12,7 @@
   background: none;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: color 160ms ease;
+  transition: color var(--dur-fast) ease;
 }
 .sound-btn:hover {
   color: var(--c-accent-hover);

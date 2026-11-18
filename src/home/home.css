@@ -56,7 +56,7 @@ html.is-loading * {
   text-decoration-color: var(--c-accent);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
-  transition: color 150ms ease;
+  transition: color var(--dur-fast) ease;
 }
 .hm-bio a:hover,
 .hm-info a:hover,
@@ -108,7 +108,7 @@ html.is-loading * {
   background: var(--c-accent);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 220ms var(--ease-out-expo);
+  transition: transform var(--dur-base) var(--ease-out-quint);
 }
 .hm-nav__link:hover {
   color: var(--c-accent);
@@ -129,10 +129,10 @@ html.is-loading * {
   color: var(--c-accent) !important;
   text-decoration: none;
   font-weight: 600;
-  transition: background-color 160ms ease, color 160ms ease;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 .hm-enterbtn span {
-  transition: transform 220ms var(--ease-out-expo);
+  transition: transform var(--dur-base) var(--ease-out-quint);
 }
 .hm-enterbtn:hover {
   background: var(--c-accent);
@@ -257,7 +257,7 @@ html.is-loading * {
   background: var(--c-paper-light);
   text-decoration: none;
   box-shadow: 0 14px 30px -22px rgba(26, 20, 18, 0.5);
-  transition: transform 260ms var(--ease-out-expo), box-shadow 260ms var(--ease-out-expo), background-color 200ms ease;
+  transition: transform var(--dur-base) var(--ease-out-quint), box-shadow var(--dur-base) var(--ease-out-quint), background-color var(--dur-base) ease;
 }
 .hm-doorcard:hover {
   transform: translateY(-3px);
@@ -272,7 +272,7 @@ html.is-loading * {
 .hm-doorcard__art img {
   width: 100%;
   height: auto;
-  transition: transform 500ms var(--ease-out-expo);
+  transition: transform var(--dur-slow) var(--ease-out-quint);
 }
 .hm-doorcard:hover .hm-doorcard__art img {
   transform: scale(1.04);
@@ -297,7 +297,7 @@ html.is-loading * {
 }
 .hm-doorcard__go span {
   display: inline-block;
-  transition: transform 260ms var(--ease-out-expo);
+  transition: transform var(--dur-base) var(--ease-out-quint);
 }
 .hm-doorcard:hover .hm-doorcard__go span {
   transform: translateX(4px);
@@ -337,11 +337,11 @@ html.is-loading * {
   stroke-dashoffset: 1;
 }
 .hm-note.is-drawn .hm-arrow__line {
-  transition: stroke-dashoffset 650ms cubic-bezier(0.6, 0.1, 0.3, 1) 150ms;
+  transition: stroke-dashoffset var(--dur-slow) cubic-bezier(0.6, 0.1, 0.3, 1) 150ms;
   stroke-dashoffset: 0;
 }
 .hm-note.is-drawn .hm-arrow__head {
-  transition: stroke-dashoffset 240ms ease-out 760ms;
+  transition: stroke-dashoffset var(--dur-base) ease-out 760ms;
   stroke-dashoffset: 0;
 }
 /* door note: to the right of the card, the arrow curls back to it */
@@ -427,7 +427,7 @@ html.is-loading * {
   padding: 15px 12px;
   border-bottom: 1px solid var(--hm-hair);
   text-decoration: none;
-  transition: background-color 160ms ease;
+  transition: background-color var(--dur-fast) ease;
 }
 .hm-row:hover,
 .hm-row:focus-visible,
@@ -443,7 +443,7 @@ html.is-loading * {
   text-decoration-color: transparent;
   text-decoration-thickness: 1.5px;
   text-underline-offset: 4px;
-  transition: text-decoration-color 160ms ease;
+  transition: text-decoration-color var(--dur-fast) ease;
 }
 .hm-row:hover .hm-row__title,
 .hm-row:focus-visible .hm-row__title,
@@ -511,7 +511,7 @@ html.is-loading * {
   background: var(--c-paper-light);
   border: 1px solid var(--c-ink);
   box-shadow: 0 12px 26px -18px rgba(26, 20, 18, 0.5);
-  transition: transform 300ms var(--ease-out-expo);
+  transition: transform var(--dur-base) var(--ease-out-quint);
 }
 .hm-feat__media img {
   width: 100%;
@@ -536,7 +536,7 @@ html.is-loading * {
   text-decoration-color: transparent;
   text-decoration-thickness: 1.5px;
   text-underline-offset: 5px;
-  transition: text-decoration-color 160ms ease;
+  transition: text-decoration-color var(--dur-fast) ease;
 }
 .hm-feat__title a:hover,
 .hm-feat:hover .hm-feat__title a {
@@ -609,7 +609,7 @@ html.is-loading * {
   text-decoration: underline;
   text-decoration-color: transparent;
   text-underline-offset: 4px;
-  transition: text-decoration-color 160ms ease;
+  transition: text-decoration-color var(--dur-fast) ease;
 }
 .hm-widget__title:hover {
   text-decoration-color: var(--c-accent);
@@ -709,7 +709,7 @@ html.is-loading * {
   width: 44px;
   height: 44px;
   color: var(--c-ink);
-  transition: color 150ms ease, transform 200ms var(--ease-out-expo);
+  transition: color var(--dur-fast) ease, transform var(--dur-base) var(--ease-out-quint);
 }
 .hm-iconlink:hover {
   color: var(--c-accent);
@@ -742,7 +742,7 @@ html.is-loading * {
   pointer-events: none;
   opacity: 0;
   transform: translate(-50%, 4px);
-  transition: opacity 140ms ease, transform 180ms var(--ease-out-expo);
+  transition: opacity var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out-quint);
 }
 .hm-iconlink:hover::after,
 .hm-iconlink:focus-visible::after {

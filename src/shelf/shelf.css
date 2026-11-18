@@ -428,7 +428,7 @@
 .bl-arrow {
   justify-self: end;
   color: var(--c-accent);
-  transition: transform var(--dur-fade) var(--ease-out-expo);
+  transition: transform var(--dur-fade) var(--ease-out-quint);
 }
 .bl-row:hover .bl-title,
 .bl-row:focus-visible .bl-title {
