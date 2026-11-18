@@ -10,8 +10,22 @@ The user picked layout **C**. Lock it in (A/B/C switch removed), then the change
 | 1. Layout on C: bookcase centred under the name; scene ≤ 94vw / 1760px; flags as a matched pair; plant moved; envelope 1.5×; chai mug (+ terminal `chai`); pendant cord clear of the header; rug above the footer; leftover step-7 items | done (a307ca9) |
 | 2. Cursor: 10px burgundy dot at the pointer + small OPEN pill offset below-right (flips at edges); ring stays 24px | done (06f3a23) |
 | 3. Soccer ball: 2D floor physics (kick from the clicked side, flick by drag, rolling = distance / radius, friction, bounces, perspective scale, collisions, idle return, 120Hz fixed step + interpolation) | done (9187e04) |
-| 4. Kitten (room.json colour + name; behaviour state machine; pet / wake; terminal cat, pet, feed; food bowl) | done (this commit) |
-| 5. QA: 1440 / 1920 / 390 screenshots, recorded ball kick + kitten behaviours, cursor never covers, no overlaps | — |
+| 4. Kitten (room.json colour + name; behaviour state machine; pet / wake; terminal cat, pet, feed; food bowl) | done (90ebef3) |
+| 5. QA: 1440 / 1920 / 390 screenshots, recorded ball kick + kitten behaviours, cursor never covers, no overlaps | done (b741141 + this commit) |
+
+**Step 5 notes (QA, 2026-11-18).** The brief is complete.
+- **Room, against the production build** (`npm run build`, `npx vite preview --port 4173`), with `scripts/qa/room.mjs`:
+  - at 1440×900, 1920×1080 and 390×844: no overlaps and no console errors;
+  - the bookcase centre matches the name's centre (721 vs 720 at 1440; 961 vs 960 at 1920);
+  - the pendant cord starts below the subtitle;
+  - the rug sits above the footer strip.
+  - Screenshots: `.cache/qa/r2/room-final-{1440,1920,390}.png`.
+- **Fix during QA.** The soldering iron moved 2 units right; its art touched the lamp shade by 1px.
+- **Cursor** (`scripts/qa/cursor.mjs`, against the build). All 34 registered objects hovered: the state is `open`, the 10px dot is on the pointer (within 0.75px), the OPEN pill never covers the pointer, and the pill stays inside the viewport. 0 problems.
+- **Recordings** (run against the dev server, the same code):
+  - `scripts/qa/ball.mjs` → `.cache/qa/video/ball.webm`: a kick from the left goes right, a flick goes the flick's way, and the ball rolls home after idling. Frame dt 16.7 (p50) and 16.8 (p99) at 60Hz.
+  - `scripts/qa/kitten.mjs` → `.cache/qa/video/kitten.webm` plus stills in `.cache/qa/kitten/`: every behaviour, petting, feed through the terminal, the desk click-through and reduced motion. Frame dt 16.7 (p50); the only long frames are while the terminal panel opens.
+- **Not done:** re-recording the ball and kitten videos against the production build.
 
 **Step 4 notes (kitten).**
 - **Art** (`src/room/art/kitten.ts`).
