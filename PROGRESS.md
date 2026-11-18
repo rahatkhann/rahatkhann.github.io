@@ -1,5 +1,15 @@
 # Progress
 
+## Next: "Room interactivity" update (brief received 2026-11-17), **plan shown, waiting for "go"**
+This brief replaces steps 5-7 of the section below. It covers a welcome screen with the door, the shelf zoom fix, readability, art cleanup and wall decor, interactive objects (window weather and scenery, lights, TV, turntable music, laptop terminal, corkboard notes, small interactions), performance, accessibility and mobile.
+
+Process:
+1. Plan, then wait for "go".
+2. Main session: art cleanup and new static art (lamp, back panel, fuller shelves, Liverpool-style jersey, pirate flag, radio, turntable, wall clock, desk drawer). Commit.
+3. Main session: shared interfaces (state store, object registry with hover/tag/touch/focus, camera, panel/sheet, audio manager, room.json schema, bus events). Commit.
+4. Four sonnet agents on worktrees: (1) welcome + nav + readability + print-in intro, (2) window + lights, (3) media, (4) desk + board + small interactions. Merge one at a time and commit after each.
+5. Final QA with screenshots at 1440 and 390, then update PROGRESS and commit.
+
 ## In progress: "My room" opening screen (started 2026-11-17)
 Spec: the user's "Big update: illustrated my room" brief (header fixes, routes, room art, interactions, room→shelf zoom, ambient animations, QA).
 
