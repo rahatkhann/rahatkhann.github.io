@@ -17,6 +17,7 @@ import { audio } from '../audio';
 import { mountSoundToggle } from '../audio/toggle';
 import { renderHome } from './render';
 import { greeting } from './greeting';
+import { initPreviews } from './preview';
 import '../frame/rk.css';
 import './home.css';
 
@@ -122,6 +123,7 @@ function attach(el: HTMLElement): void {
 
   initRecord(el);
   initNotes(el);
+  initPreviews(el);
 }
 
 /** "Last played": the room's music player, shared state. Click = play/pause; the record spins while playing. */

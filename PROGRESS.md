@@ -7,9 +7,9 @@ The site opens on a readable portfolio homepage at "/". The illustrated room mov
 |---|---|
 | 0. Commit the leftover room QA fixes | done (a719a1a) |
 | 1. Plan + wireframe | done (user: "continue") |
-| 2. Routes + homepage | done (this commit) |
-| 3. Hover preview component (Experience / More projects / Vlogs rows) + content/README | **next** |
-| 4. Room entry transition polish (door continuity from the card, timing, reduced motion) | — |
+| 2. Routes + homepage | done (08a1a19) |
+| 3. Hover preview component (Experience / More projects / Vlogs rows) + content/README | done (this commit) |
+| 4. Room entry transition polish (door continuity from the card, timing, reduced motion) | **next** |
 | 5. QA: screenshots at 1440 and 390, recorded row hover, homepage → room → shelf → detail → back; fixes | — |
 
 **How it fits together**
@@ -35,7 +35,9 @@ The site opens on a readable portfolio homepage at "/". The illustrated room mov
   - The "Last played" record drives the room's music engine (`roomState.musicPlaying` and `track`; `track` is now remembered).
 - **Budget.** The homepage moves 228KB before images: HTML 4.7, JS 10, CSS 6, fonts 207. Caveat is subset to lowercase letters (14KB).
 
-**Exact next step.** Build `src/home/preview.ts`, one component for all three lists. Rows already carry `data-pv-src`, `data-pv-kind`, `data-pv-w` and `data-pv-h`, and touch thumbnails are already in the markup. Then update `content/README.md`, commit, and move to step 4.
+**Hover preview** (`src/home/preview.ts` + `preview.css`): one floating printed-photo card for every `[data-previews]` table. Lerp follow with ±3° tilt from speed, flips left at the viewport edge, 150ms clip+scale reveal and 120ms hide, crossfades between rows, preloads images on pointerenter of a table. Focus-visible pins it above the row at its right edge; reduced motion pins it too. Touch shows thumbnails (CSS). QA: `node scripts/qa/hover.mjs .cache/qa` records `.cache/qa/video/hover.webm` and stills.
+
+**Exact next step.** Step 4: make the door continuous with the homepage card. The card's door should grow into the overlay door (a FLIP from `.hm-doorcard__art`), with the overlay paper fading in around it. Tune the timing, check reduced motion and phones, then commit.
 
 To resume after a cut-off: read this file and `git log --oneline -10`, run `npm run build && npx vite preview --port 4173`, open http://localhost:4173. QA scripts: `node scripts/qa/shots.mjs .cache/qa` and `node scripts/qa/flow.mjs .cache/qa` (they need the preview server running).
 

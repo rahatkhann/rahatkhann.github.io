@@ -43,6 +43,50 @@ npm run dev        # http://localhost:5173
 npm run todo       # lists every remaining TODO in content/
 ```
 
+## The homepage ("/")
+The site opens on a plain portfolio page. The illustrated room is at `/room`, entered through the door. Everything on the homepage comes from this folder.
+
+**`site.json`** (the `//` notes are only for this example: JSON files cannot contain comments)
+```json
+"photo": "me.jpg",                       // a portrait in content/media/ ("" = the engraved placeholder)
+"photoAlt": "Rahat at the lab bench",
+"bio": [                                  // 2–3 short paragraphs
+  "I study ECE at [USC](https://www.usc.edu) and build [little machines](/shelf/projects).",
+  "…"
+],
+"info": [                                 // the small table under the bio
+  { "label": "Studying",    "value": "Electrical & Computer Engineering, USC" },
+  { "label": "Elsewhere",   "value": "[GitHub](links:github) · [LinkedIn](links:linkedin)" }
+],
+"currently": "Building a …",              // the CURRENTLY widget
+"sayHi": "Always happy to talk about …"   // the footer sentence
+```
+Text fields allow inline links: `[text](https://…)`, `[text](/projects/my-robot)` for a page on the site, or `[text](links:github)` for any key in `links.json`. `*word*` makes italics.
+
+**Item fields used by the homepage**
+- **Experience** (`Where I've worked` table): `org`, `role`, `start` and `end` (empty `end` means "Present"). For example `org: "Tesla"`, `role: "Firmware intern"`, `start: "Jun 2025"`, `end: "Aug 2025"`.
+- **Projects**:
+  - `featured: true` puts a project in the big "Things I've built" list (max 3, by `order`). The rest go under "More projects": `title`, `subtitle` (the one-liner), and `context` + `year` on the right (e.g. `context: "Course project"`).
+  - Featured projects show their cover, `subtitle`, `tags` and links (`primaryLink`, `secondaryLinks`).
+  - `featured` also picks which tape is selected first on the shelf.
+- **Vlogs**: `title`, `subtitle` and `year`. The newest vlog (highest year) fills the LATEST VLOG widget.
+
+## Hover previews (homepage rows)
+On a computer, hovering a row in Experience, More projects or Vlogs floats a small "printed photo" next to the cursor. To choose what it shows, add `preview:` to the item:
+
+```yaml
+preview: robot-demo.gif        # or robot.jpg / robot.png / robot.webp / robot-loop.mp4 / robot-loop.webm
+```
+1. Put the file in `content/media/`.
+2. Set `preview:` to its file name.
+3. Run `npm run dev` (or `npm run content`).
+
+- **Images and GIFs** are resized to 560px wide (sharp enough for a 280px preview on retina). GIFs stay animated and are re-encoded as a much smaller animated WebP.
+- **Videos (MP4/WebM)** are copied as-is and play muted, looping, only while hovered. Keep them short (2–6 s) and small (under ~2 MB): export at about 560px wide, no audio track. The preview takes the video's own aspect ratio.
+- **No `preview`?** The row falls back to the item's `photo`, then the YouTube thumbnail (vlogs with a `youtubeUrl`), then its engraved cover. To show no preview at all, there's nothing to set: every item has a cover.
+- **Shape:** about 240×160, never wider than 280px or taller than 200px. Landscape images (3:2 or 16:9) look best.
+- **Phones and tablets** show a small square thumbnail at the start of each row instead, cropped from the same image.
+
 ## The bookcase (shelves)
 In `site.json`, `shelves` lists the shelf levels top to bottom, and `startShelf` is the one shown first (default `project`):
 ```json
@@ -59,7 +103,7 @@ Reorder the list to reorder the bookcase. `format` is the physical object every 
 A shelf loops infinitely only when it has enough items to fill the screen; otherwise its items sit once, centered.
 
 ## Site-wide settings
-- `site.json`: name, `nameAlt` (optional second-script name shown above the logotype), subtitle line, bio, location, "currently" line, SEO description.
+- `site.json`: name, `nameAlt` (optional second-script name, shown above the logotype and under the homepage portrait), subtitle line, the homepage fields above (bio, photo, info, currently, sayHi), location, SEO description.
 - `links.json`: GitHub, email (`mailto:`), LinkedIn, X, Google Calendar booking URL, resume PDF path.
 - Resume PDF: replace `public/resume.pdf`.
 
