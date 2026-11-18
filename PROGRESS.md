@@ -1,5 +1,7 @@
 # Progress
 
+> **Resume here (paused 2026-11-18, last commit 9752d56).** The refinement brief is at the step 6 checkpoint. The three room layouts were shown to the user with the pick **B**, and their confirmation is still pending. Ask for it, or take the user's answer, then do step 7 (the "To do in step 7" list under "Room layouts" below), then step 8 QA. Setup: `npm run build && npx vite preview --port 4173`, then compare with `/room?layout=A|B|C`. Read the whole brief section below first; the user may re-paste the brief after a /clear.
+
 ## In progress: "Room + homepage refinement" (brief received 2026-11-18)
 Keep the art style, palette, fonts and every feature unless the brief says otherwise. Main session only; commit after each step; never push.
 
