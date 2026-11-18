@@ -66,7 +66,7 @@ async function wearLayer(w: number, h: number, o: { seed: number; edge: number; 
       const dEdge = Math.min(x, w - 1 - x, y, h - 1 - y);
       const dx = Math.min(x, w - 1 - x);
       const dy = Math.min(y, h - 1 - y);
-      const dCorner = Math.hypot(Math.max(0, 70 * S - dx), Math.max(0, 70 * S - dy));
+      const dCorner = Math.hypot(dx, dy); // distance to the nearest corner
       const n1 = pnoise(x, y, 5 * S, 99999, o.seed);
       const n2 = pnoise(x, y, 22 * S, 99999, o.seed + 1);
       const n3 = pnoise(x, y, 2, 99999, o.seed + 2);
@@ -80,13 +80,13 @@ async function wearLayer(w: number, h: number, o: { seed: number; edge: number; 
       let b = 218;
       let a = Math.min(0.9, edge * 0.95);
       // dark smudges
-      const sm = Math.max(0, pnoise(x, y, 46 * S, 99999, o.seed + 3) - 0.56) * 2.4 * o.smudge * (0.6 + n3 * 0.8);
-      if (sm > a * 0.5) {
-        const k = Math.min(0.18, sm);
-        r = r * (1 - k) + 40 * k;
-        g = g * (1 - k) + 28 * k;
-        b = b * (1 - k) + 20 * k;
-        a = Math.max(a, k * 1.3);
+      const sm = Math.max(0, pnoise(x, y, 18 * S, 99999, o.seed + 3) - 0.7) * 1.2 * o.smudge * (0.6 + n3 * 0.8);
+      if (sm > a) {
+        // dark-only grime (never pale blotches)
+        r = 40;
+        g = 28;
+        b = 20;
+        a = Math.min(0.06, sm);
       }
       const i = (y * w + x) * 4;
       buf[i] = r;
@@ -106,7 +106,7 @@ async function wearLayer(w: number, h: number, o: { seed: number; edge: number; 
     const y = rnd() * h;
     const len = (14 + rnd() * 60) * S;
     const ang = (rnd() - 0.5) * 0.5 + (rnd() < 0.7 ? Math.PI / 2 : 0);
-    svg += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}q${((rnd() - 0.5) * 8 * S).toFixed(1)} ${(len / 2).toFixed(1)} ${(Math.cos(ang) * len).toFixed(1)} ${(Math.sin(ang) * len).toFixed(1)}" stroke="rgb(246,238,222)" stroke-opacity="${(0.2 + rnd() * 0.35).toFixed(2)}" stroke-width="${(0.6 + rnd() * 1.4) * S}" fill="none" stroke-linecap="round"/>`;
+    svg += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}q${((rnd() - 0.5) * 8 * S).toFixed(1)} ${(len / 2).toFixed(1)} ${(Math.cos(ang) * len).toFixed(1)} ${(Math.sin(ang) * len).toFixed(1)}" stroke="rgb(246,238,222)" stroke-opacity="${(0.08 + rnd() * 0.16).toFixed(2)}" stroke-width="${(0.6 + rnd() * 1.4) * S}" fill="none" stroke-linecap="round"/>`;
   }
   if (o.crease)
     for (let i = 0; i < 3; i++) {
@@ -132,8 +132,8 @@ export function ensureTextures(version: string): Promise<void> {
     const { writeFileSync, readdirSync, unlinkSync } = await import('node:fs');
     for (const f of readdirSync(TEXTURE_DIR)) if (f.startsWith('.v-')) unlinkSync(join(TEXTURE_DIR, f));
     writeFileSync(join(TEXTURE_DIR, 'paper-grain.webp'), await paperGrain());
-    writeFileSync(join(TEXTURE_DIR, 'spine-wear.webp'), await wearLayer(192, 1152, { seed: 3, edge: 7, corner: 26, smudge: 1, scuffs: 46, crease: true }));
-    writeFileSync(join(TEXTURE_DIR, 'cover-wear.webp'), await wearLayer(296, 548, { seed: 8, edge: 5, corner: 22, smudge: 0.5, scuffs: 38 }));
+    writeFileSync(join(TEXTURE_DIR, 'spine-wear.webp'), await wearLayer(192, 1152, { seed: 3, edge: 5, corner: 22, smudge: 1, scuffs: 46, crease: true }));
+    writeFileSync(join(TEXTURE_DIR, 'cover-wear.webp'), await wearLayer(296, 548, { seed: 8, edge: 4, corner: 20, smudge: 0.5, scuffs: 38 }));
     writeFileSync(stamp, '');
   })();
   return done;
