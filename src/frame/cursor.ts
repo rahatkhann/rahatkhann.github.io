@@ -1,5 +1,7 @@
 /**
- * Custom cursor: thin ink ring + dot; morphs to a burgundy "OPEN" disc.
+ * Custom cursor: thin ink ring + dot. Over something you can open it never covers it: the ring goes,
+ * a small burgundy dot sits exactly on the pointer and a little "OPEN" pill rides below-right of it
+ * (flipping left / up near the screen edges).
  * Fine pointer only, not reduced-motion / forced-colors. One rAF loop that sleeps when settled.
  */
 import './cursor.css';
@@ -14,9 +16,24 @@ export function initCursor(root: HTMLElement): void {
   root.innerHTML =
     '<div class="cursor" data-state="default">' +
     '<div class="cursor__ring"></div><div class="cursor__dot"></div>' +
-    '<div class="cursor__disc"><span class="cursor__label t-micro">Open</span></div></div>';
+    '<div class="cursor__pill"><span class="cursor__label t-micro">Open</span></div></div>';
   const cursor = root.firstElementChild as HTMLElement;
   const label = cursor.querySelector('.cursor__label') as HTMLElement;
+  const pill = cursor.querySelector('.cursor__pill') as HTMLElement;
+  const PILL_GAP = 14;
+  let pillW = 0, pillH = 18;
+  const measurePill = () => {
+    pillW = pill.offsetWidth;
+    pillH = pill.offsetHeight || 18;
+  };
+  /** The pill sits below-right of the pointer; near the right / bottom edge it flips to the other side. */
+  const placePill = (px: number, py: number) => {
+    if (!pillW) measurePill();
+    const left = px + PILL_GAP + pillW > window.innerWidth - 6;
+    const up = py + PILL_GAP + pillH > window.innerHeight - 6;
+    pill.style.setProperty('--px', `${left ? -PILL_GAP - pillW : PILL_GAP}px`);
+    pill.style.setProperty('--py', `${up ? -PILL_GAP - pillH : PILL_GAP}px`);
+  };
   document.documentElement.classList.add('has-custom-cursor');
 
   let tx = -100;
@@ -45,7 +62,8 @@ export function initCursor(root: HTMLElement): void {
     // time-based follow: the same feel at 60, 120 or 144Hz (~0.3 of the gap per 60fps frame)
     const dt = Math.min(50, last ? now - last : 16.7);
     last = now;
-    const k = 1 - Math.exp(-dt / motion.cursorFollowMs);
+    // over an object the dot marks the exact pointer position (no follow lag)
+    const k = busState === 'open' && !pinned ? 1 : 1 - Math.exp(-dt / motion.cursorFollowMs);
     x += (gx - x) * k;
     y += (gy - y) * k;
     if (Math.abs(gx - x) < 0.05 && Math.abs(gy - y) < 0.05) {
@@ -73,6 +91,7 @@ export function initCursor(root: HTMLElement): void {
         y = ty;
       }
       outside = false;
+      if (busState === 'open') placePill(tx, ty);
       const t = e.target as Element | null;
       // 3D shelf items and room objects drive their own states (OPEN disc / ring), labels get the dot
       const h = !!t?.closest?.('a, button, [role="button"], summary') && !t?.closest?.('.sh-box, [data-cursor="open"]');
@@ -97,7 +116,19 @@ export function initCursor(root: HTMLElement): void {
 
   bus.on('cursor:state', ({ state, label: text }) => {
     busState = state;
-    label.textContent = text ?? 'Open';
+    const nextLabel = text ?? 'Open';
+    if (label.textContent !== nextLabel) {
+      label.textContent = nextLabel;
+      pillW = 0;
+    }
+    if (state === 'open') {
+      if (!pinned) {
+        x = tx;
+        y = ty;
+      }
+      placePill(pinned ? pinned.x : tx, pinned ? pinned.y : ty);
+      wake();
+    }
     render();
   });
   bus.on('cursor:pin', (p) => {

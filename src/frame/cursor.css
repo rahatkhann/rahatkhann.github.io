@@ -19,11 +19,10 @@
   opacity: 0;
 }
 .cursor__ring,
-.cursor__dot,
-.cursor__disc {
+.cursor__dot {
   position: absolute;
   border-radius: 50%;
-  transition: transform var(--dur-base) var(--ease-out-quint), opacity var(--dur-fade) ease;
+  transition: transform var(--dur-base) var(--ease-out-quint), opacity var(--dur-fade) ease, background-color var(--dur-fast) ease;
 }
 .cursor__ring {
   width: 24px;
@@ -37,23 +36,30 @@
   margin: -2px 0 0 -2px;
   background: var(--c-ink);
 }
-.cursor__disc {
-  width: 48px;
-  height: 48px;
-  margin: -24px 0 0 -24px;
+/* the OPEN pill: offset from the pointer (--px/--py, set by cursor.ts), never on top of what you point at */
+.cursor__pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
   background: var(--c-accent);
   color: var(--c-on-accent);
-  display: grid;
-  place-items: center;
-  transform: scale(0.5); /* 24 / 48: grows out of the ring */
+  transform: translate(var(--px, 14px), var(--py, 14px)) scale(0.7);
+  transform-origin: 0 0;
   opacity: 0;
+  transition: transform var(--dur-fast) var(--ease-out-quint), opacity var(--dur-fast) ease;
 }
 .cursor__label {
   font-size: 9px;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   line-height: 1;
   white-space: nowrap;
+  text-transform: uppercase;
 }
 .cursor[data-state='hover'] .cursor__ring {
   transform: scale(1.25);
@@ -70,11 +76,13 @@
   transform: scale(2);
   opacity: 0;
 }
+/* over an object: a 10px burgundy dot exactly on the pointer + the pill beside it */
 .cursor[data-state='open'] .cursor__dot {
-  opacity: 0;
+  transform: scale(2.5); /* 4px → 10px */
+  background: var(--c-accent);
 }
-.cursor[data-state='open'] .cursor__disc {
-  transform: scale(1);
+.cursor[data-state='open'] .cursor__pill {
+  transform: translate(var(--px, 14px), var(--py, 14px)) scale(1);
   opacity: 1;
 }
 

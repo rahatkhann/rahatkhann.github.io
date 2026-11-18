@@ -7,11 +7,17 @@ The user picked layout **C**. Lock it in (A/B/C switch removed), then the change
 
 | Step | Status |
 |---|---|
-| 1. Layout on C: bookcase centred under the name; scene ≤ 94vw / 1760px; flags as a matched pair; plant moved; envelope 1.5×; chai mug (+ terminal `chai`); pendant cord clear of the header; rug above the footer; leftover step-7 items | done (this commit) |
-| 2. Cursor: 10px burgundy dot at the pointer + small OPEN pill offset below-right (flips at edges); ring stays 24px | — |
+| 1. Layout on C: bookcase centred under the name; scene ≤ 94vw / 1760px; flags as a matched pair; plant moved; envelope 1.5×; chai mug (+ terminal `chai`); pendant cord clear of the header; rug above the footer; leftover step-7 items | done (a307ca9) |
+| 2. Cursor: 10px burgundy dot at the pointer + small OPEN pill offset below-right (flips at edges); ring stays 24px | done (this commit) |
 | 3. Soccer ball: 2D floor physics (kick from the clicked side, flick by drag, rolling = distance / radius, friction, bounces, perspective scale, collisions, idle return, 120Hz fixed step + interpolation) | — |
 | 4. Kitten (room.json colour + name; behaviour state machine; pet / wake; terminal cat, pet, feed; food bowl) | — |
 | 5. QA: 1440 / 1920 / 390 screenshots, recorded ball kick + kitten behaviours, cursor never covers, no overlaps | — |
+
+**Step 2 notes (cursor).** `src/frame/cursor.ts` + `cursor.css`.
+- The OPEN disc is gone. In the `open` state the ring fades out, the 4px dot grows to a 10px burgundy dot, and the follow lag is switched off, so the dot sits exactly on the pointer (checked: dot centre = pointer).
+- `.cursor__pill` is 18px tall: 9px tracked caps, cream on burgundy. It sits 14px below-right of the pointer, and flips left or up when it would cross the right or bottom edge (`--px`/`--py`). Nothing opaque covers the hovered object.
+- Labels from `cursor:state` still work, and the pill re-measures when the label changes.
+- The default ring stays 24px with a transparent centre.
 
 **Step 1 notes.**
 - **One layout.** `src/room/layout.ts` holds the single layout (C, rebalanced). The scene is now **1760 × 1000** (`SCENE_W`), and the bookcase (580 wide) is centred on 880. The page centres the scene, so the bookcase sits under the name (checked: centres match within 1px at 1440 and 1920).
