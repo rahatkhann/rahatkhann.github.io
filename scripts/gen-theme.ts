@@ -18,6 +18,9 @@ for (const [k, v] of Object.entries(t.fontSize)) add(`fs-${kebab(k)}`, v);
 for (const [k, v] of Object.entries(t.tracking)) add(`tracking-${k}`, v);
 for (const [k, v] of Object.entries(t.leading)) add(`lh-${k}`, v);
 add('ease-out-expo', t.motion.easeOutExpo);
+add('ease-out-quint', t.motion.easeOutQuint);
+add('ease-in-out-cubic', t.motion.easeInOutCubic);
+for (const k of ['fastMs', 'baseMs', 'slowMs', 'zoomMs'] as const) add(`dur-${k.replace('Ms', '')}`, `${t.motion[k]}ms`);
 add('ease-in-out', t.motion.easeInOut);
 for (const k of ['shelfMs', 'flipMs', 'fillMs', 'tearMs', 'textRiseMs', 'staggerMs', 'fadeMs'] as const)
   add(`dur-${kebab(k.replace('Ms', ''))}`, `${t.motion[k]}ms`);

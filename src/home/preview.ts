@@ -1,17 +1,18 @@
 /**
- * Hover previews for the homepage tables (Experience, More projects, Vlogs). One floating "printed
- * photo" shared by every list on the page:
- *   - fine pointer: follows the cursor 24px to the right and a little above it, with a smooth lag
- *     (lerp) and a ±3° tilt from horizontal speed; stays inside the viewport (flips left at the edge)
- *   - appears with a quick scale + clip reveal (150ms), disappears in 120ms; moving between rows
- *     crossfades the picture instead of popping the card again
- *   - keyboard focus (focus-visible): pinned at the row's right edge, just above it
- *   - reduced motion: no follow, no tilt; it sits static beside the hovered row
- *   - touch: nothing here (the rows carry their own square thumbnails, see home.css)
- * Sources come from the row: data-pv-src / -kind (image | video) / -w / -h. Images are preloaded when
- * the pointer enters a table (hover intent); nothing loads before that.
+ * Hover previews for the homepage tables (More projects, Experience, Vlogs): a small "printed photo"
+ * that pops up BESIDE the list (like musnom.com), not under the cursor.
+ *   - wide screens: in the lane to the right of the table (home.css reserves it), 300–360px wide,
+ *     vertically centred on the hovered row and clamped to the viewport
+ *   - narrower screens: beside the row's title, on whichever side has more room
+ *   - moving between rows slides it to the new row (transform only) and crossfades the picture;
+ *     it appears with a quick fade + scale + clip reveal and disappears in 120ms
+ *   - keyboard focus (focus-visible) shows it the same way; reduced motion: no slide, just a fade
+ *   - touch: nothing here (rows carry their own square thumbnails, see home.css)
+ * Sources: the row's data-pv-src / -kind (image | video) / -w / -h. Images preload when the pointer
+ * enters a table (hover intent); nothing loads before that.
  */
 import { reducedMotion } from '../motion';
+import { motion } from '../theme/tokens';
 import './preview.css';
 
 interface Src {
@@ -21,12 +22,13 @@ interface Src {
   h: number;
 }
 
-const MAX_W = 280;
-const BASE_W = 240;
-const MAX_H = 200;
-const PAD = 6; // paper margin inside the border
-const OFFSET = { x: 24, y: -18 }; // from the cursor
-const EDGE = 10; // viewport margin
+const W_MIN = 300;
+const W_MAX = 360;
+const W_NARROW_MIN = 200; // beside the title on small windows
+const H_MAX = 340; // tall images (the placeholder covers) still get ~310px wide
+const GAP = 28; // table → lane
+const EDGE = 16; // viewport margin
+const FRAME = 6 * 2 + 2; // paper margin + border, both sides
 
 const fine = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
 const srcOf = (row: HTMLElement): Src | null => {
@@ -35,19 +37,13 @@ const srcOf = (row: HTMLElement): Src | null => {
   return { src, kind: row.dataset.pvKind === 'video' ? 'video' : 'image', w: Number(row.dataset.pvW) || 4, h: Number(row.dataset.pvH) || 3 };
 };
 
-/** Media box size for an aspect: ~240 wide, never wider than 280 or taller than 200. */
-function boxFor(s: Src): { w: number; h: number } {
-  const a = s.h / s.w;
-  let w = BASE_W;
+/** Media size for an aspect at a target width (never taller than H_MAX). */
+function boxFor(s: Src, w: number): { w: number; h: number } {
+  const a = s.h / s.w || 0.66;
   let h = w * a;
-  if (h > MAX_H) {
-    h = MAX_H;
+  if (h > H_MAX) {
+    h = H_MAX;
     w = h / a;
-  }
-  if (h < 130 && a > 0) {
-    // very wide media: let it grow a little toward the max width
-    w = Math.min(MAX_W, 130 / a);
-    h = w * a;
   }
   return { w: Math.round(w), h: Math.round(h) };
 }
@@ -64,23 +60,12 @@ export function initPreviews(scope: HTMLElement): void {
   const card = el.firstElementChild as HTMLElement;
   const media = card.firstElementChild as HTMLElement;
 
-  /* ---------- state ---------- */
   let shown = false;
-  let mode: 'follow' | 'pinned' = 'follow';
-  let row: HTMLElement | null = null; // the row it belongs to
+  let row: HTMLElement | null = null;
   let cur: Src | null = null;
-  let box = { w: BASE_W, h: 160 };
-  const target = { x: 0, y: 0 };
-  const pos = { x: 0, y: 0 };
-  let rot = 0;
-  let raf = 0;
-  let last = 0;
   let layer: HTMLElement | null = null;
   const cache = new Map<string, HTMLElement>();
   let hideTimer = 0;
-
-  const cardW = () => box.w + PAD * 2 + 2;
-  const cardH = () => box.h + PAD * 2 + 2;
 
   /* ---------- media layers (crossfade) ---------- */
   function layerFor(s: Src): HTMLElement {
@@ -95,10 +80,10 @@ export function initPreviews(scope: HTMLElement): void {
       v.src = s.src;
       v.addEventListener('loadedmetadata', () => {
         // the build doesn't know a video's size: correct the aspect once the browser does
-        if (!v.videoWidth || cur?.src !== s.src) return;
+        if (!v.videoWidth) return;
         s.w = v.videoWidth;
         s.h = v.videoHeight;
-        setBox(boxFor(s));
+        if (cur?.src === s.src && row) place(row, true);
       });
       n = v;
     } else {
@@ -113,141 +98,99 @@ export function initPreviews(scope: HTMLElement): void {
     return n;
   }
 
-  function setBox(b: { w: number; h: number }) {
-    box = b;
-    media.style.width = `${b.w}px`;
-    media.style.height = `${b.h}px`;
-  }
-
   function swap(s: Src, instant: boolean) {
     if (cur?.src === s.src && layer) return;
-    cur = { ...s };
-    setBox(boxFor(cur));
-    const next = layerFor(cur);
+    cur = s;
+    const next = layerFor(s);
     const prev = layer;
     layer = next;
     media.append(next); // on top
     next.getAnimations().forEach((a) => a.cancel());
     if (next instanceof HTMLVideoElement) void next.play().catch(() => {});
-    if (prev && prev !== next) {
-      if (instant) prev.remove();
-      else {
-        next.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' });
-        prev.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-out' }).finished.then(
-          () => prev !== layer && prev.remove(),
-          () => {},
-        );
-      }
-      if (prev instanceof HTMLVideoElement) prev.pause();
-    }
+    if (!prev || prev === next) return;
+    if (prev instanceof HTMLVideoElement) prev.pause();
+    if (instant) return prev.remove();
+    const o = { duration: motion.baseMs, easing: motion.easeOutQuint };
+    next.animate([{ opacity: 0 }, { opacity: 1 }], o);
+    prev.animate([{ opacity: 1 }, { opacity: 0 }], o).finished.then(
+      () => prev !== layer && prev.remove(),
+      () => {},
+    );
   }
 
-  /* ---------- placement ---------- */
-  /** Follow mode: from the cursor; flips to the left of it near the right edge. */
-  function fromCursor(cx: number, cy: number) {
+  /* ---------- placement: one batched read, then one write ---------- */
+  function place(r: HTMLElement, animate: boolean) {
+    const s = cur;
+    if (!s) return;
+    // reads
     const vw = innerWidth, vh = innerHeight;
-    let x = cx + OFFSET.x;
-    if (x + cardW() > vw - EDGE) x = cx - OFFSET.x - cardW();
-    let y = cy + OFFSET.y - cardH() * 0.6;
-    x = Math.max(EDGE, Math.min(vw - cardW() - EDGE, x));
-    y = Math.max(EDGE, Math.min(vh - cardH() - EDGE, y));
-    target.x = x;
-    target.y = y;
-  }
-  /** Pinned (keyboard focus, reduced motion): at the row's right edge, just above it (below if no room). */
-  function fromRow(r: HTMLElement) {
+    const t = r.closest<HTMLElement>('[data-previews]')!.getBoundingClientRect();
     const q = r.getBoundingClientRect();
-    const vw = innerWidth, vh = innerHeight;
-    let y = q.top - cardH() - 6;
-    if (y < EDGE) y = q.bottom + 6;
-    target.x = Math.max(EDGE, Math.min(vw - cardW() - EDGE, q.right - cardW()));
-    target.y = Math.max(EDGE, Math.min(vh - cardH() - EDGE, y));
-  }
-
-  const apply = () => {
-    el.style.transform = `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg)`;
-  };
-
-  /* ---------- the lag loop (runs only while it has somewhere to go) ---------- */
-  function tick(t: number) {
-    const dt = Math.min(64, last ? t - last : 16);
-    last = t;
-    const k = 1 - Math.exp(-dt / 70); // ~0.2 per frame at 60fps
-    const px = pos.x;
-    pos.x += (target.x - pos.x) * k;
-    pos.y += (target.y - pos.y) * k;
-    const vx = (pos.x - px) / (dt / 16); // px per 60fps frame
-    const rTarget = mode === 'follow' && !reducedMotion() ? Math.max(-3, Math.min(3, vx * 0.35)) : 0;
-    rot += (rTarget - rot) * Math.min(1, k * 1.4);
-    apply();
-    const settled = Math.abs(target.x - pos.x) < 0.3 && Math.abs(target.y - pos.y) < 0.3 && Math.abs(rot - rTarget) < 0.05;
-    if (settled && !shown) {
-      raf = 0;
-      last = 0;
-      return;
+    const laneLeft = t.right + GAP;
+    const lane = vw - EDGE - laneLeft;
+    let x: number;
+    let b: { w: number; h: number };
+    if (lane >= W_MIN) {
+      b = boxFor(s, Math.min(W_MAX, lane - FRAME));
+      x = laneLeft;
+    } else {
+      // no lane: beside the title text, on the roomier side
+      const title = (r.querySelector('.hm-row__title') ?? r).getBoundingClientRect();
+      const right = vw - EDGE - (title.right + GAP);
+      const left = title.left - GAP - EDGE;
+      const room = Math.max(right, left);
+      b = boxFor(s, Math.max(W_NARROW_MIN, Math.min(W_MAX, room - FRAME)));
+      x = right >= left ? title.right + GAP : title.left - GAP - (b.w + FRAME);
     }
-    if (settled && Math.abs(rot) < 0.05) {
-      raf = 0;
-      last = 0;
-      return;
-    }
-    raf = requestAnimationFrame(tick);
+    const h = b.h + FRAME;
+    const y = Math.max(EDGE, Math.min(vh - h - EDGE, q.top + q.height / 2 - h / 2));
+    x = Math.max(EDGE, Math.min(vw - EDGE - (b.w + FRAME), x));
+    // writes
+    el.classList.toggle('is-sliding', animate && !reducedMotion());
+    media.style.width = `${b.w}px`;
+    media.style.height = `${b.h}px`;
+    el.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
   }
-  const kick = () => {
-    if (!raf) raf = requestAnimationFrame(tick);
-  };
-  const jump = () => {
-    pos.x = target.x;
-    pos.y = target.y;
-    rot = 0;
-    apply();
-  };
 
   /* ---------- show / hide ---------- */
-  function show(r: HTMLElement, how: { cx?: number; cy?: number; pinned?: boolean }) {
+  function show(r: HTMLElement) {
     const s = srcOf(r);
     if (!s) return hide();
     window.clearTimeout(hideTimer);
-    const wasShown = shown;
+    if (shown && r === row) return;
+    const first = !shown;
     row = r;
-    mode = how.pinned || reducedMotion() ? 'pinned' : 'follow';
-    swap(s, !wasShown);
-    if (mode === 'pinned') fromRow(r);
-    else fromCursor(how.cx!, how.cy!);
-    if (!wasShown) {
-      shown = true;
-      jump();
-      el.classList.add('is-on');
-      card.getAnimations().forEach((a) => a.cancel());
-      if (reducedMotion()) card.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'linear' });
-      else
-        card.animate(
-          [
-            { opacity: 0, transform: 'scale(0.9)', clipPath: 'inset(0 0 100% 0)' },
-            { opacity: 1, transform: 'scale(1)', clipPath: 'inset(0 0 0% 0)' },
+    shown = true;
+    swap(s, first);
+    place(r, !first);
+    if (!first) return;
+    el.classList.add('is-on');
+    card.getAnimations().forEach((a) => a.cancel());
+    card.animate(
+      reducedMotion()
+        ? [{ opacity: 0 }, { opacity: 1 }]
+        : [
+            { opacity: 0, transform: 'translateX(-10px) scale(0.96)', clipPath: 'inset(0 0 100% 0)' },
+            { opacity: 1, transform: 'none', clipPath: 'inset(0 0 0% 0)' },
           ],
-          { duration: 150, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
-        );
-    } else if (mode === 'pinned') jump();
-    else kick();
+      { duration: motion.fastMs, easing: motion.easeOutQuint },
+    );
   }
 
   function hide() {
+    window.clearTimeout(hideTimer);
     if (!shown) return;
     shown = false;
     row = null;
     card.getAnimations().forEach((a) => a.cancel());
-    const anim = card.animate(
-      reducedMotion() ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.96)' }],
-      { duration: 120, easing: 'ease-in', fill: 'forwards' },
-    );
+    const anim = card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease-in', fill: 'forwards' });
     anim.finished.then(
       () => {
         if (shown) return;
-        el.classList.remove('is-on');
+        el.classList.remove('is-on', 'is-sliding');
         anim.cancel();
-        layer?.remove();
         if (layer instanceof HTMLVideoElement) layer.pause();
+        layer?.remove();
         layer = null;
         cur = null;
       },
@@ -256,52 +199,44 @@ export function initPreviews(scope: HTMLElement): void {
   }
 
   /* ---------- wiring ---------- */
-  const preload = (t: HTMLElement) => {
+  const preload = (t: HTMLElement) =>
     t.querySelectorAll<HTMLElement>('.hm-row').forEach((r) => {
       const s = srcOf(r);
       if (s?.kind === 'image') layerFor(s);
     });
-  };
 
   for (const t of tables) {
     t.addEventListener('pointerenter', () => fine() && preload(t), { once: true });
-    t.addEventListener('pointermove', (e) => {
+    t.addEventListener('pointerover', (e) => {
       if (!fine() || e.pointerType !== 'mouse') return;
       const r = (e.target as Element).closest<HTMLElement>('.hm-row');
-      if (!r) return hide();
-      if (r !== row || mode === 'pinned' || !shown) show(r, { cx: e.clientX, cy: e.clientY });
-      else if (mode === 'follow') {
-        fromCursor(e.clientX, e.clientY);
-        kick();
-      }
+      if (r) show(r);
+      else hideTimer = window.setTimeout(hide, 60); // the header row
     });
     t.addEventListener('pointerleave', (e) => {
       if (e.pointerType !== 'mouse') return;
-      // a short grace period so moving across the gap between two lists doesn't re-pop the card
-      hideTimer = window.setTimeout(hide, 40);
+      hideTimer = window.setTimeout(hide, 60); // grace: moving between two lists doesn't re-pop it
     });
     t.addEventListener('focusin', (e) => {
       const r = (e.target as Element).closest<HTMLElement>('.hm-row');
-      if (r && r.matches(':focus-visible')) show(r, { pinned: true });
+      if (r?.matches(':focus-visible')) show(r);
     });
     t.addEventListener('focusout', (e) => {
       const to = e.relatedTarget as Element | null;
       if (!to?.closest?.('[data-previews] .hm-row')) hide();
     });
-    // leaving for the detail page: get out of the way at once
-    t.addEventListener('click', hide);
+    t.addEventListener('click', hide); // leaving for the detail page: out of the way at once
   }
-  // pinned previews follow their row when the page scrolls; a following one just hides
-  addEventListener(
-    'scroll',
-    () => {
-      if (!shown || !row) return;
-      if (mode === 'pinned') {
-        fromRow(row);
-        jump();
-      } else if (!row.matches(':hover')) hide();
-    },
-    { passive: true },
-  );
+  // keep it beside its row while the page scrolls or resizes (one placement per frame)
+  let queued = 0;
+  const follow = () => {
+    if (!shown || !row || queued) return;
+    queued = requestAnimationFrame(() => {
+      queued = 0;
+      if (shown && row) place(row, false);
+    });
+  };
+  addEventListener('scroll', follow, { passive: true });
+  addEventListener('resize', follow);
   addEventListener('blur', hide);
 }

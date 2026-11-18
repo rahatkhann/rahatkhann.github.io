@@ -6,15 +6,25 @@ Keep the art style, palette, fonts and every feature unless the brief says other
 | Step | Status |
 |---|---|
 | 1. Remove X everywhere (links.json, footers, homepage icons, corkboard card, terminal `x`, contact page, twitter meta, README) | done (05ddabb) |
-| 2. Smaller cursor (24px ring + 4px dot, 1px stroke; OPEN disc 48px; tighter follow) | done (this commit) |
-| 3. Homepage: Projects → Experience → Vlogs (sections + nav); previews pop up in the side gutter next to the list (no cursor follow) | next |
-| 4. Return to where you came from: navigation origin in history state (room object / shelf / homepage + scroll) | — |
+| 2. Smaller cursor (24px ring + 4px dot, 1px stroke; OPEN disc 48px; tighter follow) | done (e35bda0) |
+| 3. Homepage: Projects → Experience → Vlogs (sections + nav); previews pop up in the side gutter next to the list (no cursor follow) | done (this commit) |
+| 4. Return to where you came from: navigation origin in history state (room object / shelf / homepage + scroll) | next |
 | 5. Motion tokens + smoother animations (camera = one wrapper transform, time-based ambient loops, eased hovers, profiling) | — |
 | 6. Room layout: 3 options (screenshots at 1440 and 390), pick one, **show the user before finalizing** | — |
 | 7. Room layout final + fixes (scene outline, pirate flag vs antenna, stray strokes under the corkboard, header clearance, HOME/RK alignment, Raspberry Pi, Bangladesh flag, USC pennant) | — |
 | 8. QA: room 1440/390, homepage hovered row, recorded room → drawer → resume → close | — |
 
 **Order note.** Steps 2–5 don't depend on the room layout, so they come before the layout checkpoint (step 6). That way the user's review of the layouts is the only pause.
+
+**Homepage (step 3).**
+- Sections are now Projects, then Experience, then Vlogs. The nav already had that order.
+- The side preview (`src/home/preview.ts`):
+  - On screens 1180px and wider with a mouse, each table is 400px narrower, leaving a lane on its right. The preview (300–360px wide, aspect kept, height up to 340) appears there, centred on the hovered row and clamped to the viewport.
+  - Narrower: it sits beside the row title, on the roomier side.
+  - Moving between rows slides it with transform only (`--dur-base`, `--ease-out-quint`) and crossfades the image. It reveals in 160ms and hides in 120ms.
+  - Keyboard focus-visible shows it the same way; reduced motion only fades; touch keeps the thumbnails.
+  - One batched read, then one write per placement.
+- Motion tokens arrived early with this step: `motion.fastMs/baseMs/slowMs/zoomMs`, `easeOutQuint`, `easeInOutCubic`, `spring`, plus the `--dur-*` and `--ease-*` CSS vars. Step 5 applies them across the site.
 
 **X removal.** Removed: `links.x` (and `Links.x` in types), the room footer link, the homepage icon, the contact page link, the noscript link, `sameAs`, all `twitter:*` meta tags (Open Graph tags still cover link previews), the terminal `x` command and its `contact` line, the README mention. The corkboard's "ON X" card is now a plain pinned note (decor, not a link).
 

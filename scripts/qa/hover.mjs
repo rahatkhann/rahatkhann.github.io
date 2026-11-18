@@ -1,58 +1,61 @@
-// QA: record the hover preview over the homepage rows (video + stills). node scripts/qa/hover.mjs [outdir]
+// QA: the side hover preview on the homepage rows (video + stills). node scripts/qa/hover.mjs [outdir]
+// Needs `npx vite preview --port 4173` running on a fresh build.
 import { chromium } from 'playwright';
 import { mkdirSync, renameSync } from 'node:fs';
 const out = process.argv[2] || '.cache/qa';
 mkdirSync(`${out}/video`, { recursive: true });
 const b = await chromium.launch();
-const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, recordVideo: { dir: `${out}/video`, size: { width: 1440, height: 900 } } });
-const p = await ctx.newPage();
 const errors = [];
-p.on('pageerror', (e) => errors.push(e.message));
-p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-await p.goto('http://localhost:4173/', { waitUntil: 'networkidle' });
-const rowsOf = (sel) => p.$$eval(`${sel} .hm-row`, (rs) => rs.map((r) => { const q = r.getBoundingClientRect(); return [q.left, q.top + window.scrollY, q.width, q.height]; }));
-await p.evaluate(() => document.querySelector('#hm-proj').scrollIntoView({ block: 'center' }));
-await p.waitForTimeout(400);
-const sy = await p.evaluate(() => window.scrollY);
-const proj = await rowsOf('#hm-proj');
-const glide = async (x0, y0, x1, y1, steps) => {
+const watch = (p) => {
+  p.on('pageerror', (e) => errors.push(e.message));
+  p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+};
+const glide = async (p, x0, y0, x1, y1, steps) => {
   for (let i = 0; i <= steps; i++) {
     await p.mouse.move(x0 + ((x1 - x0) * i) / steps, y0 + ((y1 - y0) * i) / steps);
     await p.waitForTimeout(16);
   }
 };
-const [l, t, w, h] = proj[0];
-await p.mouse.move(l - 60, t - sy - 80);
-await glide(l - 60, t - sy - 80, l + 120, t - sy + h / 2, 12);
-await p.waitForTimeout(60); await p.screenshot({ path: `${out}/hover-reveal.png` });
-await p.waitForTimeout(300); await p.screenshot({ path: `${out}/hover-1.png` });
-await glide(l + 120, t - sy + h / 2, l + w * 0.7, t - sy + h / 2, 20); // fast to the right: tilt
-await p.screenshot({ path: `${out}/hover-tilt.png` });
-await glide(l + w * 0.7, t - sy + h / 2, l + w * 0.5, t - sy + h * 1.5, 10); // next row: crossfade
-await p.waitForTimeout(70); await p.screenshot({ path: `${out}/hover-cross.png` });
-await p.waitForTimeout(400); await p.screenshot({ path: `${out}/hover-2.png` });
-await glide(l + w * 0.5, t - sy + h * 1.5, l + w - 10, t - sy + h * 1.5, 16); // near the right edge: flips left
-await p.waitForTimeout(500); await p.screenshot({ path: `${out}/hover-edge.png` });
-await glide(l + w - 10, t - sy + h * 1.5, l + w + 120, t - sy - 160, 8); // leave
-await p.waitForTimeout(200); await p.screenshot({ path: `${out}/hover-gone.png` });
-// keyboard: focus the first vlog row
-await p.evaluate(() => document.querySelector('#hm-vlog .hm-row').scrollIntoView({ block: 'center' }));
-await p.mouse.move(5, 5);
-await p.focus('#hm-vlog .hm-row');
-await p.keyboard.press('Tab'); await p.keyboard.press('Shift+Tab');
-await p.waitForTimeout(300); await p.screenshot({ path: `${out}/hover-focus.png` });
-const v = p.video();
-await ctx.close();
-renameSync(await v.path(), `${out}/video/hover.webm`);
-// reduced motion
-const ctx2 = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
-const p2 = await ctx2.newPage();
-await p2.goto('http://localhost:4173/', { waitUntil: 'networkidle' });
-await p2.evaluate(() => document.querySelector('#hm-exp').scrollIntoView({ block: 'center' }));
-const e0 = await p2.$eval('#hm-exp .hm-row', (r) => { const q = r.getBoundingClientRect(); return [q.left, q.top, q.height]; });
-await p2.mouse.move(e0[0] + 200, e0[1] + e0[2] / 2);
-await p2.mouse.move(e0[0] + 220, e0[1] + e0[2] / 2);
-await p2.waitForTimeout(300); await p2.screenshot({ path: `${out}/hover-reduced.png` });
-await ctx2.close();
+const rows = (p, sel) =>
+  p.$$eval(`${sel} .hm-row`, (rs) => rs.map((r) => { const q = r.getBoundingClientRect(); return { x: q.left, y: q.top, w: q.width, h: q.height }; }));
+const pvBox = (p) => p.evaluate(() => { const q = document.querySelector('.pv__card')?.getBoundingClientRect(); return q ? [Math.round(q.left), Math.round(q.top), Math.round(q.width), Math.round(q.height)] : null; });
+
+for (const [w, h] of [[1440, 900], [1024, 768]]) {
+  const ctx = await b.newContext({ viewport: { width: w, height: h }, recordVideo: w === 1440 ? { dir: `${out}/video`, size: { width: w, height: h } } : undefined });
+  const p = await ctx.newPage();
+  watch(p);
+  await p.goto('http://localhost:4173/', { waitUntil: 'networkidle' });
+  await p.evaluate(() => document.querySelector('#hm-exp').scrollIntoView({ block: 'center' }));
+  await p.waitForTimeout(300);
+  const r = await rows(p, '#hm-exp');
+  await p.mouse.move(r[0].x + 60, r[0].y - 60);
+  await glide(p, r[0].x + 60, r[0].y - 60, r[0].x + 80, r[0].y + r[0].h / 2, 8);
+  await p.waitForTimeout(60); await p.screenshot({ path: `${out}/hover-${w}-reveal.png` });
+  await p.waitForTimeout(300); await p.screenshot({ path: `${out}/hover-${w}-row1.png` });
+  console.log(w, 'row1 preview', await pvBox(p), 'row', [Math.round(r[0].x), Math.round(r[0].y), Math.round(r[0].w)]);
+  await glide(p, r[0].x + 80, r[0].y + r[0].h / 2, r[2].x + 140, r[2].y + r[2].h / 2, 10);
+  await p.waitForTimeout(120); await p.screenshot({ path: `${out}/hover-${w}-slide.png` });
+  await p.waitForTimeout(400); await p.screenshot({ path: `${out}/hover-${w}-row3.png` });
+  console.log(w, 'row3 preview', await pvBox(p));
+  await glide(p, r[2].x + 140, r[2].y + r[2].h / 2, r[2].x + 140, r[2].y + 220, 6);
+  await p.waitForTimeout(250);
+  console.log(w, 'after leaving, visible:', await p.evaluate(() => document.querySelector('.pv').classList.contains('is-on')));
+  if (w === 1440) {
+    // the hovered project row (for the brief) + keyboard focus
+    await p.evaluate(() => document.querySelector('#hm-proj').scrollIntoView({ block: 'center' }));
+    await p.waitForTimeout(250);
+    const pr = await rows(p, '#hm-proj');
+    await glide(p, pr[0].x + 40, pr[0].y - 40, pr[0].x + 70, pr[0].y + pr[0].h / 2, 6);
+    await p.waitForTimeout(400); await p.screenshot({ path: `${out}/hover-project-row.png` });
+    await p.mouse.move(5, 5);
+    await p.waitForTimeout(200);
+    await p.focus('#hm-vlog .hm-row');
+    await p.keyboard.press('Tab'); await p.keyboard.press('Shift+Tab');
+    await p.waitForTimeout(400); await p.screenshot({ path: `${out}/hover-focus.png` });
+  }
+  const v = p.video();
+  await ctx.close();
+  if (v) renameSync(await v.path(), `${out}/video/hover.webm`);
+}
 console.log(errors.length ? errors.join('\n') : 'no console errors');
 await b.close();

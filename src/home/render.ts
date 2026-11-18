@@ -123,11 +123,6 @@ export function renderHome(d: HomeData): string {
       ${note('hm-note--door', 'come say hi', 'hm-arrow--door')}
     </section>
 
-    <section class="hm-wrap hm-sec" id="experience" aria-labelledby="hm-exp-h">
-      ${secHead('hm-exp-h', 'Where I’ve worked', d.shelves.experience, 'View the shelf')}
-      ${table('hm-exp', ['Where', 'Role', 'When'], d.experience.map((r) => rowHTML(r, [r.org, r.role, r.when])), 'Experience')}
-    </section>
-
     <section class="hm-wrap hm-sec" id="projects" aria-labelledby="hm-proj-h">
       ${secHead('hm-proj-h', 'Things I’ve built', d.shelves.project, 'See all projects')}
       ${d.featured.length ? `<div class="hm-feats">${d.featured.map(featured).join('')}</div>` : ''}
@@ -136,6 +131,11 @@ export function renderHome(d: HomeData): string {
           ? `<h3 class="hm-h3 t-label">More projects</h3>${table('hm-proj', ['Name', 'What', 'When'], d.projects.map((r) => rowHTML(r, [r.title, r.line, [r.context, r.when].filter(Boolean).join(' · ')])), 'More projects')}`
           : ''
       }
+    </section>
+
+    <section class="hm-wrap hm-sec" id="experience" aria-labelledby="hm-exp-h">
+      ${secHead('hm-exp-h', 'Where I’ve worked', d.shelves.experience, 'View the shelf')}
+      ${table('hm-exp', ['Where', 'Role', 'When'], d.experience.map((r) => rowHTML(r, [r.org, r.role, r.when])), 'Experience')}
     </section>
 
     <section class="hm-wrap hm-sec" id="vlogs" aria-labelledby="hm-vlog-h">

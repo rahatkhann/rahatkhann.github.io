@@ -1,4 +1,4 @@
-/* The hover preview: a small printed photo (cream margin, 1px ink border, soft paper shadow). */
+/* The side preview: a small printed photo (cream margin, 1px ink border, soft paper shadow). */
 .pv {
   position: fixed;
   top: 0;
@@ -6,26 +6,31 @@
   z-index: 55; /* under the grain (60): it prints on the same paper */
   pointer-events: none;
   visibility: hidden;
-  will-change: transform;
-  transform-origin: 0 100%;
 }
 .pv.is-on {
   visibility: visible;
+  will-change: transform;
+}
+/* row → row: slide (transform only) */
+.pv.is-sliding {
+  transition: transform var(--dur-base) var(--ease-out-quint);
 }
 .pv__card {
   padding: 6px;
   background: var(--c-paper-light);
   border: 1px solid var(--c-ink);
   box-shadow: 0 2px 3px rgba(26, 20, 18, 0.12), 0 18px 32px -14px rgba(26, 20, 18, 0.45);
-  transform-origin: 0 100%;
+  transform-origin: 0 50%;
 }
 .pv__media {
   position: relative;
-  width: 240px;
-  height: 160px;
+  width: 360px;
+  height: 240px;
   overflow: hidden;
   background: var(--c-paper);
-  transition: width 150ms cubic-bezier(0.16, 1, 0.3, 1), height 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.pv.is-sliding .pv__media {
+  transition: width var(--dur-base) var(--ease-out-quint), height var(--dur-base) var(--ease-out-quint);
 }
 .pv__layer {
   position: absolute;
@@ -38,5 +43,11 @@
 @media (hover: none), (pointer: coarse) {
   .pv {
     display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pv.is-sliding,
+  .pv.is-sliding .pv__media {
+    transition: none;
   }
 }

@@ -462,6 +462,12 @@ html.is-loading * {
 .hm-row__thumb {
   display: none;
 }
+/* wide screens with a mouse: the list leaves a lane on its right for the side preview (./preview.ts) */
+@media (min-width: 1180px) and (hover: hover) and (pointer: fine) {
+  .hm-table {
+    margin-right: 400px;
+  }
+}
 /* touch: no floating preview; a small square print starts each row instead */
 @media (hover: none), (pointer: coarse) {
   .hm-table {

@@ -85,8 +85,21 @@ export const leading = {
   body: '1.55',
 } as const;
 
-/** Motion. GSAP equivalents are given for timelines. */
+/**
+ * Motion. One set of durations + easings for the whole site (CSS vars via gen-theme; GSAP names for
+ * timelines). Entrances ease out (quint), camera moves ease in-out (cubic), physics use the spring.
+ */
 export const motion = {
+  fastMs: 160,
+  baseMs: 280,
+  slowMs: 600,
+  zoomMs: 750,
+  easeOutQuint: 'cubic-bezier(0.22, 1, 0.36, 1)',
+  easeInOutCubic: 'cubic-bezier(0.65, 0, 0.35, 1)',
+  gsapOutQuint: 'quint.out',
+  gsapInOutCubic: 'cubic.inOut',
+  /** Gentle spring (shelf wobble, hanging things): stiffness, damping, mass. */
+  spring: { stiffness: 170, damping: 18, mass: 1 },
   easeOutExpo: 'cubic-bezier(0.16, 1, 0.3, 1)',
   easeInOut: 'cubic-bezier(0.65, 0, 0.35, 1)',
   gsapOutExpo: 'expo.out',
