@@ -137,16 +137,41 @@ export interface Links {
 }
 
 /** content/room.json: what the opening room shows. */
+export type Weather = 'clear' | 'cloudy' | 'rain' | 'storm' | 'snow' | 'fog';
+export type Scenery = 'palms' | 'mountains' | 'city' | 'beach' | 'desert';
+export type TvChannel = 'vlogs' | 'static' | 'test';
+/** One room object: shown or not, and its hover tag text. */
+export interface RoomObjectConfig {
+  on: boolean;
+  label: string;
+}
 export interface RoomConfig {
-  objects: Record<string, boolean>; // show/hide each object
-  jersey: { primary: string; secondary: string; number: string }; // tape colour names or #hex
-  labels: Record<string, string>; // hover tag text per object
+  /** Every interactive/decor object by id (see content/README.md for the list). */
+  objects: Record<string, RoomObjectConfig>;
+  jersey: { body: string; trim: string; name: string; number: string }; // #hex or tape colour names
+  window: { weather: Weather | 'live'; scenery: Scenery; live: { lat: number; lon: number } };
+  tv: { channels: TvChannel[] };
+  music: { tracks: Track[]; embed: string | null };
+}
+export interface Track {
+  title: string;
+  artist?: string;
+  /** URL of the audio file (served from /generated/music/...). */
+  src: string;
+}
+/** content/notes.json: where visitor notes are sent, and the ones Rahat chose to show publicly. */
+export interface NotesConfig {
+  provider: 'web3forms' | 'formspree' | 'none';
+  /** Web3Forms access key (public by design) or Formspree form endpoint URL. */
+  key: string;
+  featured: { name: string; message: string; date?: string }[];
 }
 
 export interface Content {
   site: SiteConfig;
   links: Links;
   room: RoomConfig;
+  notes: NotesConfig;
   items: Item[]; // sorted by order
 }
 

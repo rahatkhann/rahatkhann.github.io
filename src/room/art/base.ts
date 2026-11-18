@@ -66,7 +66,7 @@ export function rug(): string {
     ink(inset(26), 0.7) +
     ink(fringe, 0.6) +
     hatch(poly(xfL, yf, xfR, yf, xfR + 4, yf + 5, xfL - 4, yf + 5), 'h45d');
-  return obj('rug', col, inkL);
+  return obj('rug', col, inkL, '', outer);
 }
 
 /** Pendant lamp hanging over the desk. */
@@ -84,6 +84,38 @@ export function pendant(): string {
     ink(E(cx, rim + 4, 10, 6), 0.9) +
     ink(`M${cx - 30} ${rim - 14}Q${cx} ${rim - 22} ${cx + 30} ${rim - 14}`, 0.6);
   return obj('pendant', col, inkL, 'data-sway');
+}
+
+/**
+ * Wall clock above the window, set to the time it was drawn. Hands are groups (.clock-h/.clock-m/
+ * .clock-s) rotated about the centre; the room ticks them via their transform attribute.
+ */
+export const CLOCK = { cx: 150, cy: 122, r: 30 };
+export function clock(now = new Date()): string {
+  const { cx, cy, r } = CLOCK;
+  const face = r - 6;
+  let ticks = '';
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI) / 6, l = i % 3 ? 2.6 : 5;
+    ticks += `M${n(cx + Math.sin(a) * (face - 1))} ${n(cy - Math.cos(a) * (face - 1))}L${n(cx + Math.sin(a) * (face - 1 - l))} ${n(cy - Math.cos(a) * (face - 1 - l))}`;
+  }
+  const h = now.getHours() % 12, m = now.getMinutes(), sec = now.getSeconds();
+  const hand = (cls: string, deg: number, d: string, w: number, stroke: string = color.ink) =>
+    `<g class="${cls}" transform="rotate(${n(deg)} ${cx} ${cy})"><path d="${d}" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" fill="none"/></g>`;
+  const col = hatch(E(cx + 3, cy + 4, r, r), 'h45d', 'opacity=".5"') + fill(E(cx, cy, r, r), SPOT.ochreTint) + fill(E(cx, cy, face, face), PAPER); // shadow on the wall, then the clock
+  const inkL =
+    hatch(`M${cx} ${cy - r}A${r} ${r} 0 0 1 ${cx} ${cy + r}L${cx} ${cy + face}A${face} ${face} 0 0 0 ${cx} ${cy - face}Z`, 'h45') +
+    ink(E(cx, cy, r, r), 1.4) +
+    ink(E(cx, cy, face, face), 1) +
+    ink(ticks, 0.9) +
+    `<text x="${cx}" y="${cy - 9}" class="t-serif" font-size="8" text-anchor="middle">12</text>` +
+    hand('clock-h', (h + m / 60) * 30, `M${cx} ${cy + 3}V${cy - 11}`, 2.2) +
+    hand('clock-m', (m + sec / 60) * 6, `M${cx} ${cy + 4}V${cy - 18}`, 1.4) +
+    hand('clock-s', sec * 6, `M${cx} ${cy + 6}V${cy - 19}`, 0.7, SPOT.vermilion) +
+    `<circle cx="${cx}" cy="${cy}" r="1.8" fill="${color.ink}"/>` +
+    ink(L(cx, cy - r, cx, cy - r - 8), 0.8) +
+    `<circle cx="${cx}" cy="${cy - r - 9}" r="1.6" fill="${color.ink}"/>`;
+  return obj('clock', col, inkL);
 }
 
 export type Sky = 'day' | 'evening' | 'night';
@@ -105,8 +137,13 @@ function palm(x: number, base: number, h: number, lean: number): string {
   return ink(`M${x} ${base}Q${n(x + lean * 0.2)} ${n(base - h * 0.5)} ${n(tx)} ${n(ty)}`, 1.6) + ink(fronds, 0.9);
 }
 
+/** A small brass dial (window controls). Its pointer group turns; a bigger invisible circle is the tap target. */
+function knob(ctl: string, cx: number, cy: number): string {
+  return `<g data-ctl="${ctl}"><circle cx="${cx}" cy="${cy}" r="6.4" fill="${SPOT.ochre}" stroke="${color.ink}" stroke-width="1"/><circle cx="${cx}" cy="${cy}" r="3.4" fill="none" stroke="${color.ink}" stroke-width=".5"/><g class="knob-pointer" style="transform-origin:${cx}px ${cy}px"><path d="M${cx} ${cy}v-6" stroke="${color.ink}" stroke-width="1.3" stroke-linecap="round"/></g><circle class="hit" cx="${cx}" cy="${cy}" r="16" fill="#000" fill-opacity="0"/></g>`;
+}
+
 export function windowAndSky(sky: Sky, showCurtain: boolean): string {
-  const x = 70, y = 190, w = 260, h = 370, f = 14;
+  const x = 70, y = 190, w = 260, h = 320, f = 14; // ends above the desk lamp
   const gx = x + f, gy = y + f, gw = w - 2 * f, gh = h - 2 * f;
   const glass = R(gx, gy, gw, gh);
   // ---- sky (its own group so ambient animation can swap it later)
@@ -132,7 +169,7 @@ export function windowAndSky(sky: Sky, showCurtain: boolean): string {
 
   // ---- frame, mullions, sill
   const frame = `M${x} ${y}h${w}v${h}h${-w}ZM${gx} ${gy}v${gh}h${gw}v${-gh}Z`;
-  const mull = R(gx + gw / 2 - 4, gy, 8, gh) + R(gx, gy + 152, gw, 8);
+  const mull = R(gx + gw / 2 - 4, gy, 8, gh) + R(gx, gy + 132, gw, 8);
   const sill = R(x - 14, y + h, w + 28, 14);
   const frameInk =
     hatch(frame, 'h45', 'fill-rule="evenodd"') +
@@ -144,21 +181,24 @@ export function windowAndSky(sky: Sky, showCurtain: boolean): string {
     fill(sill, PAPER) +
     hatch(sill, 'h45') +
     ink(sill, 1.3) +
-    hatch(R(x - 6, y + h + 14, w + 12, 9), 'x45d');
+    hatch(R(x - 6, y + h + 14, w + 12, 9), 'x45d') +
+    knob('weather-knob', x + 40, y + h - f / 2) +
+    knob('scenery-knob', x + w - 40, y + h - f / 2);
   const windowObj = obj('window', '', skyG + frameInk);
 
   // ---- curtain on a rod
   let curtain = '';
   if (showCurtain) {
-    const cx0 = 318, cx1 = 378, top = 182, bot = 604;
-    const shape = `M${cx0} ${top}C${cx0 - 6} 320 ${cx0 + 10} 470 ${cx0 - 4} ${bot}L${cx1} ${bot + 4}C${cx1 + 6} 470 ${cx1 - 6} 320 ${cx1} ${top}Z`;
+    const cx0 = 318, cx1 = 378, top = 182, bot = 548;
+    const m1 = top + (bot - top) * 0.33, m2 = top + (bot - top) * 0.7;
+    const shape = `M${cx0} ${top}C${cx0 - 6} ${m1} ${cx0 + 10} ${m2} ${cx0 - 4} ${bot}L${cx1} ${bot + 4}C${cx1 + 6} ${m2} ${cx1 - 6} ${m1} ${cx1} ${top}Z`;
     let folds = '';
-    for (const fx of [332, 346, 360]) folds += `M${fx} ${top + 4}C${fx - 4} 330 ${fx + 6} 470 ${fx - 2} ${bot}`;
+    for (const fx of [332, 346, 360]) folds += `M${fx} ${top + 4}C${fx - 4} ${m1} ${fx + 6} ${m2} ${fx - 2} ${bot}`;
     curtain = obj(
       'curtain',
       fill(shape, SPOT.burgundy),
-      hatch(`M${cx0} ${top}C${cx0 - 6} 320 ${cx0 + 10} 470 ${cx0 - 4} ${bot}L${cx0 + 12} ${bot}C${cx0 + 18} 470 ${cx0 + 4} 320 ${cx0 + 14} ${top}Z`, 'stipd') +
-        hatch(`M352 ${top}C348 330 358 470 350 ${bot + 2}L366 ${bot + 3}C370 470 360 330 366 ${top}Z`, 'stip') +
+      hatch(`M${cx0} ${top}C${cx0 - 6} ${m1} ${cx0 + 10} ${m2} ${cx0 - 4} ${bot}L${cx0 + 12} ${bot}C${cx0 + 18} ${m2} ${cx0 + 4} ${m1} ${cx0 + 14} ${top}Z`, 'stipd') +
+        hatch(`M352 ${top}C348 ${m1} 358 ${m2} 350 ${bot + 2}L366 ${bot + 3}C370 ${m2} 360 ${m1} 366 ${top}Z`, 'stip') +
         ink(shape, 1.2) +
         ink(folds, 0.7) +
         ink(L(40, top - 6, 392, top - 6), 2) +

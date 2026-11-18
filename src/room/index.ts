@@ -42,14 +42,18 @@ export function initRoom(root: HTMLElement): RoomAPI {
    */
   const layout = () => {
     const svg = stage.querySelector<SVGSVGElement>('.room-svg')!;
+    // brass shelf plates: their caps never drop under 11px on screen (13 units at scale s)
+    const plates = (s: number) => svg.style.setProperty('--plate-k', String(Math.max(1, 11 / (13 * s))));
     if (isMobile()) {
       svg.style.cssText = '';
+      plates(svg.getBoundingClientRect().height / 1000);
       return;
     }
     const vw = root.clientWidth, vh = root.clientHeight;
     const hb = document.getElementById('frame-header')?.getBoundingClientRect().bottom ?? 140;
     const s = Math.min(vw / 1600, vh / 1000, (vh - hb - 10) / (1000 - 160));
     svg.style.cssText = `position:absolute;width:${1600 * s}px;height:${1000 * s}px;left:${(vw - 1600 * s) / 2}px;bottom:0;`;
+    plates(s);
   };
   layout();
   document.fonts?.ready.then(layout);

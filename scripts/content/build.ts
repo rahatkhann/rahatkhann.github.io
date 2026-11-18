@@ -1,14 +1,15 @@
 // Content pipeline: /content → src/generated/content.json (+ images in public/generated). Run: npm run content
-import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import matter from 'gray-matter';
 import { marked } from 'marked';
 import { tape, art, onTape } from '../../src/theme/tokens.ts';
 import { itemRoute, BADGE, COVER_LINE } from '../../src/routes.ts';
-import type { Item, ItemFrontmatter, SiteConfig, Links, Content, RoomConfig, ObjectFormat, ObjectGeom, ShelfConfig } from '../../src/types.ts';
+import type { Item, ItemFrontmatter, SiteConfig, Links, Content, ObjectFormat, ObjectGeom, ShelfConfig } from '../../src/types.ts';
 import { processItemImages, generateSiteAssets } from './images.ts';
 import { ROOT, CONTENT_DIR } from './paths.ts';
 import { generateIcons } from './icons.ts';
+import { readNotes, readRoom } from './room.ts';
 
 const TYPES = ['project', 'vlog', 'experience', 'me'];
 const TAPE_NAMES = Object.keys(tape);
@@ -76,8 +77,8 @@ export async function build() {
   for (const s of site.shelves) if (!TYPES.includes(s.type)) throw new Error(`site.json shelves: unknown type "${s.type}"`);
   if (!site.shelves.some((s) => s.type === site.startShelf)) site.startShelf = site.shelves[0].type;
   const links: Links = JSON.parse(readFileSync(join(CONTENT_DIR, 'links.json'), 'utf8'));
-  const roomFile = join(CONTENT_DIR, 'room.json');
-  const room: RoomConfig = existsSync(roomFile) ? JSON.parse(readFileSync(roomFile, 'utf8')) : { objects: {}, jersey: { primary: 'burgundy', secondary: 'cream', number: '10' }, labels: {} };
+  const room = readRoom();
+  const notes = readNotes();
   const dir = join(CONTENT_DIR, 'items');
   const files = readdirSync(dir).filter((f) => f.endsWith('.md'));
   const items: Item[] = [];
@@ -113,7 +114,7 @@ export async function build() {
 
   await generateSiteAssets(items, site);
   await generateIcons();
-  const out: Content = { site, links, room, items };
+  const out: Content = { site, links, room, notes, items };
   mkdirSync(join(ROOT, 'src/generated'), { recursive: true });
   writeFileSync(join(ROOT, 'src/generated/content.json'), JSON.stringify(out, null, 2));
   console.log(`content: ${items.length} tapes → src/generated/content.json`);

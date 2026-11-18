@@ -12,7 +12,7 @@ export function desk(): string {
   const leg = R(398, FRONT + 16, 14, FLOOR_Y + 6 - FRONT - 16);
   let drawers = '';
   let knobs = '';
-  for (const [y, h] of [[662, 58], [726, 58], [790, 50]]) {
+    for (const [y, h] of [[726, 58], [790, 50]]) {
     drawers += ink(R(33, y, 110, h), 0.9) + ink(R(37, y + 4, 102, h - 8), 0.5);
     knobs += ink(E(88, y + h / 2, 7, 2.2), 0.9);
   }
@@ -29,7 +29,39 @@ export function desk(): string {
     knobs +
     hatch(leg, 'h45') +
     ink(leg, 1.4);
-  return obj('desk', col, inkL);
+  return obj('desk', col, inkL, '', top + apron + ped + leg);
+}
+
+/**
+ * The desk's top drawer. Closed: a plain drawer front. Open (.drawer-open, hidden until toggled):
+ * pulled towards us, a manila folder labelled RESUME standing up inside.
+ */
+export function drawer(): string {
+  const front = R(33, 662, 110, 58);
+  // open: pulled towards us, so we look down into it (its box overlaps the apron) at a folder lying inside
+  const openFront = R(29, 680, 118, 60);
+  const box = poly(32, 654, 144, 654, 147, 680, 29, 680);
+  const folder = poly(42, 658, 134, 658, 137, 677, 39, 677);
+  const tab = poly(48, 658, 50, 654.5, 74, 654.5, 76, 658);
+  const closedCol = fill(front, SPOT.ochreTint);
+  const closedInk = ink(front, 0.9) + ink(R(37, 666, 102, 50), 0.5) + ink(E(88, 691, 7, 2.2), 0.9);
+  const openCol = fill(box, SPOT.ochreTint) + fill(folder + tab, SPOT.ochreLight) + fill(openFront, SPOT.ochreTint);
+  const openInk =
+    hatch(box, 'x45d') +
+    ink(box, 0.9) +
+    fill(folder + tab, SPOT.ochreLight) + // the folder sits on top of the box shadow
+    hatch(poly(39, 674, 137, 674, 137, 677, 39, 677), 'h45d') +
+    ink(folder + tab, 0.9) +
+    `<text x="88" y="671.5" class="t-cap" font-size="10" font-weight="700" text-anchor="middle">RESUME</text>` +
+    hatch(R(29, 680, 118, 6), 'hh') +
+    ink(openFront, 1.2) +
+    ink(R(33, 686, 110, 50), 0.5) +
+    ink(E(88, 711, 7, 2.2), 0.9);
+  return obj(
+    'drawer',
+    `<g class="drawer-closed">${closedCol}</g><g class="drawer-open" display="none">${openCol}</g>`,
+    `<g class="drawer-closed">${closedInk}</g><g class="drawer-open" display="none">${openInk}</g>`,
+  );
 }
 
 export function chair(): string {
@@ -54,28 +86,36 @@ export function chair(): string {
     hatch(front, 'h45') +
     ink(front, 1.4) +
     hatch(E(290, 890, 72, 5), 'x45');
-  return obj('chair', col, inkL);
+  return obj('chair', col, inkL, '', posts + rail + seat + front + sp);
 }
 
-/** Desk lamp + its warm light (a flat ochre screen, not a gradient). */
+/**
+ * Desk lamp: a short angle-poise standing fully on the desk (left end, under the window sill),
+ * its shade aimed at the breadboard. The warm light is a flat ochre screen, not a gradient.
+ */
 export function lamp(): string {
-  const base = `M34 ${BACK + 22}Q36 ${BACK + 10} 58 ${BACK + 10}Q80 ${BACK + 10} 82 ${BACK + 22}Z`;
-  const arm1 = poly(55, BACK + 12, 61, BACK + 12, 80, 522, 74, 520);
-  const arm2 = poly(76, 516, 80, 524, 142, 484, 138, 476);
-  const shade = poly(128, 470, 160, 458, 182, 500, 152, 516);
-  const glow = poly(152, 516, 182, 500, 246, BACK + 22, 104, BACK + 22);
-  const col = fill(glow, SPOT.ochre, 'class="lamp-glow" fill-opacity=".32"') + fill(shade, SPOT.burgundy) + fill(base, SPOT.burgundy) + fill(E(167, 509, 6, 4), SPOT.ochre);
+  const base = `M30 ${BACK + 22}Q32 ${BACK + 10} 51 ${BACK + 10}Q70 ${BACK + 10} 72 ${BACK + 22}Z`;
+  const arm1 = poly(48, BACK + 11, 54, BACK + 11, 41, 562, 35, 562); // base → elbow
+  const arm2 = poly(34, 557, 38, 565, 80, 545, 76, 537); // elbow → head
+  const shade = poly(70, 540, 88, 532, 100, 560, 80, 571);
+  const glow = poly(80, 571, 100, 560, 178, BACK + 24, 66, BACK + 24);
+  const col =
+    fill(glow, SPOT.ochre, 'class="lamp-glow" fill-opacity=".32"') +
+    fill(shade, SPOT.burgundy) +
+    fill(base, SPOT.burgundy) +
+    fill(E(90, 566, 5.5, 3.4), SPOT.ochre, 'class="lamp-bulb"');
   const inkL =
     hatch(base, 'h45d') +
     ink(base, 1.3) +
     ink(arm1, 1.1) +
     ink(arm2, 1.1) +
-    `<circle cx="77" cy="520" r="5" fill="${PAPER}" stroke="#1A1412" stroke-width="1.1"/><circle cx="141" cy="480" r="4" fill="${PAPER}" stroke="#1A1412" stroke-width="1.1"/>` +
-    hatch(poly(146, 466, 160, 458, 182, 500, 168, 508), 'h45d') +
+    `<circle cx="37" cy="561" r="4.4" fill="${PAPER}" stroke="#1A1412" stroke-width="1.1"/><circle cx="78" cy="541" r="3.6" fill="${PAPER}" stroke="#1A1412" stroke-width="1.1"/>` +
+    hatch(poly(80, 536, 88, 532, 100, 560, 92, 565), 'h45d') +
     ink(shade, 1.4) +
-    ink(L(152, 516, 182, 500), 1.2) +
-    ink(L(70, 520, 52, 562), 0.6) + // counterweight spring
-    ink(`M52 562q3 3 0 6q-3 3 0 6q3 3 0 6`, 0.6);
+    ink(L(80, 571, 100, 560), 1.2) +
+    ink(L(44, 575, 58, 600), 0.6) + // counterweight spring
+    ink(`M58 600q3 3 0 6q-3 3 0 6`, 0.6) +
+    `<circle class="hit" cx="64" cy="580" r="34" fill="#000" fill-opacity="0"/>`;
   return obj('lamp', col, inkL);
 }
 

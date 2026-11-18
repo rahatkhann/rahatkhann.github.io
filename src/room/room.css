@@ -20,6 +20,9 @@
   overflow: visible; /* wall + floor are drawn wider than the viewBox, so any aspect stays filled */
   max-width: none;
 }
+.room-svg .plate {
+  transform: scale(var(--plate-k, 1));
+}
 /* paper grain over everything (its own composited layer, multiplied, tiled at native size) */
 .room-grain {
   position: absolute;

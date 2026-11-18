@@ -72,7 +72,8 @@ export function lines(x: number, y: number, w: number, h: number, step: number, 
 
 /**
  * An object: colour layer (offset = misregistration) under the ink layer. `name` identifies it for
- * interactions/animation later (data-obj).
+ * interactions/animation (data-obj). `under` = its silhouette knocked out in paper first, so the
+ * multiplied colour layer never lets the wall/baseboard/floor lines print through solid furniture.
  */
-export const obj = (name: string, colour: string, inkLayer: string, extra = '') =>
-  `<g class="obj" data-obj="${name}"${extra ? ' ' + extra : ''}><g class="c">${colour}</g><g class="i">${inkLayer}</g></g>`;
+export const obj = (name: string, colour: string, inkLayer: string, extra = '', under = '') =>
+  `<g class="obj" data-obj="${name}"${extra ? ' ' + extra : ''}>${under ? `<path class="ko" d="${under}" fill="${PAPER}"/>` : ''}<g class="c">${colour}</g><g class="i">${inkLayer}</g></g>`;
