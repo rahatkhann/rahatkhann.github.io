@@ -35,7 +35,22 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
   close.type = 'button';
   close.setAttribute('aria-label', 'Close and return to the shelf');
   close.tabIndex = -1;
+  const back = el('button', 'btn-outline frame__back', '← Back to room');
+  back.type = 'button';
+  back.setAttribute('aria-label', 'Back to the room');
+  back.addEventListener('click', () => bus.emit('nav:go', { to: 'room' }));
   left.append(rk, close);
+  // phones: the room sits below the header, so publish its height
+  let lastH = 0;
+  const syncH = () => {
+    const hh = Math.round(header.getBoundingClientRect().height);
+    if (hh === lastH) return;
+    lastH = hh;
+    document.documentElement.style.setProperty('--header-h', `${hh}px`);
+    window.dispatchEvent(new Event('resize')); // the shelf + room re-measure against the new header
+  };
+  if ('ResizeObserver' in window) new ResizeObserver(syncH).observe(header);
+  syncH();
 
   // ---- header: center ----
   const center = el('div', 'frame__center');
@@ -63,7 +78,7 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
   sound.id = 'frame-sound';
   right.append(sound, tabs);
 
-  header.replaceChildren(left, center, right);
+  header.replaceChildren(left, center, right, back);
 
   // ---- behaviour ----
   const plainClick = (e: MouseEvent) => !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0);
@@ -135,6 +150,10 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
   index.setAttribute('aria-label', 'List all items (accessible index)');
   index.addEventListener('click', () => bus.emit('index:open', {}));
   const footLeft = el('div', 'frame__foot-left');
-  footLeft.append(copy, index);
+  const guide = el('button', 'frame__index frame__guide t-micro', 'Room guide');
+  guide.type = 'button';
+  guide.setAttribute('aria-label', 'Room guide: list every object you can use in the room');
+  guide.addEventListener('click', () => bus.emit('guide:open', {}));
+  footLeft.append(copy, index, guide);
   footer.replaceChildren(footLeft, nav);
 }

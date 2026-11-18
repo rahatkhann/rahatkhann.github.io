@@ -1,0 +1,119 @@
+/* Navigation feature: print-in intro, book wiggle, shelf zoom, back button, room guide. */
+
+/* ---------- print-in intro ---------- */
+html.is-intro-hold .room-svg .scene {
+  visibility: hidden;
+}
+html.is-intro-hold .frame--header,
+html.is-intro-hold .frame--footer,
+html.is-intro-ui .frame--header,
+html.is-intro-ui .frame--footer {
+  opacity: 0;
+}
+.frame--header {
+  transition: opacity 700ms ease;
+}
+html.is-intro-hold .frame--header,
+html.is-intro-hold .frame--footer {
+  transition: none;
+}
+.room-svg.is-printing .pu {
+  animation: pu-ink 650ms ease-out var(--pd, 0ms) both;
+}
+.room-svg.is-printing .pu .c {
+  animation: pu-col 560ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--pd, 0ms) + 420ms) both;
+}
+@keyframes pu-ink {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pu-col {
+  from {
+    opacity: 0;
+    transform: translate(16px, 11px);
+  }
+}
+
+/* ---------- book wiggle: hover a row, its books (colour + ink layer together) rock from their foot ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .room-svg [data-shelf].is-hot [data-book] {
+    animation: book-wig 650ms ease-in-out calc(var(--wi, 0) * 38ms) both;
+  }
+}
+@keyframes book-wig {
+  25% {
+    rotate: -2.2deg;
+  }
+  55% {
+    rotate: 1.6deg;
+  }
+  80% {
+    rotate: -0.6deg;
+  }
+}
+
+/* ---------- mobile: the room fills the area below the header ---------- */
+@media (max-width: 719.98px) {
+  .room .room-stage {
+    top: var(--header-h, 0px);
+  }
+}
+
+/* ---------- room guide ---------- */
+.pn-guide .guide-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 60vh;
+  overflow: auto;
+}
+.pn-guide .guide-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  text-align: left;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-ink);
+  background: var(--c-paper-light, var(--c-paper));
+  border: 1px solid var(--c-rule);
+}
+.pn-guide .guide-btn:hover {
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+}
+.pn-guide .guide-intro {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+/* ---------- readability: footer on a paper strip over the room ---------- */
+html[data-view='room'] .frame--footer {
+  background: var(--c-paper);
+  border-top: 1px solid var(--c-rule);
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.frame__guide {
+  color: var(--c-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  pointer-events: auto;
+}
+.frame__guide:hover {
+  color: var(--c-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-svg.is-printing .pu,
+  .room-svg.is-printing .pu .c {
+    animation: none;
+  }
+  .frame--header {
+    transition: none;
+  }
+}
