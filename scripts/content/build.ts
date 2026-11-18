@@ -10,6 +10,7 @@ import { processItemImages, generateSiteAssets } from './images.ts';
 import { ROOT, CONTENT_DIR } from './paths.ts';
 import { generateIcons } from './icons.ts';
 import { readNotes, readRoom } from './room.ts';
+import { buildHome, inlineMd } from './home.ts';
 
 const TYPES = ['project', 'vlog', 'experience', 'me'];
 const TAPE_NAMES = Object.keys(tape);
@@ -77,6 +78,14 @@ export async function build() {
   for (const s of site.shelves) if (!TYPES.includes(s.type)) throw new Error(`site.json shelves: unknown type "${s.type}"`);
   if (!site.shelves.some((s) => s.type === site.startShelf)) site.startShelf = site.shelves[0].type;
   const links: Links = JSON.parse(readFileSync(join(CONTENT_DIR, 'links.json'), 'utf8'));
+  // homepage fields (older site.json files: bio was one string)
+  if (typeof (site.bio as unknown) === 'string') site.bio = [site.bio as unknown as string];
+  site.bio ??= [];
+  site.info ??= [];
+  site.photo ??= '';
+  site.photoAlt ??= '';
+  site.sayHi ??= '';
+  site.bioHtml = site.bio.map((b) => inlineMd(b, links));
   const room = readRoom();
   const notes = readNotes();
   const dir = join(CONTENT_DIR, 'items');
@@ -114,6 +123,7 @@ export async function build() {
 
   await generateSiteAssets(items, site);
   await generateIcons();
+  await buildHome(site, links, items, room);
   const out: Content = { site, links, room, notes, items };
   mkdirSync(join(ROOT, 'src/generated'), { recursive: true });
   writeFileSync(join(ROOT, 'src/generated/content.json'), JSON.stringify(out, null, 2));

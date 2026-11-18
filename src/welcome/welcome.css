@@ -1,4 +1,4 @@
-/* Welcome screen: paper, grain, the door, "Hello, friend." */
+/* The door transition (homepage → room): paper, grain, the engraved door. */
 .welcome {
   position: fixed;
   inset: 0;
@@ -6,18 +6,18 @@
   background: var(--c-paper);
   overflow: hidden;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(8px, 2vh, 24px);
   padding: 24px 16px;
+  pointer-events: auto; /* swallows input while it plays */
 }
 .welcome .room-grain {
   z-index: 5;
 }
 .wd-door {
   position: relative;
-  height: min(54vh, 560px);
+  height: min(62vh, 620px);
+  max-width: 92vw;
   aspect-ratio: 620 / 700;
   flex: none;
   will-change: transform;
@@ -36,90 +36,4 @@
   transform-style: preserve-3d;
   backface-visibility: visible;
   will-change: transform;
-}
-.wd-copy {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 6px;
-}
-.wd-hello {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(56px, 9vw, 128px);
-  line-height: 0.95;
-  letter-spacing: -0.02em;
-  color: var(--c-accent);
-}
-.wd-sub {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: clamp(18px, 2.2vw, 28px);
-  font-weight: 500;
-  color: var(--c-ink);
-}
-.wd-enter {
-  margin-top: clamp(8px, 2vh, 20px);
-  min-height: 44px;
-  padding: 10px 18px;
-  font-family: var(--font-sans);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--c-ink);
-  background: var(--c-paper);
-  border: 1px solid var(--c-ink);
-}
-.wd-enter__t {
-  display: inline-block;
-  animation: wd-pulse 2.6s ease-in-out infinite;
-}
-.wd-enter:hover {
-  background: var(--c-ink);
-  color: var(--c-paper);
-}
-@keyframes wd-pulse {
-  50% {
-    opacity: 0.72;
-    transform: translateY(1px);
-  }
-}
-.wd-skip {
-  position: absolute;
-  z-index: 6;
-  top: 12px;
-  right: 12px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 14px;
-  font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--c-ink);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.wd-skip:hover {
-  color: var(--c-accent);
-}
-@media (max-height: 640px) and (orientation: landscape) {
-  .welcome {
-    flex-direction: row;
-    gap: 32px;
-  }
-  .wd-door {
-    height: 78vh;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .wd-enter__t {
-    animation: none;
-  }
 }

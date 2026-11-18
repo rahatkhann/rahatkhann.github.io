@@ -66,7 +66,7 @@ function sections(item: Item): string {
   if (item.type === 'vlog') out.push(embed(item));
   switch (item.layout) {
     case 'about':
-      out.push(section('Bio', `<div class="prose"><p>${esc(content.site.bio)}</p></div>`));
+      out.push(section('Bio', `<div class="prose">${(content.site.bioHtml ?? []).map((p) => `<p>${p}</p>`).join('')}</div>`));
       if (content.site.currently) out.push(section('Currently', `<p class="detail__plain">${esc(content.site.currently)}</p>`));
       out.push(list('Interests', item.interests ?? []));
       if (item.lookingFor) out.push(section("What I'm looking for", `<p class="detail__plain">${esc(item.lookingFor)}</p>`));

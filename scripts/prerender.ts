@@ -2,18 +2,22 @@
  * Runs after `vite build`. Takes dist/index.html as a template and writes a real HTML file per route
  * (dist/<segment>/<id>/index.html) with per-route <title>/meta/OG, a <noscript> fallback, plus
  * 404.html (SPA fallback), sitemap.xml, robots.txt and .nojekyll.
+ * "/" is the homepage, written out as real HTML (src/home/render.ts) so it paints before any JS.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Content, Item } from '../src/types';
+import type { Content, HomeData, Item } from '../src/types';
+import { renderHome } from '../src/home/render';
 import { shelfRoute } from '../src/routes';
+import { plainMd } from './content/home';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const dist = (...p: string[]) => join(ROOT, 'dist', ...p);
 const content = JSON.parse(readFileSync(join(ROOT, 'src/generated/content.json'), 'utf8')) as Content;
 const { site, links, items } = content;
 const template = readFileSync(dist('index.html'), 'utf8');
+const homeData = JSON.parse(readFileSync(join(ROOT, 'src/generated/home.json'), 'utf8')) as HomeData;
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -33,11 +37,11 @@ interface Page {
   jsonLd?: object;
 }
 
-const homeDesc = trim(site.seoDescription || site.bio);
+const homeDesc = trim(site.seoDescription || plainMd(site.bio.join(' ')));
 const pages: Page[] = [
   {
     path: '/',
-    title: `${site.name} — The Room`,
+    title: site.name,
     description: homeDesc,
     image: abs('/generated/og/site.png'),
     type: 'website',
@@ -52,6 +56,15 @@ const pages: Page[] = [
       address: site.location,
       sameAs: [links.github, links.linkedin, links.x].filter((u) => u && !/TODO/.test(u)),
     },
+  },
+  {
+    path: '/room',
+    title: `The Room — ${site.name}`,
+    description: trim(
+      `Step into ${site.name}'s room: an interactive, illustrated corner of the internet. Shelves of projects, vlogs and experience, a record player, a terminal and more.`,
+    ),
+    image: abs('/generated/og/site.png'),
+    type: 'website',
   },
   ...site.shelves.map(
     (s): Page => ({
@@ -121,12 +134,19 @@ function noscript(p: Page): string {
     </noscript>`;
 }
 
-function render(p: Page): string {
+function render(p: Page, opts: { home?: boolean } = {}): string {
   let html = template.replace(/<!-- meta:start[\s\S]*?<!-- meta:end -->/, `<!-- meta:start -->\n    ${metaBlock(p)}\n    <!-- meta:end -->`);
-  if (!html.includes('<!-- prerender:noscript -->') && !template.includes('prerender:noscript')) {
-    throw new Error('prerender: noscript marker missing from dist/index.html');
-  }
-  html = html.replace('<!-- prerender:noscript -->', noscript(p));
+  for (const marker of ['<!-- prerender:noscript -->', '<!-- prerender:home -->', '<div id="home" class="home" hidden>', '<html lang="en">'])
+    if (!html.includes(marker)) throw new Error(`prerender: "${marker}" missing from dist/index.html`);
+  if (opts.home) {
+    // the homepage is real HTML (no noscript fallback needed); the app shell stays hidden until used
+    html = html
+      .replace('<html lang="en">', '<html lang="en" data-view="home">')
+      .replace('<a class="skip-link" href="#main">Skip to the collection</a>', '<a class="skip-link" href="#home-main">Skip to content</a>')
+      .replace('<div id="home" class="home" hidden>', '<div id="home" class="home">')
+      .replace('<!-- prerender:home -->', () => renderHome(homeData))
+      .replace('<!-- prerender:noscript -->', '');
+  } else html = html.replace('<!-- prerender:home -->', '').replace('<!-- prerender:noscript -->', () => noscript(p));
   return html;
 }
 
@@ -137,9 +157,9 @@ function write(rel: string, data: string) {
 }
 
 for (const p of pages) {
-  write(p.path === '/' ? 'index.html' : `${p.path.replace(/^\//, '')}/index.html`, render(p));
+  write(p.path === '/' ? 'index.html' : `${p.path.replace(/^\//, '')}/index.html`, render(p, { home: p.path === '/' }));
 }
-// SPA fallback: the home page document (router resolves the real path client-side).
+// SPA fallback: the empty shell; the client resolves the real path (unknown paths land on the homepage).
 write('404.html', render(pages[0]));
 
 const today = new Date().toISOString().slice(0, 10);

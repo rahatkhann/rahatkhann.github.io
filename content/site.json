@@ -2,9 +2,34 @@
   "name": "Rahat Khan",
   "nameAlt": "",
   "subtitle": "Electrical & Computer Engineering · USC",
-  "bio": "TODO: Two or three sentences about who you are, what you build, and what you care about.",
+  "photo": "",
+  "photoAlt": "TODO: Portrait of Rahat Khan",
+  "bio": [
+    "TODO: First paragraph. Who you are in one or two sentences, e.g. I study Electrical & Computer Engineering at [USC](https://www.usc.edu) and like building things that blink.",
+    "TODO: Second paragraph. What you're building or curious about right now, with a link to a [project](/projects/project-01).",
+    "TODO: Optional third paragraph. Something human: what you do when you're not at a desk."
+  ],
+  "info": [
+    {
+      "label": "Studying",
+      "value": "TODO: Electrical & Computer Engineering, USC"
+    },
+    {
+      "label": "Based in",
+      "value": "TODO: Los Angeles, CA"
+    },
+    {
+      "label": "Looking for",
+      "value": "TODO: Summer 2027 internships in hardware / embedded"
+    },
+    {
+      "label": "Elsewhere",
+      "value": "[GitHub](links:github) · [LinkedIn](links:linkedin)"
+    }
+  ],
   "location": "TODO",
   "currently": "TODO: Currently — one line about what you're working on.",
+  "sayHi": "TODO: One short sentence inviting people to reach out, e.g. I'm always happy to talk about hardware, side projects, or a good coffee spot.",
   "seoDescription": "TODO: Rahat Khan — Electrical & Computer Engineering at USC. Projects, vlogs, and experience, shelved like a collection.",
   "url": "https://rahatkhan.github.io",
   "year": 2026,

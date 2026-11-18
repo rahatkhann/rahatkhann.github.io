@@ -16,6 +16,8 @@ description: "TODO"
 credit: "TODO"
 primaryLink: { label: "View on GitHub", url: "https://github.com/TODO" }  # TODO
 learned: ["TODO"]
+context: "TODO: Context"                    # homepage "More projects" right column, e.g. "Course project" or "Hackathon"
+preview: ""                                # TODO: optional homepage hover preview in /content/media (jpg/png/webp, gif, or a short muted mp4/webm)
 order: 4
 motif: gear
 ---

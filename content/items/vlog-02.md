@@ -16,6 +16,7 @@ description: "TODO"
 credit: "TODO"
 primaryLink: { label: "Watch the vlog", url: "https://www.youtube.com/@TODO" }  # TODO
 youtubeUrl: ""                             # TODO: https://www.youtube.com/watch?v=…
+preview: ""                                # TODO: optional homepage hover preview in /content/media (jpg/png/webp, gif, or a short muted mp4/webm)
 order: 2
 motif: horizon
 ---

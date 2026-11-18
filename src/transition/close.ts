@@ -80,3 +80,14 @@ export async function closeTransition(shelf: ShelfAPI): Promise<void> {
     tl.to(flipper, { rotationY: 0, duration: sec(motion.flipMs), ease: 'power2.inOut' });
   });
 }
+
+/** Close with no animation (the router is leaving the shelf altogether, e.g. detail → homepage). */
+export function closeInstant(shelf: ShelfAPI): void {
+  const id = currentView()?.item.id ?? shelf.selectedId() ?? '';
+  lockBackground(shelf, false);
+  unmountDetail();
+  showTape();
+  unpin();
+  shelf.setInteractive(true);
+  bus.emit('detail:closed', { id });
+}

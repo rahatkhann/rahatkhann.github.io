@@ -64,7 +64,17 @@ export interface ItemFrontmatter {
   secondaryLinks?: LinkRef[];
   youtubeUrl?: string;
   order: number;
-  featured?: boolean; // initially selected tape (first featured wins)
+  /** Homepage: one of the (max 3) featured projects. Also the initially selected tape on its shelf (first wins). */
+  featured?: boolean;
+  /** Homepage hover preview: an image, GIF or short muted MP4/WebM in /content/media. Falls back to photo, then cover. */
+  preview?: string;
+  /** Homepage tables (experience): organisation, role, start/end ("2024", "Jun 2025"; empty end = Present). */
+  org?: string;
+  role?: string;
+  start?: string;
+  end?: string;
+  /** Homepage "More projects" right column, e.g. "Course project" or "Hackathon". */
+  context?: string;
   motif?: Motif; // placeholder illustration when there is no photo
   layout?: Layout;
   /** Only on a "mixed" shelf: hardcover (default) | folio | postcard. */
@@ -117,9 +127,19 @@ export interface SiteConfig {
   name: string;
   nameAlt: string;
   subtitle: string; // "ELECTRICAL & COMPUTER ENGINEERING · USC"
-  bio: string;
+  /** Homepage bio: 2–3 short paragraphs. Inline Markdown links allowed: [text](url) or [text](links:github). */
+  bio: string[];
+  /** bio, rendered (build output). */
+  bioHtml?: string[];
+  /** Portrait photo in /content/media ('' = engraved placeholder). */
+  photo: string;
+  photoAlt: string;
+  /** Homepage info table (hairline rows). Values allow inline Markdown links. */
+  info: { label: string; value: string }[];
   location: string;
   currently: string;
+  /** Footer "Say hi" sentence (inline Markdown links allowed). */
+  sayHi: string;
   seoDescription: string;
   url: string; // https://rahatkhan.github.io
   year: number; // copyright year
@@ -199,3 +219,61 @@ export interface ShelfAPI {
 }
 
 export type CursorState = 'default' | 'open' | 'hover' | 'hidden';
+
+/* ---------------- homepage (src/generated/home.json, kept small: no room, no item bodies) ---------------- */
+
+/** What a hover preview shows. */
+export interface PreviewMedia {
+  kind: 'image' | 'video';
+  src: string;
+  w: number;
+  h: number;
+}
+
+/** One homepage row / featured entry. */
+export interface HomeRow {
+  id: string;
+  type: ItemType;
+  route: string;
+  title: string;
+  line: string; // one-liner (subtitle)
+  org: string;
+  role: string;
+  when: string; // "2024 – Present" or the year
+  context: string;
+  tags: string[];
+  links: LinkRef[];
+  cover: ImageSet;
+  alt: string;
+  preview: PreviewMedia | null;
+  /** Small square thumbnail (touch devices). */
+  thumb: string | null;
+}
+
+export interface HomeData {
+  name: string;
+  nameAlt: string;
+  year: number;
+  portrait: { src: string; srcset?: string; w: number; h: number; alt: string; placeholder: boolean };
+  /** Pre-rendered inline HTML (links already resolved). */
+  bio: string[];
+  info: { label: string; html: string }[];
+  currently: string;
+  sayHi: string;
+  links: Links;
+  experience: HomeRow[];
+  featured: HomeRow[];
+  projects: HomeRow[];
+  vlogs: HomeRow[];
+  resumeRoute: string | null;
+  shelves: { experience: string; project: string; vlog: string };
+  /** Music track titles (the room's player), for "Last played". */
+  tracks: string[];
+  art: { door: string };
+}
+
+/** Defaults the room state needs at boot (kept out of content.json so the homepage never loads it). */
+export interface RoomDefaults {
+  weather: Weather | 'live';
+  scenery: Scenery;
+}

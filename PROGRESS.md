@@ -1,7 +1,46 @@
 # Progress
 
-## In progress: "Room interactivity" update (brief received 2026-11-17)
-This brief replaces steps 5–7 of the "My room" section below. It covers:
+## In progress: "New homepage" (brief received 2026-11-18)
+The site opens on a readable portfolio homepage at "/". The illustrated room moves to "/room" and is entered from the homepage through the door. Same theme: cream paper, burgundy, ink, the same fonts, grain, engraved riso art, RK monogram. All room, shelf and detail features are kept. Main session only, no subagents. Commit after each step; never push.
+
+| Step | Status |
+|---|---|
+| 0. Commit the leftover room QA fixes | done (a719a1a) |
+| 1. Plan + wireframe | done (user: "continue") |
+| 2. Routes + homepage | done (this commit) |
+| 3. Hover preview component (Experience / More projects / Vlogs rows) + content/README | **next** |
+| 4. Room entry transition polish (door continuity from the card, timing, reduced motion) | — |
+| 5. QA: screenshots at 1440 and 390, recorded row hover, homepage → room → shelf → detail → back; fixes | — |
+
+**How it fits together**
+- **Two bundles.**
+  - `src/main.ts` is the entry. It loads the homepage (`src/home/*`, about 10KB gz of JS and 6KB of CSS) and `home.json`, and nothing else.
+  - The app (`src/app.ts`: room, shelf, detail, router, door) is a dynamic import (`src/app-loader.ts`). It is prefetched on hover or focus of the enter buttons, rows and section links.
+  - Deep links (`/room`, `/shelf/*`, items) load the app directly.
+- **Homepage markup.** `src/home/render.ts` is pure string functions. The prerender writes it into `dist/index.html`, setting `data-view="home"` and removing `hidden` from `#home`. The client renders the same markup if it isn't there (dev, or coming home after a deep link). `src/home/index.ts` only adds the behaviour.
+- **Router views.** home (`/`), room (`/room`), shelf, detail.
+  - Home → room plays `playDoor()` (`src/welcome/index.ts`), and the room prints in.
+  - Room/shelf/detail → home fades the app shell out.
+  - The RK logo and the name go home. The room header has "← Home". Esc on a shelf still goes to the room.
+  - A direct landing on `/room` plays the print-in with no door.
+- **App shell while home shows.** It stays `visibility:hidden` (so it keeps measuring correctly), the page scrolls normally, and the custom cursor is off.
+- **Content.**
+  - `site.json` has new fields: `bio[]` (inline Markdown links, including `links:github`), `photo`, `photoAlt`, `info[]`, `sayHi`.
+  - Items have new fields: `preview`, `org`, `role`, `start`, `end`, `context`. `featured` now also means "homepage featured project" (max 3).
+  - `scripts/content/home.ts` builds `src/generated/home.json`, previews and thumbnails (`public/generated/home`), the door-ajar SVG and the placeholder bust.
+  - `src/generated/room-defaults.json` lets the shared `roomState` avoid loading `content.json`.
+- **Shared bits.**
+  - The sound toggle is `src/audio/toggle.ts`, used by both headers.
+  - The RK mark is `src/frame/rk.ts` and `rk.css`.
+  - The "Last played" record drives the room's music engine (`roomState.musicPlaying` and `track`; `track` is now remembered).
+- **Budget.** The homepage moves 228KB before images: HTML 4.7, JS 10, CSS 6, fonts 207. Caveat is subset to lowercase letters (14KB).
+
+**Exact next step.** Build `src/home/preview.ts`, one component for all three lists. Rows already carry `data-pv-src`, `data-pv-kind`, `data-pv-w` and `data-pv-h`, and touch thumbnails are already in the markup. Then update `content/README.md`, commit, and move to step 4.
+
+To resume after a cut-off: read this file and `git log --oneline -10`, run `npm run build && npx vite preview --port 4173`, open http://localhost:4173. QA scripts: `node scripts/qa/shots.mjs .cache/qa` and `node scripts/qa/flow.mjs .cache/qa` (they need the preview server running).
+
+## Done: "Room interactivity" update (brief received 2026-11-17)
+This brief replaced steps 5–7 of the "My room" section below. It covered:
 - a welcome screen with the door;
 - the shelf zoom fix and readability;
 - art cleanup and wall decor;
@@ -14,7 +53,7 @@ This brief replaces steps 5–7 of the "My room" section below. It covers:
 | 2. Art cleanup + wall decor (lamp, back panel, fuller shelves, plates, jersey, flag, radio, clock, drawer, console + turntable) | done (4d4e728) |
 | 3. Shared core: `src/room/{state,objects,camera,panel,ambient,ctx}.ts`, `src/audio/index.ts`, room.json schema, bus events | done (a7b5775) |
 | 4. Four agents (Sonnet, each on its own worktree), merged one at a time | done (C f84483e, A 673dfe2, B 0eb3012, D e7865ef) |
-| 5. Final QA: screenshots, mouse/keyboard/touch, reduced motion | **in progress** |
+| 5. Final QA: screenshots, mouse/keyboard/touch, reduced motion | known-issue fixes done (a719a1a); the rest folds into the homepage QA (step 5 above) |
 
 **Agent split.** Each agent owns its own files, and shared files only get small additive changes, which the agent must report. Each agent's branch lives under `.claude/worktrees/`.
 - **A. Welcome + navigation**

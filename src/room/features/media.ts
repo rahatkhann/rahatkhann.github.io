@@ -10,6 +10,7 @@ import { isMobile, reducedMotion } from '../../motion';
 import type { Item } from '../../types';
 import { PAPER, INK, SPOT, mix, n } from '../art/kit';
 import type { RoomCtx } from '../ctx';
+import { mountSoundToggle } from '../../audio/toggle';
 import './media.css';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -19,38 +20,16 @@ const CENTER = `${SCREEN.x + SCREEN.w / 2} ${SCREEN.y + SCREEN.h / 2}`;
 type Channel = { kind: 'vlog'; item: Item } | { kind: 'static' } | { kind: 'test' };
 
 export function init(ctx: RoomCtx): void {
-  initSoundToggle(ctx);
+  initSoundToggle();
   initVcrClock(ctx);
   initTv(ctx);
   initTurntable(ctx);
 }
 
 /* ------------------------------------------------------------------ sound toggle (header) */
-function initSoundToggle(ctx: RoomCtx) {
+function initSoundToggle() {
   const host = document.getElementById('frame-sound');
-  if (!host) return;
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'sound-btn';
-  btn.setAttribute('aria-label', 'Sound on/off');
-  btn.innerHTML =
-    '<svg class="sound-btn__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
-    '<path class="sound-btn__body" d="M4 9.5h3.6L12.5 5.5v13L7.6 14.5H4z"/>' +
-    '<path class="sound-btn__wave" d="M15.6 9.2a4 4 0 0 1 0 5.6M18.2 6.8a7.4 7.4 0 0 1 0 10.4"/>' +
-    '<path class="sound-btn__slash" d="M15.4 9.6l5 4.8M20.4 9.6l-5 4.8"/></svg>' +
-    '<span class="sound-btn__text t-label">Sound</span>';
-  host.append(btn);
-  const sync = () => {
-    const on = ctx.state.get().sound;
-    btn.setAttribute('aria-pressed', String(on));
-    btn.title = on ? 'Sound on' : 'Sound off';
-  };
-  btn.addEventListener('click', () => {
-    ctx.audio.setEnabled(!ctx.state.get().sound);
-    if (ctx.state.get().sound) ctx.audio.click();
-  });
-  ctx.state.on('sound', sync);
-  sync();
+  if (host) mountSoundToggle(host);
 }
 
 /* ------------------------------------------------------------------ VCR clock (real time) */

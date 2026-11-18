@@ -1,33 +1,21 @@
 /**
- * Boot. Order matters: frame (header/footer) → room → shelf → detail+router → cursor → welcome.
- * The welcome screen shows once per session, only when landing on the room ("/"). Deep links
- * (shelves, items) skip it and mark the session as welcomed.
+ * Boot. The homepage ("/") is this small entry chunk: it never loads the room. Everything else
+ * (the room, shelves, detail pages) is the app chunk, loaded on demand (src/app.ts).
  */
 import './theme/tokens.css';
 import './styles/fonts.css';
 import './styles/base.css';
-import { initFrame } from './frame';
-import { initShelf } from './shelf';
-import { initDetail } from './detail';
-import { initRouter } from './router';
-import { initCursor } from './frame/cursor';
-import { initRoom } from './room';
-import { holdIntro, playIntro } from './room/intro';
-import { markWelcomed, showWelcome, welcomed } from './welcome';
 import { parsePath } from './routes';
+import { initHome } from './home';
+import { loadApp } from './app-loader';
 
-const $ = (id: string) => document.getElementById(id)!;
-
-const landingOnRoom = parsePath(location.pathname).name === 'room';
-const welcome = landingOnRoom && !welcomed();
-if (!landingOnRoom) markWelcomed();
-
-initFrame($('frame-header'), $('frame-footer'));
-const room = initRoom($('room'));
-const shelf = initShelf($('shelf'));
-initDetail($('detail-root'), shelf);
-if (welcome) holdIntro();
-initRouter(shelf, room);
-initCursor($('cursor-root'));
-document.documentElement.classList.add('is-ready');
-if (welcome) void showWelcome(playIntro);
+const route = parsePath(location.pathname);
+if (route.name === 'home' || route.name === 'notfound') {
+  if (route.name === 'notfound') history.replaceState({}, '', '/');
+  initHome();
+} else {
+  // a deep link served the homepage document (SPA fallback): keep the homepage out of the way
+  document.getElementById('home')!.hidden = true;
+  delete document.documentElement.dataset.view;
+  void loadApp().then((app) => app.start({ intro: route.name === 'room' }));
+}

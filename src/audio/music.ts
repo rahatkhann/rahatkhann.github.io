@@ -109,6 +109,10 @@ export function initMusic(): void {
   roomState.on('track', (s) => {
     if (s.musicPlaying && trackIndex() !== playingIdx) void startSound();
   });
+  // turning the global sound off stops the music (it would play silently otherwise)
+  roomState.on('sound', (st) => {
+    if (!st.sound && st.musicPlaying) roomState.set({ musicPlaying: false });
+  });
   roomState.on('volume', () => {
     if (musicGain) musicGain.gain.setTargetAtTime(level(), musicGain.context.currentTime, 0.03);
   });

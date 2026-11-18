@@ -6,8 +6,8 @@
  *   - the window feature subscribes (`roomState.on('weather', …)`) and redraws.
  * Some keys are remembered across visits (localStorage, best effort); the rest reset per load.
  */
-import { content } from '../content';
-import type { Scenery, Weather } from '../types';
+import defaults from '../generated/room-defaults.json';
+import type { RoomDefaults, Scenery, Weather } from '../types';
 
 export type Sky = 'day' | 'evening' | 'night';
 
@@ -40,7 +40,7 @@ type Key = keyof RoomState;
 type Listener = (state: RoomState, changed: Key[]) => void;
 
 /** Remembered across visits. */
-const PERSIST: Key[] = ['weatherMode', 'scenery', 'mainLight', 'deskLamp', 'curtains', 'volume', 'sound'];
+const PERSIST: Key[] = ['weatherMode', 'scenery', 'mainLight', 'deskLamp', 'curtains', 'volume', 'sound', 'track'];
 const STORAGE = 'rk-room';
 
 function skyNow(d = new Date()): Sky {
@@ -70,7 +70,8 @@ function save(s: RoomState) {
   }
 }
 
-const cfg = content.room.window;
+// (not content.json: the homepage shares this store and never loads the full content)
+const cfg = defaults as RoomDefaults;
 let state: RoomState = {
   weatherMode: cfg.weather,
   weather: cfg.weather === 'live' ? 'clear' : cfg.weather,

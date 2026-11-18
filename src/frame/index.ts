@@ -1,11 +1,13 @@
 /**
- * Frame: fixed header (RK monogram → room, CLOSE on detail pages, logotype, shelf tabs) and
+ * Frame: fixed header (RK monogram → homepage, ← HOME in the room, CLOSE on detail pages, logotype, shelf tabs) and
  * footer (copyright, "List all", links). The header follows `nav:state` from the router.
  */
 import './frame.css';
+import './rk.css';
 import { bus } from '../bus';
 import { content } from '../content';
 import { shelfRoute } from '../routes';
+import { RK_SVG } from './rk';
 import type { ItemType } from '../types';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => {
@@ -15,11 +17,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
   return n;
 };
 
-/** The RK monogram: R and K in the condensed serif inside a thin square frame (a publisher's mark). */
-export const RK_SVG =
-  '<svg class="rk-logo__svg" viewBox="0 0 44 44" aria-hidden="true" focusable="false">' +
-  '<rect class="rk-logo__frame" x="0.5" y="0.5" width="43" height="43" pathLength="1"/>' +
-  '<text class="rk-logo__text" x="22" y="30.5" text-anchor="middle">RK</text></svg>';
+export { RK_SVG } from './rk';
 
 export function initFrame(header: HTMLElement, footer: HTMLElement): void {
   const { site, links } = content;
@@ -29,7 +27,7 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
   const left = el('div', 'frame__left');
   const rk = el('a', 'rk-logo');
   rk.href = '/';
-  rk.setAttribute('aria-label', `${site.name}: back to the room`);
+  rk.setAttribute('aria-label', `${site.name}: home`);
   rk.innerHTML = RK_SVG;
   const close = el('button', 'btn-outline frame__close', 'Close');
   close.type = 'button';
@@ -39,6 +37,10 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
   back.type = 'button';
   back.setAttribute('aria-label', 'Back to the room');
   back.addEventListener('click', () => bus.emit('nav:go', { to: 'room' }));
+  // in the room: back to the homepage
+  const homeBtn = el('a', 'btn-outline frame__back frame__home', '← Home') as HTMLAnchorElement;
+  homeBtn.href = '/';
+  homeBtn.setAttribute('aria-label', 'Back to the homepage');
   left.append(rk, close);
   // phones: the room sits below the header, so publish its height
   let lastH = 0;
@@ -57,7 +59,7 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
   if (site.nameAlt) center.append(el('span', 'frame__name-alt', site.nameAlt));
   const logo = el('a', 'frame__logo', site.name);
   logo.href = '/';
-  logo.setAttribute('aria-label', `${site.name}: back to the room`);
+  logo.setAttribute('aria-label', `${site.name}: home`);
   center.append(logo);
   center.append(el('span', 'frame__subtitle t-micro', site.subtitle));
 
@@ -78,17 +80,18 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
   sound.id = 'frame-sound';
   right.append(sound, tabs);
 
-  header.replaceChildren(left, center, right, back);
+  header.replaceChildren(left, center, right, back, homeBtn);
 
   // ---- behaviour ----
   const plainClick = (e: MouseEvent) => !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0);
-  const toRoom = (e: MouseEvent) => {
+  const toHome = (e: MouseEvent) => {
     if (!plainClick(e)) return;
     e.preventDefault();
-    bus.emit('nav:go', { to: 'room' });
+    bus.emit('nav:go', { to: 'home' });
   };
-  rk.addEventListener('click', toRoom);
-  logo.addEventListener('click', toRoom);
+  rk.addEventListener('click', toHome);
+  logo.addEventListener('click', toHome);
+  homeBtn.addEventListener('click', toHome);
   close.addEventListener('click', () => bus.emit('detail:close', { origin: 'button' }));
   tabs.addEventListener('click', (e) => {
     const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[data-type]');
@@ -109,14 +112,14 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
   bus.on('nav:state', ({ view, shelf }) => {
     if (view !== 'detail' && open) setOpen(false);
     for (const [type, a] of tabEls) {
-      const on = view !== 'room' && type === shelf;
+      const on = (view === 'shelf' || view === 'detail') && type === shelf;
       a.classList.toggle('is-active', on);
       if (on) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     }
     // keep the active tab visible in the (mobile) scrolling row
     const a = shelf ? tabEls.get(shelf) : null;
-    if (a && view !== 'room' && tabs.scrollWidth > tabs.clientWidth) {
+    if (a && (view === 'shelf' || view === 'detail') && tabs.scrollWidth > tabs.clientWidth) {
       const l = a.offsetLeft - tabs.offsetLeft;
       if (l < tabs.scrollLeft || l + a.offsetWidth > tabs.scrollLeft + tabs.clientWidth) tabs.scrollTo({ left: Math.max(0, l - 16) });
     }

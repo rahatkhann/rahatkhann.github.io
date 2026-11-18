@@ -15,17 +15,22 @@ export const segmentToType: Record<string, ItemType> = Object.fromEntries(
 export const itemRoute = (type: ItemType, id: string) => `/${typeToSegment[type]}/${id}`;
 
 export type Route =
+  | { name: 'home' }
   | { name: 'room' }
   | { name: 'shelf'; type: ItemType }
   | { name: 'item'; type: ItemType; id: string }
   | { name: 'notfound' };
+
+/** The illustrated room (the homepage is "/"). */
+export const ROOM_PATH = '/room';
 
 /** /shelf/projects, /shelf/vlogs, … */
 export const shelfRoute = (type: ItemType) => `/shelf/${typeToSegment[type]}`;
 
 export function parsePath(pathname: string): Route {
   const clean = pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '') || '/';
-  if (clean === '/') return { name: 'room' };
+  if (clean === '/') return { name: 'home' };
+  if (clean === ROOM_PATH) return { name: 'room' };
   const sh = clean.match(/^\/shelf\/([a-z]+)$/);
   if (sh) return segmentToType[sh[1]] ? { name: 'shelf', type: segmentToType[sh[1]] } : { name: 'notfound' };
   const m = clean.match(/^\/([a-z]+)\/([a-z0-9-]+)$/);

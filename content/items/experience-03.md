@@ -15,6 +15,11 @@ meta: ["TODO"]
 description: "TODO"
 credit: "TODO"
 primaryLink: { label: "Learn more", url: "https://example.com/TODO" }  # TODO
+org: "TODO Org 03"                          # homepage "Where"
+role: "TODO: Role"                          # homepage "Role"
+start: "TODO"                               # e.g. "Jun 2025"
+end: ""                                     # empty = Present
+preview: ""                                # TODO: optional homepage hover preview in /content/media (jpg/png/webp, gif, or a short muted mp4/webm)
 order: 3
 motif: horizon
 ---

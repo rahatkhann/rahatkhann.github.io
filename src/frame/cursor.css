@@ -75,8 +75,8 @@
 }
 
 /* Hide the native cursor only while ours is active; keep it for text entry. */
-html.has-custom-cursor,
-html.has-custom-cursor * {
+html.has-custom-cursor:not([data-view='home']),
+html.has-custom-cursor:not([data-view='home']) * {
   cursor: none !important;
 }
 html.has-custom-cursor input,
