@@ -104,7 +104,7 @@ A shelf loops infinitely only when it has enough items to fill the screen; other
 
 ## Site-wide settings
 - `site.json`: name, `nameAlt` (optional second-script name, shown above the logotype and under the homepage portrait), subtitle line, the homepage fields above (bio, photo, info, currently, sayHi), location, SEO description.
-- `links.json`: GitHub, email (`mailto:`), LinkedIn, X, Google Calendar booking URL, resume PDF path.
+- `links.json`: GitHub, email (`mailto:`), LinkedIn, Google Calendar booking URL, resume PDF path.
 - Resume PDF: replace `public/resume.pdf`.
 
 ## The ME tapes

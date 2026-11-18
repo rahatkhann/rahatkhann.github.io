@@ -1,5 +1,23 @@
 # Progress
 
+## In progress: "Room + homepage refinement" (brief received 2026-11-18)
+Keep the art style, palette, fonts and every feature unless the brief says otherwise. Main session only; commit after each step; never push.
+
+| Step | Status |
+|---|---|
+| 1. Remove X everywhere (links.json, footers, homepage icons, corkboard card, terminal `x`, contact page, twitter meta, README) | done (this commit) |
+| 2. Smaller cursor (24px ring + 4px dot, 1px stroke; OPEN disc 48px; tighter follow) | next |
+| 3. Homepage: Projects → Experience → Vlogs (sections + nav); previews pop up in the side gutter next to the list (no cursor follow) | — |
+| 4. Return to where you came from: navigation origin in history state (room object / shelf / homepage + scroll) | — |
+| 5. Motion tokens + smoother animations (camera = one wrapper transform, time-based ambient loops, eased hovers, profiling) | — |
+| 6. Room layout: 3 options (screenshots at 1440 and 390), pick one, **show the user before finalizing** | — |
+| 7. Room layout final + fixes (scene outline, pirate flag vs antenna, stray strokes under the corkboard, header clearance, HOME/RK alignment, Raspberry Pi, Bangladesh flag, USC pennant) | — |
+| 8. QA: room 1440/390, homepage hovered row, recorded room → drawer → resume → close | — |
+
+**Order note.** Steps 2–5 don't depend on the room layout, so they come before the layout checkpoint (step 6). That way the user's review of the layouts is the only pause.
+
+**X removal.** Removed: `links.x` (and `Links.x` in types), the room footer link, the homepage icon, the contact page link, the noscript link, `sameAs`, all `twitter:*` meta tags (Open Graph tags still cover link previews), the terminal `x` command and its `contact` line, the README mention. The corkboard's "ON X" card is now a plain pinned note (decor, not a link).
+
 ## Done: "New homepage" (brief received 2026-11-18)
 The site opens on a readable portfolio homepage at "/". The illustrated room moves to "/room" and is entered from the homepage through the door. Same theme: cream paper, burgundy, ink, the same fonts, grain, engraved riso art, RK monogram. All room, shelf and detail features are kept. Main session only, no subagents. Commit after each step; never push.
 

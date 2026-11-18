@@ -127,7 +127,6 @@ export function renderDetail(item: Item): DetailView {
           ['Email', links.email.replace(/^mailto:/, ''), links.email],
           ['LinkedIn', 'LinkedIn', links.linkedin],
           ['GitHub', 'GitHub', links.github],
-          ['X', 'X', links.x],
         ]
           .map(([l, text, url]) => `<li><a href="${esc(url)}"${linkAttrs(url)} aria-label="${esc(l)}">${esc(text)}</a></li>`)
           .join('')}</ul>`

@@ -54,7 +54,7 @@ const pages: Page[] = [
       jobTitle: 'Student, Electrical & Computer Engineering',
       alumniOf: { '@type': 'CollegeOrUniversity', name: 'University of Southern California' },
       address: site.location,
-      sameAs: [links.github, links.linkedin, links.x].filter((u) => u && !/TODO/.test(u)),
+      sameAs: [links.github, links.linkedin].filter((u) => u && !/TODO/.test(u)),
     },
   },
   {
@@ -98,10 +98,6 @@ function metaBlock(p: Page): string {
     `<meta property="og:url" content="${esc(url)}" />`,
     `<meta property="og:type" content="${p.type}" />`,
     `<meta property="og:image" content="${esc(p.image)}" />`,
-    `<meta name="twitter:card" content="summary_large_image" />`,
-    `<meta name="twitter:title" content="${esc(p.title)}" />`,
-    `<meta name="twitter:description" content="${esc(p.description)}" />`,
-    `<meta name="twitter:image" content="${esc(p.image)}" />`,
   ];
   if (p.jsonLd) lines.push(`<script type="application/ld+json">${JSON.stringify(p.jsonLd).replace(/</g, '\\u003c')}</script>`);
   return lines.join('\n    ');
@@ -113,7 +109,6 @@ function noscript(p: Page): string {
   const ext = [
     ['GitHub', links.github],
     ['LinkedIn', links.linkedin],
-    ['X', links.x],
     ['Email', links.email],
     ['Book a call', links.booking],
     ['Resume (PDF)', links.resumePdf],

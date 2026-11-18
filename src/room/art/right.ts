@@ -62,7 +62,7 @@ export function corkboard(): string {
     card(1460, 256, 46, 56, 3, `${fill(R(1442, 234, 36, 32), SPOT.burgundyTint)}${hatch(R(1442, 234, 36, 32), 'h45d')}${ink(R(1442, 234, 36, 32), 0.6)}`) +
     card(1518, 236, 40, 44, -6, scribble(1518, 230, 28, 3), SPOT.ochreLight) +
     card(1410, 310, 78, 30, 2, `${ink(`M1384 298v24`, 0.6, 'stroke-dasharray="2 2"')}<text x="1416" y="313" class="t-cap" font-size="6" text-anchor="middle">MATCH DAY</text>${ink(L(1396, 318, 1440, 318), 0.5)}`) +
-    card(1500, 312, 52, 34, -3, `<text x="1500" y="312" class="t-cap" font-size="9" text-anchor="middle">ON X</text>${scribble(1500, 318, 32, 1)}`, PAPER, 'corkboard-x') +
+    card(1500, 312, 52, 34, -3, `${scribble(1500, 306, 34, 4)}${scribble(1500, 316, 26, 5)}`, PAPER) +
     pin(1392, 222, SPOT.vermilion) +
     pin(1460, 230, SPOT.burgundy) +
     pin(1518, 216, SPOT.burgundy) +

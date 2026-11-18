@@ -82,7 +82,6 @@ export function renderHome(d: HomeData): string {
     ['email', 'Email', d.links.email, 'Email Rahat'],
     ['linkedin', 'LinkedIn', d.links.linkedin, 'LinkedIn (opens in a new tab)'],
     ['github', 'GitHub', d.links.github, 'GitHub (opens in a new tab)'],
-    ['x', 'X', d.links.x, 'X (opens in a new tab)'],
     ['calendar', 'Book a call', d.links.booking, 'Book a call on Google Calendar (opens in a new tab)'],
   ];
 

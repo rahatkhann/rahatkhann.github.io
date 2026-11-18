@@ -90,7 +90,7 @@ export function init(ctx: RoomCtx): void {
   });
 
   /* =====================================================================
-   * Corkboard: pin a note (+ the LinkedIn and X cards stay clickable links)
+   * Corkboard: pin a note (+ the LinkedIn card stays a clickable link)
    * ===================================================================== */
   const board = initBoard(ctx);
   reg({
@@ -113,7 +113,6 @@ export function init(ctx: RoomCtx): void {
     },
   });
   reg({ id: 'corkboard-linkedin', el: '[data-ctl="corkboard-linkedin"]', label: 'LinkedIn', aria: 'LinkedIn card: open my LinkedIn in a new tab', act: () => openUrl(links.linkedin) });
-  reg({ id: 'corkboard-x', el: '[data-ctl="corkboard-x"]', label: 'On X', aria: 'X card: open my X profile in a new tab', act: () => openUrl(links.x) });
 
   /* =====================================================================
    * Wall calendar (real date) → booking page

@@ -151,7 +151,6 @@ export interface Links {
   github: string;
   email: string; // mailto:…
   linkedin: string;
-  x: string;
   booking: string;
   resumePdf: string;
 }

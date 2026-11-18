@@ -26,7 +26,6 @@ const COMMANDS: Record<string, { help: string; args?: readonly string[] }> = {
   contact: { help: 'ways to reach me' },
   github: { help: 'open GitHub' },
   linkedin: { help: 'open LinkedIn' },
-  x: { help: 'open X' },
   book: { help: 'book a meeting' },
   weather: { help: 'weather <clear|rain|snow|fog|storm|cloudy|live>', args: WEATHERS },
   scenery: { help: 'scenery <palms|mountains|city|beach|desert>', args: SCENERIES },
@@ -149,12 +148,10 @@ export function openTerminal(ctx: RoomCtx, anchor: Element, onClose: () => void)
           html(`email     ${link(l.email.replace(/^mailto:/, ''), l.email)}`);
           html(`github    ${link(l.github, l.github)}`);
           html(`linkedin  ${link(l.linkedin, l.linkedin)}`);
-          html(`x         ${link(l.x, l.x)}`);
           html(`meeting   ${link('book a time', l.booking)}`);
         },
         github: () => open(content.links.github, 'GitHub'),
         linkedin: () => open(content.links.linkedin, 'LinkedIn'),
-        x: () => open(content.links.x, 'X'),
         book: () => open(content.links.booking, 'the booking page'),
         clear: () => {
           log.textContent = '';

@@ -134,7 +134,6 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
   const entries: [string, string, string, boolean][] = [
     ['GH', 'GitHub (opens in a new tab)', links.github, true],
     ['IN', 'LinkedIn (opens in a new tab)', links.linkedin, true],
-    ['X', 'X (opens in a new tab)', links.x, true],
     ['MAIL', 'Email Rahat Khan', links.email, false],
     ['BOOK', 'Book a call (opens in a new tab)', links.booking, true],
   ];
