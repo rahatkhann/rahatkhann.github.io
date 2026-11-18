@@ -8,9 +8,9 @@ The site opens on a readable portfolio homepage at "/". The illustrated room mov
 | 0. Commit the leftover room QA fixes | done (a719a1a) |
 | 1. Plan + wireframe | done (user: "continue") |
 | 2. Routes + homepage | done (08a1a19) |
-| 3. Hover preview component (Experience / More projects / Vlogs rows) + content/README | done (this commit) |
-| 4. Room entry transition polish (door continuity from the card, timing, reduced motion) | **next** |
-| 5. QA: screenshots at 1440 and 390, recorded row hover, homepage → room → shelf → detail → back; fixes | — |
+| 3. Hover preview component (Experience / More projects / Vlogs rows) + content/README | done (4814452) |
+| 4. Room entry transition polish (door continuity from the card, timing, reduced motion) | done (this commit) |
+| 5. QA: screenshots at 1440 and 390, recorded row hover, homepage → room → shelf → detail → back; fixes | **next** |
 
 **How it fits together**
 - **Two bundles.**
@@ -37,7 +37,9 @@ The site opens on a readable portfolio homepage at "/". The illustrated room mov
 
 **Hover preview** (`src/home/preview.ts` + `preview.css`): one floating printed-photo card for every `[data-previews]` table. Lerp follow with ±3° tilt from speed, flips left at the viewport edge, 150ms clip+scale reveal and 120ms hide, crossfades between rows, preloads images on pointerenter of a table. Focus-visible pins it above the row at its right edge; reduced motion pins it too. Touch shows thumbnails (CSS). QA: `node scripts/qa/hover.mjs .cache/qa` records `.cache/qa/video/hover.webm` and stills.
 
-**Exact next step.** Step 4: make the door continuous with the homepage card. The card's door should grow into the overlay door (a FLIP from `.hm-doorcard__art`), with the overlay paper fading in around it. Tune the timing, check reduced motion and phones, then commit.
+**Door** (`src/welcome/index.ts` `playDoor`): clicking the card stores the rect of its little door (`src/door-origin.ts`). The overlay door starts laid over it (doorways mapped onto each other), already ajar, and grows to centre as the paper comes up. Then it swings open, the camera moves through, and the room prints in. Total about 2.5s. The header button uses the plain version (the door rises in). Reduced motion is a crossfade. QA: `node scripts/qa/door.mjs .cache/qa` builds frame-by-frame contact sheets.
+
+**Exact next step.** Step 5, final QA. Take screenshots at 1440 and 390; check the phone menu, the record widget, the notes, List all and Room guide from the homepage, reduced motion, keyboard and skip link, and contrast. Fix issues, update this file and commit.
 
 To resume after a cut-off: read this file and `git log --oneline -10`, run `npm run build && npx vite preview --port 4173`, open http://localhost:4173. QA scripts: `node scripts/qa/shots.mjs .cache/qa` and `node scripts/qa/flow.mjs .cache/qa` (they need the preview server running).
 
@@ -71,7 +73,7 @@ This brief replaced steps 5–7 of the "My room" section below. It covered:
   - Code: `features/desk.ts`, `src/room/terminal/*`, `src/room/notes/*`, `art/desk.ts`, `art/right.ts`, `art/wall.ts`.
   - Work: the terminal, corkboard notes, and all the small interactions plus desk ambient (steam, smoke, LED, trace, code scroll, clock, sway).
 
-**Exact next step.** Final QA. Fix these known issues:
+**Next step at the time (superseded by the homepage brief).** Final QA. Fix these known issues:
 - the player panel disc is cropped;
 - the phone footer strip covers the bottom of the floor and ball;
 - the hover tag lingers after a camera zoom;

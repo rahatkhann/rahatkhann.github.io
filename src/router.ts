@@ -16,6 +16,7 @@ import type { RoomAPI } from './room';
 import { reducedMotion } from './motion';
 import { home } from './home';
 import { playDoor } from './welcome';
+import { takeDoorOrigin } from './door-origin';
 import { holdIntro, playIntro } from './room/intro';
 import { openInstant, openTransition } from './transition/open';
 import { closeInstant, closeTransition } from './transition/close';
@@ -122,6 +123,7 @@ export function initRouter(shelf: ShelfAPI, room: RoomAPI, opts: { entry?: boole
             window.dispatchEvent(new Event('resize')); // re-measure now that the room is on screen
           },
           onEnter: playIntro,
+          from: takeDoorOrigin(),
         });
         return;
       }

@@ -18,6 +18,7 @@ import { mountSoundToggle } from '../audio/toggle';
 import { renderHome } from './render';
 import { greeting } from './greeting';
 import { initPreviews } from './preview';
+import { setDoorOrigin } from '../door-origin';
 import '../frame/rk.css';
 import './home.css';
 
@@ -84,6 +85,9 @@ function attach(el: HTMLElement): void {
     if (!t) return;
     e.preventDefault();
     setMenu(false);
+    // from the card: the door grows out of its little illustration
+    const art = a.querySelector<HTMLElement>('.hm-doorcard__art');
+    setDoorOrigin(art ? art.getBoundingClientRect() : null);
     void go(t);
   });
 
