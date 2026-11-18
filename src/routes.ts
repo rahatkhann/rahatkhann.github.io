@@ -36,6 +36,6 @@ export const BADGE: Record<ItemType, string> = { project: 'BUILD', vlog: 'VLOG',
 export const COVER_LINE: Record<ItemType, string> = {
   project: 'A RAHAT KHAN BUILD',
   vlog: 'A RAHAT KHAN VLOG',
-  experience: 'A RAHAT KHAN CHAPTER',
+  experience: 'A RAHAT KHAN ORIGINAL',
   me: 'A RAHAT KHAN ORIGINAL',
 };

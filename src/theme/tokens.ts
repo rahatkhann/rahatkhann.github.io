@@ -32,6 +32,13 @@ export const art = {
   vermilion: '#D9482E',
 } as const;
 
+/** Foil stamping on cloth bindings (decorative, large text only). */
+export const foil = {
+  gold: '#C9A24E',
+  goldLight: '#E2C47F',
+  blind: 'rgba(26, 20, 18, 0.55)', // blind/ink stamp on light cloth
+} as const;
+
 export type TapeColorName = keyof typeof tape;
 export type AccentColorName = TapeColorName | keyof typeof art;
 

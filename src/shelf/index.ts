@@ -1,50 +1,27 @@
 /**
- * The shelf. The whole row is a pure function of a continuous float `pos`
- * (the selected index as a real number, unbounded for infinite looping).
- * See render(). Selection = GSAP tween of pos; drag/wheel move pos directly.
+ * The bookcase: one shelf level per category (order + start shelf from site.json).
+ * The active shelf is full size and centered under a big shelf title row; the shelves above and
+ * below stay partly visible, smaller and dimmed. Moving between shelves glides the bookcase
+ * vertically with the same easing/timing as the horizontal shelf motion (a continuous float
+ * `level`, tweened like the rows' `pos`). Each shelf remembers its selection and its Shelf/List mode.
  */
 import { gsap } from 'gsap';
 import { bus } from '../bus';
-import { FILTERS } from '../routes';
-import { byId, featuredId, itemsFor } from '../content';
+import { content, featuredId } from '../content';
 import { motion, tapeGeom } from '../theme/tokens';
 import { finePointer, isMobile, onReducedMotionChange, reducedMotion, sec } from '../motion';
-import { renderCoverFace, renderSpineFace } from '../tape';
-import type { CursorState, Filter, Item, ItemType, ShelfAPI } from '../types';
+import type { CursorState, Filter, Item, ShelfAPI, ShelfConfig } from '../types';
+import { ARROW_R, createRow, TYPE_LABEL, type Mode, type Row } from './row';
 import './shelf.css';
 
-type Source = 'key' | 'button' | 'wheel' | 'drag' | 'click' | 'api' | 'init';
+const ARROW_L = '<svg viewBox="0 0 28 10" width="28" height="10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1"><path d="M27 5H1M5 1 1 5l4 4"/></svg>';
+const NEIGHBOR_SCALE = 0.76;
+const NEIGHBOR_OPACITY = 0.42;
+const MODE_KEY = 'rk-shelf-modes';
 
-interface Slot {
-  el: HTMLElement;
-  box: HTMLElement;
-  front: HTMLElement;
-  spine: HTMLElement;
-  shadow: HTMLElement;
-  disc: HTMLElement;
-  k: number;
-  item: Item | null;
-  cover: boolean;
-  jx: number; // deterministic spine variation
-  jy: number;
-  jr: number;
-}
-
-const TYPE_LABEL: Record<ItemType, string> = { project: 'Project', vlog: 'Vlog', experience: 'Experience', me: 'Me' };
-const TYPE_ORDER: ItemType[] = ['project', 'vlog', 'experience', 'me'];
-
-const mod = (a: number, n: number) => ((a % n) + n) % n;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-const smooth = (t: number) => t * t * (3 - 2 * t);
-function hash01(s: string, salt: number) {
-  let h = 2166136261 ^ salt;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  h ^= h >>> 15;
-  h = Math.imul(h, 2246822519);
-  h ^= h >>> 13;
-  return (h >>> 0) / 4294967295;
-}
-
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const pad2 = (n: number) => String(n).padStart(2, '0');
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -52,377 +29,310 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: s
   return e;
 }
 
-const ARROW_L = '<svg viewBox="0 0 28 10" width="28" height="10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1"><path d="M27 5H1M5 1 1 5l4 4"/></svg>';
-const ARROW_R = '<svg viewBox="0 0 28 10" width="28" height="10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1"><path d="M1 5h26M23 1l4 4-4 4"/></svg>';
-const PLAY = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3.5 2l6.5 4-6.5 4z" fill="currentColor"/></svg>';
+function loadModes(): Record<string, Mode> {
+  try {
+    return JSON.parse(localStorage.getItem(MODE_KEY) ?? '{}');
+  } catch {
+    return {};
+  }
+}
+function saveModes(m: Record<string, Mode>) {
+  try {
+    localStorage.setItem(MODE_KEY, JSON.stringify(m));
+  } catch {
+    /* private mode etc. — the choice just isn't remembered across visits */
+  }
+}
 
 export function initShelf(root: HTMLElement): ShelfAPI {
   root.classList.add('sh-root');
   root.textContent = '';
+  const { site, items } = content;
+  const shelves: ShelfConfig[] = site.shelves.filter((s) => items.some((i) => i.type === s.type));
+  const shelfItems = shelves.map((s) => items.filter((i) => i.type === s.type));
+  const header = document.getElementById('frame-header');
+  const footer = document.getElementById('frame-footer');
 
-  /* ---------- DOM ---------- */
-  const filtersWrap = h('div', 'sh-filters-wrap');
-  const filtersEl = h('div', 'sh-filters');
-  filtersEl.setAttribute('role', 'group');
-  filtersEl.setAttribute('aria-label', 'Filter the collection');
-  const tabs = new Map<Filter, HTMLButtonElement>();
-  for (const f of FILTERS) {
-    const b = h('button', 'sh-tab t-label', f.label);
+  /* ---------- title row ---------- */
+  const head = h('div', 'bc-head');
+  const headLeft = h('div', 'bc-head__left');
+  const nameMask = h('div', 'bc-name-mask');
+  const descMask = h('div', 'bc-desc-mask');
+  headLeft.append(nameMask, descMask);
+  const headRight = h('div', 'bc-head__right');
+  const tabsEl = h('div', 'bc-tabs');
+  tabsEl.setAttribute('role', 'group');
+  tabsEl.setAttribute('aria-label', 'Shelves');
+  const tabs = shelves.map((s, i) => {
+    const b = h('button', 'bc-tab t-label', s.label);
     b.type = 'button';
-    b.dataset.filter = f.id;
-    tabs.set(f.id as Filter, b);
-    filtersEl.append(b);
+    b.dataset.i = String(i);
+    tabsEl.append(b);
+    return b;
+  });
+  const modesEl = h('div', 'bc-tabs bc-modes');
+  modesEl.setAttribute('role', 'group');
+  modesEl.setAttribute('aria-label', 'View');
+  const modeBtns: Record<Mode, HTMLButtonElement> = {
+    shelf: h('button', 'bc-tab t-label', 'Shelf'),
+    list: h('button', 'bc-tab t-label', 'List'),
+  };
+  for (const m of ['shelf', 'list'] as Mode[]) {
+    modeBtns[m].type = 'button';
+    modeBtns[m].dataset.mode = m;
+    modesEl.append(modeBtns[m]);
   }
-  const listBtn = h('button', 'sh-tab sh-tab--list t-label', 'List');
-  listBtn.type = 'button';
-  listBtn.setAttribute('aria-pressed', 'false');
-  filtersEl.append(listBtn);
-  filtersWrap.append(filtersEl);
+  headRight.append(tabsEl, modesEl);
+  head.append(headLeft, headRight);
 
-  const stage = h('div', 'sh-stage');
-  stage.setAttribute('role', 'region');
-  stage.setAttribute('aria-roledescription', 'carousel');
-  stage.setAttribute('aria-label', 'Tapes');
-
-  const meta = h('div', 'sh-meta');
-  const mask = h('div', 'sh-meta__mask');
-  meta.append(mask);
+  /* ---------- bookcase ---------- */
+  const caseEl = h('div', 'bc-case');
+  const modes = loadModes();
+  const featured = featuredId();
+  const rows: Row[] = shelves.map((s, i) => {
+    const list = shelfItems[i];
+    const start = Math.max(0, list.findIndex((it) => it.id === featured));
+    const r = createRow(s, list, start);
+    r.mode = modes[s.type] === 'list' ? 'list' : 'shelf';
+    caseEl.append(r.el);
+    return r;
+  });
 
   const prevBtn = h('button', 'sh-arrow sh-arrow--prev');
   prevBtn.type = 'button';
-  prevBtn.setAttribute('aria-label', 'Previous tape');
+  prevBtn.setAttribute('aria-label', 'Previous item');
   prevBtn.innerHTML = ARROW_L;
   const nextBtn = h('button', 'sh-arrow sh-arrow--next');
   nextBtn.type = 'button';
-  nextBtn.setAttribute('aria-label', 'Next tape');
+  nextBtn.setAttribute('aria-label', 'Next item');
   nextBtn.innerHTML = ARROW_R;
 
-  const listEl = h('div', 'sh-list');
-  listEl.hidden = true;
   const live = h('div', 'visually-hidden');
   live.setAttribute('aria-live', 'polite');
 
-  root.append(stage, filtersWrap, meta, prevBtn, nextBtn, listEl, live);
+  /* ---------- global index ("List all", from the footer) ---------- */
+  const index = h('div', 'bc-index');
+  index.hidden = true;
+  index.setAttribute('role', 'dialog');
+  index.setAttribute('aria-modal', 'true');
+  index.setAttribute('aria-labelledby', 'bc-index-title');
+  {
+    const inner = h('div', 'bc-index__inner');
+    const top = h('div', 'bc-index__top');
+    const title = h('h2', 'bc-index__title', 'Everything on the shelves');
+    title.id = 'bc-index-title';
+    const close = h('button', 'btn-outline bc-index__close', 'Close');
+    close.type = 'button';
+    close.addEventListener('click', () => closeIndex());
+    top.append(title, close);
+    inner.append(top);
+    shelves.forEach((s, si) => {
+      const sec_ = h('section', 'bc-index__group');
+      sec_.append(h('h3', 'bc-index__shelf t-label', `${s.label} · ${pad2(shelfItems[si].length)}`));
+      const ul = h('ul', 'bc-index__list');
+      for (const it of shelfItems[si]) {
+        const li = h('li');
+        const a = h('a', 'bc-index__link') as HTMLAnchorElement;
+        a.href = it.route;
+        a.append(h('span', 'bc-index__name', it.title), h('span', 'bc-index__sub t-kicker', `${TYPE_LABEL[it.type]} / ${it.subtitle}`), h('span', 'bc-index__year t-micro', it.year));
+        a.addEventListener('click', (e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+          e.preventDefault();
+          closeIndex(false);
+          bus.emit('tape:open', { id: it.id, origin: 'list' });
+        });
+        li.append(a);
+        ul.append(li);
+      }
+      sec_.append(ul);
+      inner.append(sec_);
+    });
+    index.append(inner);
+  }
+
+  root.append(caseEl, head, prevBtn, nextBtn, live);
+  document.body.append(index); // above the header: it is a full-page dialog
 
   /* ---------- state ---------- */
-  let filter: Filter = 'all';
-  let list: Item[] = itemsFor(filter);
-  const startId = featuredId();
-  const st = { pos: Math.max(0, list.findIndex((i) => i.id === startId)) };
-  let target = st.pos;
-  let tween: gsap.core.Tween | null = null;
+  const lv = { level: Math.max(0, shelves.findIndex((s) => s.type === site.startShelf)) };
+  let activeIdx = lv.level;
+  let levelTween: gsap.core.Tween | null = null;
   let interactive = true;
-  let mode: 'shelf' | 'list' = 'shelf';
-  let dragging = false;
-  let selK = Math.round(st.pos);
-  let lastEmittedId: string | null = null;
-  let pendingSource: Source = 'init';
-  let filterToken = 0;
-  let settleResolvers: Array<() => void> = [];
+  const active = () => rows[activeIdx];
 
-  // geometry (px)
-  let vw = 0, vh = 0, W = 0, H = 0, D = 0, gap = 0, base = 0;
+  /* layout (px) */
+  let vw = 0, vh = 0, mobile = false, base = 0, titleTop = 0, captionBottom = 0, Hmax = 0;
+  let yAbove = 0, yBelow = 0;
+  let lastKey = '';
 
-  const slots = new Map<number, Slot>();
-  const pool: Slot[] = [];
-
-  /* wobble spring */
-  let wob = 0, wobV = 0, vel = 0, lastPos = st.pos, lastT = 0, running = false;
-
-  /* ---------- geometry ---------- */
-  function measure() {
+  function measure(force = false) {
     vw = root.clientWidth || window.innerWidth;
     vh = window.innerHeight;
-    if (isMobile()) {
-      D = 40;
-      H = D * tapeGeom.spineRatio;
-    } else {
-      H = Math.min(vh * 0.48, 465);
-      D = H / tapeGeom.spineRatio;
-    }
-    W = D * tapeGeom.coverToSpine;
-    gap = D * tapeGeom.gap;
-    base = Math.round(vh * 0.5 + H / 2 - 8);
-    const s = root.style;
-    s.setProperty('--W', W.toFixed(2) + 'px');
-    s.setProperty('--H', H.toFixed(2) + 'px');
-    s.setProperty('--D', D.toFixed(2) + 'px');
-    s.setProperty('--base', base + 'px');
+    mobile = isMobile();
+    const hb = header?.getBoundingClientRect().bottom ?? 120;
+    const ft = footer?.getBoundingClientRect().top ?? vh - 48;
+    const headH = head.offsetHeight;
+    const key = [vw, vh, Math.round(hb), Math.round(ft), headH, mobile, reducedMotion()].join('|');
+    if (!force && key === lastKey) return; // nothing moved: keep the slots (no rebuild, no image reloads)
+    lastKey = key;
+    const capH = mobile ? 74 : 80; // title + subtitle + year under the selected item
+    const lift = tapeGeom.selectedLiftPx;
+    const sc = tapeGeom.selectedScale;
+    const g1 = mobile ? 16 : 26; // header → title row
+    const g2 = mobile ? 14 : 20; // title row → item tops
+    const g3 = mobile ? 10 : 14; // caption → footer
+    const capGap = mobile ? 16 : 20;
+    const peek = mobile ? 40 : 56; // room kept for the neighbouring shelves
+    const fixed = g1 + headH + g2 + lift + capGap + capH + g3;
+    const avail = ft - hb - fixed - peek;
+    Hmax = clamp(avail / sc, mobile ? 190 : 230, mobile ? 260 : 465);
+    const block = headH + g2 + lift + Hmax * sc + capGap + capH;
+    const free = ft - g3 - hb - block;
+    titleTop = hb + Math.max(g1, g1 + (free - g1) * 0.42);
+    base = titleTop + headH + g2 + lift + Hmax * sc;
+    const capTop = base + capGap;
+    captionBottom = capTop + capH;
+    yAbove = titleTop - (mobile ? 8 : 12); // shelf line of the shelf above
+    yBelow = captionBottom + (mobile ? 14 : 18) + Hmax * NEIGHBOR_SCALE; // shelf line of the shelf below
+
+    root.style.setProperty('--title-top', titleTop.toFixed(1) + 'px');
+    root.style.setProperty('--cap-top', capTop.toFixed(1) + 'px');
+    root.style.setProperty('--fade-top-0', Math.max(0, hb - 24).toFixed(1) + 'px');
+    root.style.setProperty('--fade-top-1', (titleTop + 4).toFixed(1) + 'px');
+    root.style.setProperty('--fade-bot-0', (ft - (mobile ? 64 : 44)).toFixed(1) + 'px');
+    root.style.setProperty('--fade-bot-1', (ft - 2).toFixed(1) + 'px');
+    const listTop = titleTop + headH + g2;
+    for (const r of rows) r.layout({ vw, Hmax, base, listTop, listBottom: ft - g3, mobile });
+    placeRows();
   }
 
-  const slotWidth = (o: number) => {
-    const th = (Math.PI / 2) * (1 - o);
-    return W * Math.cos(th) + D * Math.sin(th) + gap;
-  };
-  const openness = (k: number, p: number) => smooth(Math.max(0, 1 - Math.abs(k - p)));
-
-  /* ---------- slots ---------- */
-  function makeSlot(): Slot {
-    const el = h('div', 'sh-slot');
-    const box = h('div', 'sh-box');
-    box.setAttribute('role', 'button');
-    const front = h('div', 'sh-face sh-face--front');
-    const spine = h('div', 'sh-face sh-face--spine');
-    const back = h('div', 'sh-face sh-face--back');
-    const right = h('div', 'sh-face sh-face--right');
-    const top = h('div', 'sh-face sh-face--top');
-    const disc = h('span', 'sh-disc');
-    disc.setAttribute('aria-hidden', 'true');
-    disc.innerHTML = PLAY;
-    box.append(front, spine, back, right, top, disc);
-    const shadow = h('div', 'sh-shadow');
-    el.append(shadow, box);
-    return { el, box, front, spine, shadow, disc, k: 0, item: null, cover: false, jx: 0, jy: 0, jr: 0 };
-  }
-
-  function ariaLabel(i: Item) {
-    return `${i.title} — ${i.kicker}, ${i.year}`;
-  }
-
-  function bind(s: Slot, k: number) {
-    const item = list[mod(k, list.length)];
-    s.k = k;
-    gsap.killTweensOf(s.el);
-    s.el.style.opacity = '';
-    s.el.dataset.k = String(k);
-    s.jx = hash01(item.id + ':' + k, 1);
-    s.jy = hash01(item.id + ':' + k, 2) * 2;
-    s.jr = (hash01(item.id + ':' + k, 3) - 0.5) * 0.6;
-    if (s.item !== item) {
-      s.item = item;
-      s.cover = false;
-      s.front.textContent = '';
-      s.spine.textContent = '';
-      s.spine.append(renderSpineFace(item));
-      s.el.style.setProperty('--spine', item.spineHex);
-      s.box.setAttribute('aria-label', ariaLabel(item));
-    }
-    s.cover = s.cover && s.front.childElementCount > 0;
-    applyA11y(s);
-  }
-
-  function applyA11y(s: Slot) {
-    const n = list.length;
-    const d = s.k - selK;
-    const canonical = d >= -Math.floor((n - 1) / 2) && d <= Math.floor(n / 2);
-    s.box.tabIndex = s.k === selK ? 0 : -1;
-    if (canonical) s.el.removeAttribute('aria-hidden');
-    else s.el.setAttribute('aria-hidden', 'true');
-    if (s.k === selK) s.box.setAttribute('aria-current', 'true');
-    else s.box.removeAttribute('aria-current');
-  }
-
-  function releaseAll() {
-    for (const s of slots.values()) {
-      s.el.remove();
-      pool.push(s);
-    }
-    slots.clear();
-  }
-
-  /* ---------- the model: everything below is a pure function of p ---------- */
-  function render() {
-    if (!W) return;
-    const reduced = reducedMotion();
-    const p = reduced ? Math.round(st.pos) : st.pos;
-    const kref = Math.floor(p);
-    const fr = p - kref;
-    const margin = W / 2 + D * 2;
-
-    // cumulative centres relative to slot kref
-    const c = new Map<number, number>();
-    c.set(kref, 0);
-    const wOf = (k: number) => slotWidth(openness(k, p));
-    let k = kref + 1;
-    c.set(k, (wOf(kref) + wOf(k)) / 2);
-    const P = fr * c.get(kref + 1)!;
-    const half = vw / 2 + margin;
-    let kmax = kref + 1;
-    while (c.get(kmax)! - P < half) {
-      c.set(kmax + 1, c.get(kmax)! + (wOf(kmax) + wOf(kmax + 1)) / 2);
-      kmax++;
-    }
-    let kmin = kref;
-    while (P - c.get(kmin)! < half) {
-      c.set(kmin - 1, c.get(kmin)! - (wOf(kmin) + wOf(kmin - 1)) / 2);
-      kmin--;
-    }
-
-    for (const [sk, s] of slots) {
-      if (sk < kmin || sk > kmax) {
-        slots.delete(sk);
-        s.el.remove();
-        pool.push(s);
-      }
-    }
-
-    const newSel = Math.round(p);
-    const wobAmp = reduced ? 0 : wob * tapeGeom.wobbleMaxDeg;
-    for (k = kmin; k <= kmax; k++) {
-      let s = slots.get(k);
-      if (!s) {
-        s = pool.pop() ?? makeSlot();
-        bind(s, k);
-        slots.set(k, s);
-        stage.append(s.el);
-      }
-      const d = k - p;
+  /** Vertical placement of every shelf from the continuous `level`. */
+  function placeRows() {
+    rows.forEach((r, i) => {
+      const d = i - lv.level;
       const ad = Math.abs(d);
-      const o = openness(k, p);
-      if (!s.cover && ad <= 3 && s.item) {
-        s.front.append(renderCoverFace(s.item, { size: 'shelf', eager: ad <= 2 }));
-        s.cover = true;
-      }
-      const x = vw / 2 + c.get(k)! - P;
-      const th = 90 * (1 - o);
-      const tz = -(W / 2) * (1 - o) - (D / 2) * o;
-      const lean = reduced ? 0 : wobAmp * Math.min(ad, 1) * Math.exp(-ad / 2) * (1 - o);
-      const rz = (reduced ? 0 : tapeGeom.selectedTiltDeg * o) + s.jr * (1 - o) + lean;
-      const sc = reduced ? 1 : 1 + (tapeGeom.selectedScale - 1) * o;
-      const lift = reduced ? 0 : tapeGeom.selectedLiftPx * o;
-      s.el.style.transform = `translate3d(${x.toFixed(2)}px,${(base + s.jy * (1 - o)).toFixed(2)}px,0)`;
-      s.box.style.transform = `translateY(${-lift.toFixed(2)}px) translateZ(${tz.toFixed(2)}px) rotateZ(${rz.toFixed(3)}deg) rotateY(${th.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
-      s.el.style.setProperty('--o', o.toFixed(3));
-      s.el.style.zIndex = String(Math.max(1, Math.round(1000 - ad * 20)));
-      const sw = slotWidth(o);
-      s.shadow.style.transform = `translateX(-50%) scaleX(${(sw / W).toFixed(3)})`;
-      s.shadow.style.opacity = (0.75 + 0.25 * o).toFixed(2);
-      s.disc.style.opacity = String(Math.pow(Math.max(0, o * 1.4 - 0.4), 2).toFixed(3));
-    }
-
-    if (newSel !== selK) {
-      selK = newSel;
-      onSelK();
-    }
+      let y: number;
+      if (d <= 0) y = d >= -1 ? lerp(base, yAbove, -d) : yAbove - (-d - 1) * (base - yAbove);
+      else y = d <= 1 ? lerp(base, yBelow, d) : yBelow + (d - 1) * (yBelow - base);
+      const s = lerp(1, NEIGHBOR_SCALE, Math.min(1, ad));
+      const o = ad <= 1 ? lerp(1, NEIGHBOR_OPACITY, ad) : Math.max(0, NEIGHBOR_OPACITY * (2 - ad));
+      r.el.style.transform = `translate3d(0, ${(y - base).toFixed(2)}px, 0) scale(${s.toFixed(4)})`;
+      r.el.style.opacity = o.toFixed(3);
+      r.el.style.visibility = o < 0.01 ? 'hidden' : '';
+      r.el.style.zIndex = String(10 - Math.round(ad * 2));
+      r.el.classList.toggle('is-dim', ad > 0.5);
+    });
   }
 
-  function onSelK() {
-    const hadFocus = stage.contains(document.activeElement);
-    for (const s of slots.values()) applyA11y(s);
-    if (hadFocus) slots.get(selK)?.box.focus({ preventScroll: true });
-    showMeta(mod(selK, list.length));
-  }
-
-  /* ---------- meta (title block) ---------- */
-  let metaEls: HTMLElement[] = [];
-  let metaIdx = -1;
-  function showMeta(idx: number, instant = false) {
-    if (idx === metaIdx && !instant) return;
-    metaIdx = idx;
-    const it = list[idx];
-    const el = h('div', 'sh-meta__item');
-    el.append(h('h2', 'sh-title', it.title));
-    el.append(h('p', 'sh-sub t-kicker', `${TYPE_LABEL[it.type]} / ${it.subtitle}`));
-    el.append(h('p', 'sh-year t-micro', it.year));
-    const old = metaEls;
-    metaEls = [el];
-    mask.append(el);
+  /* ---------- title row content ---------- */
+  let nameEls: HTMLElement[] = [];
+  function showTitle(i: number, dir: number, instant: boolean) {
+    const s = shelves[i];
+    const name = h('div', 'bc-name-item');
+    const hd = h('h2', 'bc-name', s.label);
+    hd.append(h('span', 'bc-count', pad2(shelfItems[i].length)));
+    name.append(hd);
+    const desc = h('p', 'bc-desc', s.description);
+    const old = nameEls;
+    nameEls = [name, desc];
+    nameMask.append(name);
+    descMask.append(desc);
     const reduced = reducedMotion();
     old.forEach((o) => {
       gsap.killTweensOf(o);
       if (instant) return o.remove();
-      gsap.to(o, reduced ? { opacity: 0, duration: sec(motion.fadeMs), onComplete: () => o.remove() } : { yPercent: -115, duration: sec(motion.textRiseMs), ease: 'expo.out', onComplete: () => o.remove() });
+      gsap.to(o, reduced ? { opacity: 0, duration: sec(motion.fadeMs), onComplete: () => o.remove() } : { yPercent: -110 * dir, duration: sec(motion.shelfMs), ease: motion.gsapOutExpo, onComplete: () => o.remove() });
     });
     if (instant) return;
-    gsap.fromTo(el, reduced ? { opacity: 0 } : { yPercent: 115 }, reduced ? { opacity: 1, duration: sec(motion.fadeMs) } : { yPercent: 0, duration: sec(motion.textRiseMs), ease: 'expo.out' });
+    for (const e of nameEls)
+      gsap.fromTo(e, reduced ? { opacity: 0 } : { yPercent: 110 * dir }, reduced ? { opacity: 1, duration: sec(motion.fadeMs) } : { yPercent: 0, duration: sec(motion.shelfMs), ease: motion.gsapOutExpo });
   }
 
-  /* ---------- loop ---------- */
-  function tick() {
-    const now = performance.now();
-    const dt = clamp((now - lastT) / 1000, 0.001, 0.05);
-    lastT = now;
-    const v = (st.pos - lastPos) / dt;
-    lastPos = st.pos;
-    vel += (v - vel) * 0.35;
-    const K = tapeGeom.springK, C = tapeGeom.springC;
-    const F = K * clamp(vel * 0.1, -1, 1);
-    for (let i = 0; i < 2; i++) {
-      const a = F - K * wob - C * wobV;
-      wobV += a * (dt / 2);
-      wob += wobV * (dt / 2);
+  function syncTabs() {
+    tabs.forEach((b, i) => b.setAttribute('aria-pressed', String(i === activeIdx)));
+    // keep the active tab visible in the (mobile) scrolling tab row
+    const row = headRight;
+    const t = tabs[activeIdx];
+    if (row.scrollWidth > row.clientWidth && t) {
+      const l = t.offsetLeft - row.offsetLeft;
+      const r = l + t.offsetWidth;
+      const pad = 16;
+      let to = row.scrollLeft;
+      if (l - pad < row.scrollLeft) to = l - pad;
+      else if (r + pad > row.scrollLeft + row.clientWidth) to = r + pad - row.clientWidth;
+      if (to !== row.scrollLeft) row.scrollTo({ left: Math.max(0, to), behavior: reducedMotion() ? 'auto' : 'smooth' });
     }
-    render();
-    if (!tween && !dragging && Math.abs(wob) < 0.002 && Math.abs(wobV) < 0.02 && Math.abs(vel) < 0.02) {
-      wob = wobV = vel = 0;
-      render();
-      gsap.ticker.remove(tick);
-      running = false;
-    }
-  }
-  function kick() {
-    if (running) return;
-    running = true;
-    lastT = performance.now();
-    lastPos = st.pos;
-    gsap.ticker.add(tick);
+    const m = active().mode;
+    modeBtns.shelf.setAttribute('aria-pressed', String(m === 'shelf'));
+    modeBtns.list.setAttribute('aria-pressed', String(m === 'list'));
+    root.classList.toggle('is-list', m === 'list');
   }
 
-  /* ---------- selection ---------- */
-  function settle() {
-    const idx = mod(Math.round(st.pos), list.length);
-    const it = list[idx];
-    if (it.id !== lastEmittedId) {
-      lastEmittedId = it.id;
-      live.textContent = `${it.title}, ${it.kicker}. ${idx + 1} of ${list.length}.`;
-      bus.emit('shelf:select', { id: it.id, index: idx, source: pendingSource });
-    }
-    const rs = settleResolvers;
-    settleResolvers = [];
-    rs.forEach((r) => r());
+  function announce() {
+    const r = active();
+    const n = r.items.length;
+    live.textContent = `${r.cfg.label} shelf, ${n} item${n === 1 ? '' : 's'}, ${r.mode} view.`;
   }
 
-  function goTo(k: number, source: Source, instant = false): Promise<void> {
-    pendingSource = source;
-    target = k;
-    tween?.kill();
-    tween = null;
+  /* ---------- moving between shelves ---------- */
+  let settleLevel: Array<() => void> = [];
+  function activate(i: number, opts: { instant?: boolean } = {}): Promise<void> {
+    i = clamp(i, 0, rows.length - 1);
     return new Promise<void>((resolve) => {
-      settleResolvers.push(resolve);
-      if (instant) {
-        st.pos = k;
-        render();
-        kick();
-        settle();
-        return;
-      }
+      if (i === activeIdx && Math.abs(lv.level - i) < 1e-3) return resolve();
+      const dir = i > activeIdx ? 1 : -1;
+      const prev = active();
+      activeIdx = i;
+      prev.setActive(false, !!opts.instant);
+      const next = active();
+      next.setActive(true, !!opts.instant);
+      syncTabs();
+      showTitle(i, dir, !!opts.instant);
+      announce();
+      setCursor('default');
+      levelTween?.kill();
+      settleLevel.push(resolve);
+      const done = () => {
+        levelTween = null;
+        lv.level = i;
+        placeRows();
+        const rs = settleLevel;
+        settleLevel = [];
+        rs.forEach((r) => r());
+      };
+      if (opts.instant) return done();
       if (reducedMotion()) {
-        const targetEl = stage;
-        gsap.killTweensOf(targetEl);
-        gsap.to(targetEl, {
+        gsap.to(caseEl, {
           opacity: 0,
           duration: sec(motion.fadeMs) / 2,
           onComplete: () => {
-            st.pos = k;
-            render();
-            gsap.to(targetEl, { opacity: 1, duration: sec(motion.fadeMs) / 2, onComplete: settle });
+            done();
+            gsap.to(caseEl, { opacity: 1, duration: sec(motion.fadeMs) / 2 });
           },
         });
         return;
       }
-      tween = gsap.to(st, {
-        pos: k,
-        duration: sec(motion.shelfMs),
-        ease: motion.gsapOutExpo,
-        onComplete: () => {
-          tween = null;
-          st.pos = k;
-          settle();
-        },
-      });
-      kick();
+      levelTween = gsap.to(lv, { level: i, duration: sec(motion.shelfMs), ease: motion.gsapOutExpo, onUpdate: placeRows, onComplete: done });
     });
   }
+  const shelfStep = (dir: number) => {
+    if (!interactive) return;
+    const next = activeIdx + dir;
+    if (next < 0 || next >= rows.length) return;
+    void activate(next);
+  };
 
-  const step = (dir: number, source: Source) => {
-    if (!canInput()) return;
-    void goTo(Math.round(target) + dir, source);
-  };
-  const canInput = () => interactive && mode === 'shelf';
-  const openSelected = (origin: 'shelf') => {
-    if (!interactive || mode !== 'shelf') return;
-    bus.emit('tape:open', { id: list[mod(selK, list.length)].id, origin });
-  };
+  function setMode(m: Mode, instant = false) {
+    const r = active();
+    if (r.mode === m) return;
+    r.setMode(m, instant);
+    modes[r.cfg.type] = m;
+    saveModes(modes);
+    syncTabs();
+    announce();
+    bus.emit('view:mode', { mode: m });
+    if (m === 'list') requestAnimationFrame(() => r.focusSelected());
+  }
 
   /* ---------- cursor ---------- */
   let cursor: CursorState = 'default';
@@ -431,279 +341,255 @@ export function initShelf(root: HTMLElement): ShelfAPI {
     cursor = state;
     bus.emit('cursor:state', { state });
   }
+  [prevBtn, nextBtn, head].forEach((e) => {
+    e.addEventListener('pointerenter', () => setCursor('hover'));
+    e.addEventListener('pointerleave', () => setCursor('default'));
+  });
 
   /* ---------- inputs ---------- */
-  const slotOf = (t: EventTarget | null) => {
-    const e = (t as HTMLElement | null)?.closest?.('.sh-slot') as HTMLElement | null;
-    return e ? slots.get(Number(e.dataset.k)) : undefined;
-  };
-
-  stage.addEventListener('pointermove', (e) => {
-    if (!interactive || dragging) return;
-    const s = slotOf(e.target);
-    setCursor(!s ? 'default' : s.k === Math.round(target) ? 'open' : 'hover');
+  tabsEl.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-i]');
+    if (b && interactive) void activate(Number(b.dataset.i));
   });
-  stage.addEventListener('pointerleave', () => !dragging && setCursor('default'));
-
-  // drag / swipe
-  let pid = -1, startX = 0, startPos = 0, moved = false, suppressClick = false;
-  const samples: Array<{ t: number; x: number }> = [];
-  stage.addEventListener('pointerdown', (e) => {
-    if (!canInput() || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    pid = e.pointerId;
-    startX = e.clientX;
-    startPos = st.pos;
-    moved = false;
-    samples.length = 0;
-    samples.push({ t: e.timeStamp, x: e.clientX });
+  modesEl.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-mode]');
+    if (b && interactive) setMode(b.dataset.mode as Mode);
   });
-  window.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== pid || !canInput()) return;
-    const dx = e.clientX - startX;
-    if (!moved) {
-      if (Math.abs(dx) < 6) return;
-      moved = true;
-      dragging = true;
-      tween?.kill();
-      tween = null;
-      try { stage.setPointerCapture(e.pointerId); } catch { /* ignore */ }
-      root.classList.add('is-dragging');
-      kick();
-    }
-    samples.push({ t: e.timeStamp, x: e.clientX });
-    if (samples.length > 6) samples.shift();
-    st.pos = startPos - dx / (D + gap);
-  });
-  const endDrag = (e: PointerEvent) => {
-    if (e.pointerId !== pid) return;
-    pid = -1;
-    if (!moved) return;
-    dragging = false;
-    root.classList.remove('is-dragging');
-    suppressClick = true;
-    setTimeout(() => (suppressClick = false), 0);
-    const a = samples[0], b = samples[samples.length - 1];
-    const v = b && a && b.t > a.t ? -((b.x - a.x) / (b.t - a.t)) * 1000 / (D + gap) : 0; // tapes/s
-    const t = clamp(Math.round(st.pos + clamp(v, -6, 6) * 0.12), Math.round(startPos) - 4, Math.round(startPos) + 4);
-    void goTo(t, 'drag');
-  };
-  window.addEventListener('pointerup', endDrag);
-  window.addEventListener('pointercancel', endDrag);
+  prevBtn.addEventListener('click', () => active().step(-1, 'button'));
+  nextBtn.addEventListener('click', () => active().step(1, 'button'));
 
-  stage.addEventListener('click', (e) => {
-    if (suppressClick || !canInput()) return;
-    const s = slotOf(e.target);
-    if (!s) return;
-    if (s.k === Math.round(target)) openSelected('shelf');
-    else void goTo(s.k, 'click');
+  // clicking a dimmed shelf brings it forward
+  caseEl.addEventListener('click', (e) => {
+    if (!interactive || dragAxis) return;
+    const rowEl = (e.target as HTMLElement).closest<HTMLElement>('.bc-row');
+    const i = rows.findIndex((r) => r.el === rowEl);
+    if (i >= 0 && i !== activeIdx) void activate(i);
+  });
+  caseEl.addEventListener('pointermove', (e) => {
+    if (!interactive || dragAxis) return;
+    const rowEl = (e.target as HTMLElement).closest<HTMLElement>('.bc-row');
+    if (rowEl && rowEl !== active().el) setCursor('hover');
   });
 
-  // wheel
-  let wAcc = 0, wLastT = 0, wLockUntil = 0;
+  // wheel: vertical → shelves; horizontal or shift+wheel → items
+  let wAcc = 0, wAxis: 'x' | 'y' | null = null, wLastT = 0, wLockUntil = 0;
   root.addEventListener(
     'wheel',
     (e) => {
-      if (!canInput()) return;
-      if ((e.target as HTMLElement).closest('.sh-filters-wrap')) return;
+      if (!interactive || !index.hidden) return;
+      const t = e.target as HTMLElement;
+      if (t.closest('.bc-head')) return;
+      const list = t.closest<HTMLElement>('.bl');
+      const horizontal = e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY);
+      const raw = horizontal ? (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) : e.deltaY;
+      // let an overflowing list scroll natively until it hits its end
+      if (list && !horizontal && list.scrollHeight > list.clientHeight + 1) {
+        const atTop = list.scrollTop <= 0 && raw < 0;
+        const atEnd = list.scrollTop + list.clientHeight >= list.scrollHeight - 1 && raw > 0;
+        if (!atTop && !atEnd) return;
+      }
       e.preventDefault();
       const now = performance.now();
-      const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      if (now - wLastT > 220 || Math.sign(d) !== Math.sign(wAcc)) wAcc = 0;
+      const axis = horizontal ? 'x' : 'y';
+      if (now - wLastT > 220 || axis !== wAxis || Math.sign(raw) !== Math.sign(wAcc)) wAcc = 0;
+      wAxis = axis;
       wLastT = now;
       if (now < wLockUntil) {
-        wLockUntil = Math.max(wLockUntil, now + 120); // inertia keeps the lock alive
+        wLockUntil = Math.max(wLockUntil, now + 120); // trackpad inertia keeps the lock alive
         return;
       }
-      wAcc += d * (e.deltaMode === 1 ? 33 : 1);
+      wAcc += raw * (e.deltaMode === 1 ? 33 : 1);
       if (Math.abs(wAcc) >= 60) {
-        step(wAcc > 0 ? 1 : -1, 'wheel');
+        const dir = wAcc > 0 ? 1 : -1;
+        if (axis === 'x') {
+          active().step(dir, 'wheel');
+          wLockUntil = now + 380;
+        } else {
+          shelfStep(dir);
+          wLockUntil = now + motion.shelfMs * 0.8;
+        }
         wAcc = 0;
-        wLockUntil = now + 380;
       }
     },
     { passive: false },
   );
 
+  // pointer: axis-locked drag. Horizontal → items, vertical → shelves.
+  let pid = -1, sx = 0, sy = 0, dragAxis: 'x' | 'y' | null = null, startLevel = 0;
+  const samples: Array<{ t: number; x: number; y: number }> = [];
+  caseEl.addEventListener('pointerdown', (e) => {
+    if (!interactive || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if ((e.target as HTMLElement).closest('.bl')) return; // lists scroll natively
+    pid = e.pointerId;
+    sx = e.clientX;
+    sy = e.clientY;
+    dragAxis = null;
+    samples.length = 0;
+    samples.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== pid || !interactive) return;
+    const dx = e.clientX - sx;
+    const dy = e.clientY - sy;
+    if (!dragAxis) {
+      if (Math.hypot(dx, dy) < 8) return;
+      // a clear axis lock: horizontal only if the gesture is mostly horizontal, and vice versa
+      if (Math.abs(dx) > Math.abs(dy) * 1.2 && active().mode === 'shelf') dragAxis = 'x';
+      else if (Math.abs(dy) > Math.abs(dx) * 1.2) dragAxis = 'y';
+      else return;
+      try { caseEl.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      if (dragAxis === 'x') active().dragStart();
+      else {
+        levelTween?.kill();
+        levelTween = null;
+        startLevel = lv.level;
+      }
+      root.classList.add('is-dragging');
+    }
+    samples.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
+    if (samples.length > 6) samples.shift();
+    if (dragAxis === 'x') active().dragMove(dx);
+    else {
+      const pitch = Math.max(120, base - yAbove);
+      lv.level = clamp(startLevel - dy / pitch, -0.25, rows.length - 0.75);
+      placeRows();
+    }
+  });
+  const endDrag = (e: PointerEvent) => {
+    if (e.pointerId !== pid) return;
+    pid = -1;
+    const axis = dragAxis;
+    root.classList.remove('is-dragging');
+    if (!axis) return;
+    const a = samples[0], b = samples[samples.length - 1];
+    const dt = b && a && b.t > a.t ? (b.t - a.t) / 1000 : 0;
+    if (axis === 'x') active().dragEnd(dt ? (b.x - a.x) / dt : 0);
+    else {
+      const vy = dt ? (b.y - a.y) / dt : 0;
+      const dy = e.clientY - sy;
+      let dir = 0;
+      if (Math.abs(dy) > 48 || Math.abs(vy) > 500) dir = dy < 0 ? 1 : -1;
+      const target = clamp(Math.round(startLevel) + dir, 0, rows.length - 1);
+      if (target !== activeIdx) void activate(target);
+      else levelTween = gsap.to(lv, { level: target, duration: sec(motion.shelfMs), ease: motion.gsapOutExpo, onUpdate: placeRows });
+    }
+    setTimeout(() => (dragAxis = null), 0);
+  };
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+
   // keys
   window.addEventListener('keydown', (e) => {
-    if (!canInput() || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!index.hidden) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeIndex();
+      }
+      return;
+    }
+    if (!interactive) return;
     const t = e.target as HTMLElement | null;
     if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      e.preventDefault();
-      step(e.key === 'ArrowRight' ? 1 : -1, 'key');
-    } else if ((e.key === 'Enter' || e.key === ' ') && t?.classList.contains('sh-box')) {
-      const s = slotOf(t);
-      if (s && s.k === Math.round(target)) {
+    if (t?.closest('.bc-head') && (e.key === 'Enter' || e.key === ' ')) return; // buttons handle themselves
+    const r = active();
+    switch (e.key) {
+      case 'ArrowRight':
+      case 'ArrowLeft':
+        if (r.mode !== 'shelf') return;
         e.preventDefault();
-        openSelected('shelf');
+        r.step(e.key === 'ArrowRight' ? 1 : -1, 'key');
+        break;
+      case 'ArrowDown':
+      case 'ArrowUp': {
+        e.preventDefault();
+        const dir = e.key === 'ArrowDown' ? 1 : -1;
+        if (r.mode === 'list') r.listMove(dir);
+        else shelfStep(dir);
+        break;
       }
-    }
-  });
-
-  prevBtn.addEventListener('click', () => step(-1, 'button'));
-  nextBtn.addEventListener('click', () => step(1, 'button'));
-  [prevBtn, nextBtn, filtersEl].forEach((el) => {
-    el.addEventListener('pointerenter', () => setCursor('hover'));
-    el.addEventListener('pointerleave', () => setCursor('default'));
-  });
-
-  /* ---------- filters ---------- */
-  function syncTabs() {
-    for (const [f, b] of tabs) b.setAttribute('aria-pressed', String(f === filter));
-  }
-
-  function setFilter(f: Filter, opts: { instant?: boolean; keepId?: string | null } = {}) {
-    if (f === filter) return;
-    const token = ++filterToken;
-    const keep = opts.keepId !== undefined ? opts.keepId : list[mod(selK, list.length)]?.id;
-    filter = f;
-    syncTabs();
-    bus.emit('shelf:filter', { filter: f });
-    const apply = () => {
-      if (token !== filterToken) return;
-      tween?.kill();
-      tween = null;
-      list = itemsFor(f);
-      const idx = Math.max(0, list.findIndex((i) => i.id === keep));
-      st.pos = target = idx;
-      selK = idx;
-      metaIdx = -1;
-      releaseAll();
-      render();
-      showMeta(idx, true);
-      kick();
-      pendingSource = 'api';
-      lastEmittedId = null;
-      settle();
-      renderList();
-      if (!opts.instant && !reducedMotion() && mode === 'shelf') {
-        const order = [...slots.values()].sort((a, b) => Math.abs(a.k - idx) - Math.abs(b.k - idx));
-        gsap.set(stage, { opacity: 1 });
-        gsap.fromTo(order.map((s) => s.el), { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'power2.out', stagger: motion.staggerMs / 1000 / 2 });
-      }
-    };
-    if (opts.instant || reducedMotion() || mode !== 'shelf') {
-      gsap.killTweensOf(stage);
-      stage.style.opacity = '';
-      apply();
-    } else {
-      gsap.to(stage, { opacity: 0, duration: sec(motion.fadeMs), ease: 'power1.out', onComplete: apply });
-    }
-  }
-
-  filtersEl.addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null;
-    if (!b || !interactive) return;
-    if (b === listBtn) setMode(mode === 'list' ? 'shelf' : 'list');
-    else setFilter(b.dataset.filter as Filter);
-  });
-
-  /* ---------- list view ---------- */
-  function renderList() {
-    listEl.textContent = '';
-    const inner = h('div', 'sh-list__inner');
-    for (const type of TYPE_ORDER) {
-      const group = list.filter((i) => i.type === type);
-      if (!group.length) continue;
-      const sec_ = h('section', 'sh-group');
-      const hd = h('h2', 'sh-group__title t-label', { project: 'Projects', vlog: 'Vlogs', experience: 'Experience', me: 'Me' }[type]);
-      const ul = h('ul', 'sh-group__list');
-      for (const it of group) {
-        const li = h('li');
-        const a = h('a', 'sh-li') as HTMLAnchorElement;
-        a.href = it.route;
-        a.append(h('span', 'sh-li__year t-micro', it.year), h('span', 'sh-li__title', it.title), h('span', 'sh-li__kicker t-kicker', it.kicker));
-        const arrow = h('span', 'sh-li__arrow');
-        arrow.setAttribute('aria-hidden', 'true');
-        arrow.innerHTML = ARROW_R;
-        a.append(arrow);
-        a.addEventListener('click', (e) => {
-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      case 'PageDown':
+      case 'PageUp':
+        e.preventDefault();
+        shelfStep(e.key === 'PageDown' ? 1 : -1);
+        break;
+      case 'Enter':
+      case ' ':
+        if (r.mode === 'shelf' && t?.classList.contains('sh-box') && t.getAttribute('aria-current') === 'true') {
           e.preventDefault();
-          if (!interactive) return;
-          bus.emit('tape:open', { id: it.id, origin: 'list' });
-        });
-        li.append(a);
-        ul.append(li);
-      }
-      sec_.append(hd, ul);
-      inner.append(sec_);
+          bus.emit('tape:open', { id: r.selectedItem().id, origin: 'shelf' });
+        }
+        break;
     }
-    listEl.append(inner);
-  }
+  });
 
-  function setMode(m: 'shelf' | 'list') {
-    if (m === mode) return;
-    mode = m;
-    listBtn.setAttribute('aria-pressed', String(m === 'list'));
-    root.classList.toggle('is-list', m === 'list');
-    if (m === 'list') {
-      renderList();
-      listEl.hidden = false;
-      stage.setAttribute('aria-hidden', 'true');
-      meta.setAttribute('aria-hidden', 'true');
-      gsap.fromTo(listEl, { opacity: 0 }, { opacity: 1, duration: sec(motion.fadeMs) });
-    } else {
-      listEl.hidden = true;
-      stage.removeAttribute('aria-hidden');
-      meta.removeAttribute('aria-hidden');
-      render();
-      kick();
-    }
-    bus.emit('view:mode', { mode: m });
+  /* ---------- index overlay ---------- */
+  let indexReturn: HTMLElement | null = null;
+  function openIndex() {
+    indexReturn = document.activeElement as HTMLElement | null;
+    index.hidden = false;
+    caseEl.inert = head.inert = true;
+    gsap.fromTo(index, { opacity: 0 }, { opacity: 1, duration: sec(motion.fadeMs) });
+    index.querySelector<HTMLElement>('.bc-index__close')?.focus();
   }
+  function closeIndex(restoreFocus = true) {
+    if (index.hidden) return;
+    index.hidden = true;
+    caseEl.inert = head.inert = false;
+    if (restoreFocus) indexReturn?.focus?.();
+  }
+  bus.on('index:open', () => {
+    if (interactive) openIndex();
+  });
 
   /* ---------- API ---------- */
+  const rowOf = (id: string) => rows.findIndex((r) => r.items.some((i) => i.id === id));
   const api: ShelfAPI = {
-    getSelectedFace: () => slots.get(Math.round(st.pos))?.front ?? null,
-    getSelectedTape: () => slots.get(Math.round(st.pos))?.box ?? null,
-    selectedId: () => list[mod(Math.round(st.pos), list.length)]?.id ?? null,
+    getSelectedFace: () => active().face(),
+    getSelectedTape: () => active().tape(),
+    selectedId: () => active().selectedItem()?.id ?? null,
+    selectedTilt: () => active().tilt(),
+    focusSelected: () => active().focusSelected(),
     async selectById(id, opts) {
-      if (!byId(id)) return;
-      if (mode === 'list') setMode('shelf');
-      if (!list.some((i) => i.id === id)) setFilter('all', { instant: true, keepId: id });
-      const i = list.findIndex((x) => x.id === id);
-      const n = list.length;
-      const cur = Math.round(target);
-      let delta = mod(i - mod(cur, n), n);
-      if (delta > n / 2) delta -= n;
-      if (delta === 0 && Math.abs(st.pos - cur) < 1e-3) return;
-      await goTo(cur + delta, 'api', !!opts?.instant);
+      const ri = rowOf(id);
+      if (ri < 0) return;
+      const instant = !!opts?.instant;
+      if (ri !== activeIdx) await activate(ri, { instant });
+      const r = rows[ri];
+      const idx = r.items.findIndex((i) => i.id === id);
+      if (r.selectedIndex() !== idx) await r.select(idx, { instant });
     },
-    setFilter: (f) => setFilter(f),
+    setFilter(f: Filter) {
+      if (f === 'all') return;
+      const i = shelves.findIndex((s) => s.type === f);
+      if (i >= 0) void activate(i);
+    },
     setInteractive(on) {
       interactive = on;
       root.classList.toggle('is-inactive', !on);
+      for (const r of rows) r.setInteractive(on);
+      cursor = 'default';
       if (!on) {
-        dragging = false;
         pid = -1;
+        dragAxis = null;
         root.classList.remove('is-dragging');
-        cursor = 'default';
-      } else {
-        cursor = 'default';
       }
     },
   };
 
   /* ---------- boot ---------- */
+  rows.forEach((r, i) => r.setActive(i === activeIdx, true));
   syncTabs();
+  showTitle(activeIdx, 1, true);
   measure();
-  render();
-  showMeta(mod(selK, list.length), true);
-  renderList();
-  pendingSource = 'init';
-  settle();
-  window.addEventListener('resize', () => {
-    measure();
-    render();
-  });
-  onReducedMotionChange(() => {
-    st.pos = target = Math.round(st.pos);
-    render();
-  });
-  document.fonts?.ready.then(() => render());
-  kick();
+  announce();
+  window.addEventListener('resize', () => measure());
+  // the header is compact while a detail page is open; re-measure once it has grown back
+  bus.on('detail:closed', () => setTimeout(() => measure(), motion.shelfMs + 60));
+  onReducedMotionChange(() => measure(true));
+  document.fonts?.ready.then(() => measure()); // title row + header heights depend on the fonts
 
   return api;
 }
+
+export type { Item };

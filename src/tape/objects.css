@@ -1,0 +1,640 @@
+/*
+ * Book, journal, folio and postcard-box faces. Same rules as tape.css: every face root is a size
+ * container; internals use cqw/cqh only, so a face reads the same at 40px or 420px.
+ * Textures come from `npm run content` (/generated/textures).
+ */
+.obj-cloth,
+.bk-cover,
+.fo-spine,
+.fo-cover,
+.pc-spine,
+.pc-cover {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ------------------------------------------------------------ bookcloth */
+.obj-cloth {
+  background: var(--cloth);
+  color: var(--foil-gold);
+  border-radius: 2px;
+}
+.obj-cloth.is-light {
+  color: var(--foil-blind);
+}
+.obj-cloth::before,
+.bk-cover__cloth::before {
+  /* the weave, multiplied into the dyed cloth */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/generated/textures/cloth.webp') 0 0 / 96px 96px;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  z-index: 4;
+}
+.obj-cloth::after,
+.bk-cover__cloth::after {
+  /* thread highlights, so the weave reads on dark cloth too */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/generated/textures/cloth.webp') 1px 1px / 96px 96px;
+  filter: invert(1);
+  mix-blend-mode: screen;
+  opacity: 0.22;
+  pointer-events: none;
+  z-index: 4;
+}
+/* the rounded spine: dark at both hinges, a soft highlight a third of the way across */
+.obj-round {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(var(--c-shadow), 0.42) 0%,
+    rgba(var(--c-shadow), 0.1) 9%,
+    rgba(255, 250, 240, 0.12) 30%,
+    rgba(255, 250, 240, 0.05) 46%,
+    rgba(var(--c-shadow), 0.05) 70%,
+    rgba(var(--c-shadow), 0.4) 100%
+  );
+}
+.obj-round--soft {
+  opacity: 0.7;
+}
+.obj-wear {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background: url('/generated/textures/spine-wear.webp') 0 0 / 100% 100% no-repeat;
+  opacity: 0.5;
+}
+.obj-wear--cover {
+  background-image: url('/generated/textures/cover-wear.webp');
+  opacity: 0.75;
+}
+.bk-cover .tape-cover__wear {
+  opacity: 0.45; /* the cloth strip shows pale wear as tears otherwise */
+}
+.obj-cloth .obj-wear--cover {
+  opacity: 0.35; /* pale scuffs read too strongly on dark cloth */
+}
+
+/* the "RK" publisher mark (boxed, double rule) */
+.rk-mark {
+  position: absolute;
+  display: inline-flex;
+  border: max(1px, 0.06em) solid currentColor;
+  padding: 0.12em;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  line-height: 1;
+  z-index: 3;
+}
+.rk-mark__in {
+  display: block;
+  border: max(1px, 0.04em) solid currentColor;
+  padding: 0.28em 0.32em 0.22em 0.42em;
+  letter-spacing: 0.1em;
+}
+
+/* gold / blind stamping looks pressed in */
+.bk-spine__title,
+.bk-band,
+.bk-spine__name,
+.bk-spine__rk,
+.jr-spine__rk,
+.jr-cover__rk {
+  text-shadow: 0 -0.5px 0 rgba(var(--c-shadow), 0.45), 0 0.5px 0 rgba(255, 250, 240, 0.12);
+}
+
+/* ------------------------------------------------------------ hardcover spine */
+.bk-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2.2cqh;
+  border-top: max(1px, 2.6cqw) solid currentColor;
+  border-bottom: max(1px, 1.3cqw) solid currentColor;
+  z-index: 2;
+  opacity: 0.92;
+}
+.bk-band--top {
+  top: 5cqh;
+}
+.bk-band--bottom {
+  top: 81.5cqh;
+}
+.bk-spine__titlebox {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 10.5cqh;
+  height: 62cqh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+.bk-spine__title,
+.jr-spine__title,
+.fo-spine__title,
+.pc-spine__title {
+  display: block;
+  writing-mode: vertical-rl;
+  font-family: var(--font-display);
+  font-size: calc(var(--fs) * 100cqw);
+  line-height: 1;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  font-weight: 400;
+}
+.bk-spine__name,
+.jr-spine__name,
+.pc-spine__name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: max(5px, 11cqw);
+  letter-spacing: 0.22em;
+  text-indent: 0.22em;
+  line-height: 1;
+  z-index: 2;
+}
+.bk-spine__name {
+  top: 75.5cqh;
+}
+.bk-spine__rk {
+  left: 50%;
+  top: 87.5cqh;
+  translate: -50% 0;
+  font-size: max(5px, 13cqw);
+}
+
+/* ------------------------------------------------------------ hardcover cover (quarter-bound, aspect 1.5) */
+.bk-cover {
+  background: var(--tape-cream);
+  color: var(--c-ink);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(var(--c-shadow), 0.16);
+}
+.bk-cover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/generated/textures/paper-grain.webp') 0 0 / 128px 128px;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  z-index: 4;
+}
+.bk-cover__cloth {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 12cqw;
+  background: var(--cloth);
+  z-index: 1;
+}
+.bk-cover__hinge {
+  /* the joint groove pressed into the cloth, then the paper edge's shadow */
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4.5cqw;
+  width: 8.5cqw;
+  z-index: 5;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent 0, rgba(var(--c-shadow), 0.32) 6%, rgba(255, 250, 240, 0.14) 13%, transparent 22%),
+    linear-gradient(90deg, transparent 84%, rgba(var(--c-shadow), 0.3) 100%);
+}
+.bk-cover__paper {
+  position: absolute;
+  left: 12cqw;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+}
+.bk-cover__line,
+.jr-cover__line,
+.fo-cover__line,
+.pc-card__line {
+  position: absolute;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.bk-cover__line {
+  left: 6cqw;
+  top: 7cqw;
+  font-size: max(6px, 3cqw);
+}
+.bk-cover__rule {
+  position: absolute;
+  left: 6cqw;
+  right: 7cqw;
+  top: 12.4cqw;
+  height: max(1px, 0.3cqw);
+  background: var(--c-ink);
+}
+.bk-cover__title,
+.jr-cover__title,
+.fo-cover__title,
+.pc-card__title {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  font-family: var(--font-display);
+  font-size: calc(var(--fs) * 100cqw);
+  line-height: 0.9;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+  font-weight: 400;
+}
+.obj-tl {
+  display: block;
+  white-space: nowrap;
+}
+.bk-cover__title {
+  left: 6cqw;
+  right: 7cqw;
+  top: 15.5cqw;
+  height: 36cqw;
+}
+.bk-cover__art {
+  position: absolute;
+  left: 9cqw;
+  top: 56cqw;
+  width: 70cqw;
+  height: 77cqw;
+  overflow: hidden;
+  background: var(--tape-cream);
+}
+.bk-cover__art img,
+.jr-cover__art img,
+.fo-cover__art img,
+.pc-stamp img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.bk-cover__year,
+.jr-cover__year,
+.fo-cover__year {
+  position: absolute;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  font-size: max(6px, 2.8cqw);
+}
+.bk-cover__year {
+  left: 6cqw;
+  bottom: 7cqw;
+}
+.bk-cover__rk {
+  right: 7cqw;
+  bottom: 5.6cqw;
+  font-size: max(6px, 3.6cqw);
+}
+
+/* ------------------------------------------------------------ field journal */
+.jr-spine,
+.jr-cover {
+  color: var(--ink-on);
+}
+.jr-cover {
+  border-radius: 2.4cqw;
+}
+.jr-plate {
+  position: absolute;
+  background: var(--tape-cream);
+  color: var(--c-ink);
+  z-index: 2;
+  box-shadow:
+    inset 0 0 0 max(1px, 0.5cqw) var(--tape-cream),
+    inset 0 0 0 max(2px, 0.9cqw) rgba(var(--c-shadow), 0.55),
+    0 1px 2px rgba(var(--c-shadow), 0.35);
+}
+.jr-plate::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/generated/textures/paper-grain.webp') 0 0 / 128px 128px;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.jr-plate--spine {
+  left: 14cqw;
+  right: 14cqw;
+  top: 8cqh;
+  height: 52cqh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.jr-spine__name {
+  top: 65cqh;
+}
+.jr-elastic {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 79cqh;
+  height: 3.4cqh;
+  z-index: 3;
+  background: linear-gradient(180deg, #2b211d 0%, #140f0d 55%, #2a1f1b 100%);
+  box-shadow: 0 1px 1.5px rgba(var(--c-shadow), 0.45), 0 -0.5px 0 rgba(255, 250, 240, 0.08);
+}
+.jr-spine__rk {
+  left: 50%;
+  top: 88cqh;
+  translate: -50% 0;
+  font-size: max(5px, 12cqw);
+  opacity: 0.85;
+}
+.jr-plate--cover {
+  left: 13cqw;
+  right: 13cqw;
+  top: 12cqw;
+  height: 104cqw;
+}
+.jr-cover__line {
+  left: 7cqw;
+  top: 5cqw;
+  font-size: max(5px, 2.5cqw);
+}
+.jr-cover__rule {
+  position: absolute;
+  left: 7cqw;
+  right: 7cqw;
+  top: 9.2cqw;
+  height: max(1px, 0.3cqw);
+  background: var(--c-ink);
+}
+.jr-cover__title {
+  left: 7cqw;
+  right: 7cqw;
+  top: 11.5cqw;
+  height: 27cqw;
+}
+.jr-cover__art {
+  position: absolute;
+  left: 12cqw;
+  top: 41.5cqw;
+  width: 50cqw;
+  height: 55cqw;
+  overflow: hidden;
+}
+.jr-cover__year {
+  left: 7cqw;
+  bottom: 3.2cqw;
+  font-size: max(5px, 2.3cqw);
+}
+.jr-cover__rk {
+  right: 9cqw;
+  bottom: 6cqw;
+  font-size: max(6px, 3.4cqw);
+  opacity: 0.85;
+}
+
+/* ------------------------------------------------------------ folio (resume) */
+.fo-spine,
+.fo-cover {
+  background: var(--card);
+  color: var(--c-ink);
+  box-shadow: inset 0 0 0 1px rgba(var(--c-shadow), 0.22);
+}
+.fo-spine::before,
+.fo-cover::before,
+.pc-spine::before,
+.pc-cover::before,
+.pc-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/generated/textures/paper-grain.webp') 0 0 / 128px 128px;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  z-index: 4;
+}
+.fo-spine {
+  display: flex;
+  justify-content: center;
+  padding-top: 8cqh;
+  border-radius: 1px;
+}
+.fo-spine__rk {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 90cqh;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: max(5px, 34cqw);
+  letter-spacing: 0.08em;
+}
+.fo-cover {
+  border-radius: 1.2cqw;
+}
+.fo-cover__panel {
+  position: absolute;
+  left: 7cqw;
+  right: 13cqw;
+  top: 7cqw;
+  bottom: 7cqw;
+  background: var(--tape-cream);
+  box-shadow: inset 0 0 0 max(1px, 0.3cqw) rgba(var(--c-shadow), 0.5);
+  z-index: 2;
+}
+.fo-cover__line {
+  left: 6cqw;
+  top: 6cqw;
+  font-size: max(5px, 2.6cqw);
+}
+.fo-cover__rule {
+  position: absolute;
+  left: 6cqw;
+  right: 6cqw;
+  top: 10.5cqw;
+  height: max(1px, 0.3cqw);
+  background: var(--c-ink);
+}
+.fo-cover__title {
+  left: 6cqw;
+  right: 6cqw;
+  top: 13cqw;
+  height: 30cqw;
+}
+.fo-cover__art {
+  position: absolute;
+  left: 14cqw;
+  top: 47cqw;
+  width: 52cqw;
+  height: 57cqw;
+  overflow: hidden;
+}
+.fo-cover__year {
+  left: 6cqw;
+  bottom: 6cqw;
+}
+.fo-cover__rk {
+  right: 6cqw;
+  bottom: 5cqw;
+  font-size: max(6px, 3.4cqw);
+}
+.fo-tie {
+  position: absolute;
+  right: 3.4cqw;
+  top: 50%;
+  width: 7cqw;
+  height: 7cqw;
+  z-index: 3;
+}
+.fo-tie__button {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--card) 70%, var(--c-ink));
+  box-shadow: inset 0 0 0 max(1px, 0.4cqw) rgba(var(--c-shadow), 0.5), 0 1px 1px rgba(var(--c-shadow), 0.35);
+}
+.fo-tie__string {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6cqw;
+  height: 26cqw;
+  border: max(1px, 0.35cqw) solid var(--accent);
+  border-left: 0;
+  border-radius: 0 60% 60% 0;
+  opacity: 0.9;
+}
+
+/* ------------------------------------------------------------ postcard box */
+.pc-spine,
+.pc-cover {
+  background: var(--box);
+  color: var(--tape-cream);
+  border-radius: 1.5px;
+}
+.pc-lid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 20cqh;
+  z-index: 3;
+  background: color-mix(in srgb, var(--box) 88%, #fff);
+  box-shadow: 0 1px 0 rgba(var(--c-shadow), 0.5), 0 2px 4px rgba(var(--c-shadow), 0.25);
+}
+.pc-label--spine {
+  position: absolute;
+  left: 15cqw;
+  right: 15cqw;
+  top: 28cqh;
+  height: 50cqh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tape-cream);
+  color: var(--c-ink);
+  box-shadow: inset 0 0 0 max(1px, 0.8cqw) var(--tape-cream), inset 0 0 0 max(2px, 1.6cqw) rgba(var(--c-shadow), 0.5);
+  z-index: 2;
+}
+.pc-spine__name {
+  top: 85cqh;
+  font-size: max(5px, 8cqw);
+}
+.pc-card {
+  position: absolute;
+  left: 6cqw;
+  right: 6cqw;
+  top: calc(20cqh + 5cqw);
+  bottom: 6cqw;
+  background: var(--tape-cream);
+  color: var(--c-ink);
+  box-shadow: 0 1px 2px rgba(var(--c-shadow), 0.3);
+  z-index: 2;
+}
+.pc-card__line {
+  left: 5cqw;
+  top: 5cqw;
+  font-size: max(5px, 2.5cqw);
+}
+.pc-stamp {
+  position: absolute;
+  right: 5cqw;
+  top: 4cqw;
+  width: 26cqw;
+  height: 31cqw;
+  padding: 1.6cqw;
+  background: #fbf7ee;
+  /* perforated edge */
+  -webkit-mask: radial-gradient(circle at 50% 50%, transparent 0.9cqw, #000 1cqw) -1.5cqw -1.5cqw / 3cqw 3cqw, linear-gradient(#000, #000) 1.4cqw 1.4cqw / calc(100% - 2.8cqw) calc(100% - 2.8cqw) no-repeat;
+  mask: radial-gradient(circle at 50% 50%, transparent 0.9cqw, #000 1cqw) -1.5cqw -1.5cqw / 3cqw 3cqw, linear-gradient(#000, #000) 1.4cqw 1.4cqw / calc(100% - 2.8cqw) calc(100% - 2.8cqw) no-repeat;
+  filter: drop-shadow(0 0.5px 0.5px rgba(26, 20, 18, 0.25));
+}
+.pc-postmark {
+  position: absolute;
+  right: 21cqw;
+  top: 11cqw;
+  width: 22cqw;
+  height: 22cqw;
+  border-radius: 50%;
+  border: max(1px, 0.4cqw) solid rgba(var(--c-shadow), 0.55);
+  z-index: 3;
+}
+.pc-postmark::after {
+  /* cancellation waves */
+  content: '';
+  position: absolute;
+  left: 60%;
+  top: 22%;
+  width: 34cqw;
+  height: 12cqw;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 20' preserveAspectRatio='none'%3E%3Cpath d='M0 3q7.5-4 15 0t15 0 15 0 15 0M0 10q7.5-4 15 0t15 0 15 0 15 0M0 17q7.5-4 15 0t15 0 15 0 15 0' fill='none' stroke='%231A1412' stroke-opacity='.5' stroke-width='1.2'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.pc-card__title {
+  left: 5cqw;
+  top: 38cqw;
+  width: 62cqw;
+  height: 42cqw;
+}
+.pc-address {
+  position: absolute;
+  right: 5cqw;
+  bottom: 9cqw;
+  width: 36cqw;
+  display: grid;
+  gap: 5cqw;
+}
+.pc-address__line {
+  display: block;
+  height: max(1px, 0.3cqw);
+  background: rgba(var(--c-shadow), 0.45);
+}
+.pc-card__rk {
+  left: 5cqw;
+  bottom: 5cqw;
+  font-size: max(5px, 3cqw);
+}

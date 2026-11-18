@@ -15,7 +15,7 @@ export interface CardRect {
 
 /** Untransformed size, center and rotation of the selected tape's front cover. */
 export function selectedRect(shelf: ShelfAPI): CardRect {
-  const rot = tapeGeom.selectedTiltDeg;
+  const rot = shelf.selectedTilt();
   const face = shelf.getSelectedFace();
   if (face) {
     const b = face.getBoundingClientRect();
@@ -111,9 +111,6 @@ export function lockBackground(shelf: ShelfAPI, on: boolean) {
 }
 
 export function focusSelectedTape(shelf: ShelfAPI) {
-  const tape = shelf.getSelectedTape();
-  const target =
-    (tape?.matches('[tabindex],button,a') ? tape : tape?.querySelector<HTMLElement>('[tabindex],button,a')) ??
-    document.getElementById('shelf');
-  target?.focus({ preventScroll: true });
+  shelf.focusSelected();
+  if (!document.activeElement || document.activeElement === document.body) document.getElementById('shelf')?.focus({ preventScroll: true });
 }

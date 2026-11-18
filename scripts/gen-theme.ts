@@ -11,6 +11,7 @@ for (const [k, v] of Object.entries(t.color)) add(`c-${kebab(k)}`, v);
 for (const [k, v] of Object.entries(t.tape)) add(`tape-${k}`, v);
 for (const [k, v] of Object.entries(t.onTape)) add(`on-tape-${k}`, v);
 for (const [k, v] of Object.entries(t.art)) add(`art-${k}`, v);
+for (const [k, v] of Object.entries(t.foil)) add(`foil-${kebab(k)}`, v);
 t.space.forEach((v, i) => add(`space-${i + 1}`, `${v}px`));
 for (const [k, v] of Object.entries(t.font)) add(`font-${k}`, v);
 for (const [k, v] of Object.entries(t.fontSize)) add(`fs-${kebab(k)}`, v);

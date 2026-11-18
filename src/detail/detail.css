@@ -115,8 +115,9 @@
   position: relative;
   margin: 0;
   flex: none;
-  width: calc(var(--d-cover-h) / 1.85);
-  height: var(--d-cover-h);
+  /* each object keeps its own shape: books 1:1.5, tapes 1:1.85, … (set from JS) */
+  height: min(var(--d-cover-h), 40vw * var(--aspect, 1.85));
+  width: calc(min(var(--d-cover-h), 40vw * var(--aspect, 1.85)) / var(--aspect, 1.85));
 }
 .detail__cover {
   position: absolute;
@@ -382,8 +383,8 @@
   .detail__figure {
     order: -1;
     align-self: center;
-    width: 55vw;
-    height: calc(55vw * 1.85);
+    width: min(55vw, 42vh / var(--aspect, 1.85));
+    height: calc(min(55vw, 42vh / var(--aspect, 1.85)) * var(--aspect, 1.85));
   }
   .detail__text {
     flex: none;

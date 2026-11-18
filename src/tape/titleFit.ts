@@ -57,13 +57,21 @@ export interface CoverTitle {
   fs: number; // font size in cover widths
 }
 
-export function coverTitle(title: string): CoverTitle {
+export interface CoverFit {
+  innerW: number; // available width, in cover widths
+  maxH: number; // max height of the title block, in cover widths
+  maxFs: number;
+  leading: number;
+}
+const VHS_FIT: CoverFit = { innerW: COVER.innerW, maxH: COVER.titleMaxH, maxFs: COVER.maxFs, leading: COVER.leading };
+
+export function coverTitle(title: string, fit: CoverFit = VHS_FIT): CoverTitle {
   const words = title.toUpperCase().trim().split(/\s+/);
   let best: CoverTitle | null = null;
   const consider = (lines: string[]) => {
     const maxEm = Math.max(...lines.map((l) => textEm(l)));
-    let fs = Math.min(COVER.maxFs, COVER.innerW / maxEm);
-    fs = Math.min(fs, COVER.titleMaxH / (lines.length * COVER.leading));
+    let fs = Math.min(fit.maxFs, fit.innerW / maxEm);
+    fs = Math.min(fs, fit.maxH / (lines.length * fit.leading));
     const score = fs * (1 - 0.04 * (lines.length - 1));
     if (!best || score > best.fs * (1 - 0.04 * (best.lines.length - 1)) + 1e-6) best = { lines, fs };
   };
@@ -86,8 +94,9 @@ export const SPINE = {
   maxFs: 0.86,
 } as const;
 
-export function spineTitle(title: string): { text: string; fs: number } {
+/** Fit a vertical title: `availH` = room along the spine, in spine widths; fs in spine widths. */
+export function spineTitle(title: string, availH: number = SPINE.availH, maxFs: number = SPINE.maxFs): { text: string; fs: number } {
   const text = title.toUpperCase().trim();
-  const fs = Math.min(SPINE.maxFs, SPINE.availH / textEm(text));
+  const fs = Math.min(maxFs, availH / textEm(text));
   return { text, fs: Math.round(fs * 1000) / 1000 };
 }

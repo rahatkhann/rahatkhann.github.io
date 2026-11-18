@@ -15,6 +15,8 @@ export interface Events {
   /** Cursor anchor: pin the cursor to a viewport point (e.g. during open transition); null releases it. */
   'cursor:pin': { x: number; y: number } | null;
   'view:mode': { mode: 'shelf' | 'list' };
+  /** Open the accessible "list all" index (footer link). */
+  'index:open': Record<string, never>;
 }
 
 type Handler<T> = (payload: T) => void;

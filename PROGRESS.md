@@ -7,6 +7,12 @@ Everything is merged into `main`. The agent worktrees and branches have been rem
 `npm run build` passes: theme, fonts, content, typecheck, Vite build, then prerender of 14 pages plus `404.html`, `sitemap.xml` and `robots.txt`.
 
 ### What works
+- **Bookcase (2026-11-17 update)**
+  - One shelf level per category (order and start shelf in `site.json → shelves / startShelf`).
+  - The bookcase glides vertically between shelves, and each shelf remembers its selection and its Shelf/List mode.
+  - Objects per shelf: VHS tapes, quarter-bound hardcovers (projects), clothbound field journals (experience), and on ME a mix of hardcover, folio and postcard box.
+  - List mode per shelf opens with the same transition from the row thumbnail.
+  - A "List all" index is linked from the footer.
 - **Shelf**
   - 3D tape boxes with an infinite loop.
   - Selection moves with ←/→ keys, buttons, wheel, drag, swipe or a click on a spine.

@@ -79,5 +79,11 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
     }
     nav.append(a);
   });
-  footer.replaceChildren(copy, nav);
+  const index = el('button', 'frame__index t-micro', 'List all');
+  index.type = 'button';
+  index.setAttribute('aria-label', 'List all items (accessible index)');
+  index.addEventListener('click', () => bus.emit('index:open', {}));
+  const footLeft = el('div', 'frame__foot-left');
+  footLeft.append(copy, index);
+  footer.replaceChildren(footLeft, nav);
 }

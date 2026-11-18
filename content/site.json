@@ -4,9 +4,16 @@
   "subtitle": "Electrical & Computer Engineering · USC",
   "tagline": "Building things since 20XX",
   "bio": "TODO: Two or three sentences about who you are, what you build, and what you care about.",
-  "location": "Los Angeles, CA",
-  "currently": "TODO: Currently — e.g. studying ECE at USC and building embedded systems.",
-  "seoDescription": "TODO: Rahat Khan — Electrical & Computer Engineering at USC. Projects, vlogs, and experience, shelved like a VHS collection.",
+  "location": "TODO",
+  "currently": "TODO: Currently — one line about what you're working on.",
+  "seoDescription": "TODO: Rahat Khan — Electrical & Computer Engineering at USC. Projects, vlogs, and experience, shelved like a collection.",
   "url": "https://rahatkhan.github.io",
-  "year": 2026
+  "year": 2026,
+  "startShelf": "project",
+  "shelves": [
+    { "type": "me", "label": "Me", "format": "mixed", "description": "TODO: One short line about this shelf." },
+    { "type": "project", "label": "Projects", "format": "hardcover", "description": "TODO: One short line about this shelf." },
+    { "type": "experience", "label": "Experience", "format": "journal", "description": "TODO: One short line about this shelf." },
+    { "type": "vlog", "label": "Vlogs", "format": "vhs", "description": "TODO: One short line about this shelf." }
+  ]
 }

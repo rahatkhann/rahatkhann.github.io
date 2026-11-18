@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import { OUT_DIR } from './paths.ts';
 
 export const TEXTURE_DIR = join(OUT_DIR, 'textures');
-export const TEXTURE_FILES = ['paper-grain.webp', 'spine-wear.webp', 'cover-wear.webp'];
+export const TEXTURE_FILES = ['paper-grain.webp', 'spine-wear.webp', 'cover-wear.webp', 'cloth.webp'];
 
 function hash(x: number, y: number, s: number): number {
   let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1274126177);
@@ -36,6 +36,39 @@ const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
+
+/**
+ * Bookcloth / linen weave (tileable, grayscale multiply layer, near white).
+ * Warp and weft threads with slubs (thickness variation) and a soft mottle, like book cloth.
+ */
+async function clothWeave(): Promise<Buffer> {
+  const N = 192;
+  const P = 3; // thread pitch (px)
+  const buf = Buffer.alloc(N * N * 3);
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const cx = x % P;
+      const cy = y % P;
+      const col = Math.floor(x / P);
+      const row = Math.floor(y / P);
+      // over/under: alternate which thread is on top in a plain weave
+      const warpTop = (col + row) % 2 === 0;
+      const slubX = pnoise(x, y, 24, N, 51); // thickness variation along threads
+      const slubY = pnoise(y, x, 24, N, 52);
+      const warp = 1 - Math.abs(cx - (P - 1) / 2) / (P / 2); // 1 at the thread centre
+      const weft = 1 - Math.abs(cy - (P - 1) / 2) / (P / 2);
+      const thread = warpTop ? warp * (0.7 + 0.3 * slubX) : weft * (0.7 + 0.3 * slubY);
+      const gapDark = (1 - Math.max(warp, weft)) * 0.6; // the tiny holes between threads
+      const mott = pnoise(x, y, 48, N, 61);
+      let v = 250 - 16 * gapDark - 10 * (1 - thread) - 6 * (1 - mott) - 4 * hash(x, y, 71);
+      v = Math.max(206, Math.min(255, v));
+      const i = (y * N + x) * 3;
+      buf[i] = v;
+      buf[i + 1] = v - 1;
+      buf[i + 2] = v - 3;
+    }
+  return sharp(buf, { raw: { width: N, height: N, channels: 3 } }).webp({ quality: 82, effort: 6 }).toBuffer();
+}
 
 async function paperGrain(): Promise<Buffer> {
   const N = 256;
@@ -132,6 +165,7 @@ export function ensureTextures(version: string): Promise<void> {
     const { writeFileSync, readdirSync, unlinkSync } = await import('node:fs');
     for (const f of readdirSync(TEXTURE_DIR)) if (f.startsWith('.v-')) unlinkSync(join(TEXTURE_DIR, f));
     writeFileSync(join(TEXTURE_DIR, 'paper-grain.webp'), await paperGrain());
+    writeFileSync(join(TEXTURE_DIR, 'cloth.webp'), await clothWeave());
     writeFileSync(join(TEXTURE_DIR, 'spine-wear.webp'), await wearLayer(192, 1152, { seed: 3, edge: 5, corner: 22, smudge: 1, scuffs: 46, crease: true }));
     writeFileSync(join(TEXTURE_DIR, 'cover-wear.webp'), await wearLayer(296, 548, { seed: 8, edge: 4, corner: 20, smudge: 0, scuffs: 38 }));
     writeFileSync(stamp, '');

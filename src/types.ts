@@ -6,6 +6,24 @@ import type { AccentColorName, TapeColorName } from './theme/tokens';
 export type ItemType = 'project' | 'vlog' | 'experience' | 'me';
 export type Filter = 'all' | ItemType;
 export type Layout = 'default' | 'about' | 'resume' | 'contact';
+/** Shelf-level format (site.json → shelves[].format). */
+export type ShelfFormat = 'vhs' | 'hardcover' | 'journal' | 'mixed';
+/** The physical object an item is rendered as. */
+export type ObjectFormat = 'vhs' | 'hardcover' | 'journal' | 'folio' | 'postcard';
+
+export interface ShelfConfig {
+  type: ItemType; // which items live on this shelf
+  label: string; // "Projects"
+  format: ShelfFormat;
+  description: string; // one short line under the shelf title
+}
+
+/** Physical proportions of an item (resolved at build time, deterministic per id). */
+export interface ObjectGeom {
+  heightF: number; // height as a fraction of the shelf's tallest object (0..1)
+  spineRatio: number; // height / thickness
+  coverAspect: number; // cover height / cover width
+}
 
 export interface LinkRef {
   label: string;
@@ -49,6 +67,8 @@ export interface ItemFrontmatter {
   featured?: boolean; // initially selected tape (first featured wins)
   motif?: Motif; // placeholder illustration when there is no photo
   layout?: Layout;
+  /** Only on a "mixed" shelf: hardcover (default) | folio | postcard. */
+  format?: ObjectFormat;
   gallery?: GalleryImage[];
   learned?: string[];
   timeline?: TimelineEntry[]; // resume tape
@@ -89,6 +109,8 @@ export interface Item extends ItemFrontmatter {
   og: string; // absolute-path url of OG image (1200x630, text baked in)
   youtubeId?: string;
   galleryOut?: (ImageSet & { alt: string; caption?: string })[];
+  object: ObjectFormat; // resolved physical format
+  geom: ObjectGeom;
 }
 
 export interface SiteConfig {
@@ -102,6 +124,8 @@ export interface SiteConfig {
   seoDescription: string;
   url: string; // https://rahatkhan.github.io
   year: number; // copyright year
+  shelves: ShelfConfig[]; // bookcase, top to bottom
+  startShelf: ItemType; // shelf shown first
 }
 
 export interface Links {
@@ -129,6 +153,10 @@ export interface ShelfAPI {
   /** Select an item; switches filter to 'all' if the item is not in the current filter. */
   selectById(id: string, opts?: { instant?: boolean }): Promise<void>;
   setFilter(f: Filter): void;
+  /** Tilt (deg) of the selected face: -3.5 on the shelf, 0 for a list-row thumbnail. */
+  selectedTilt(): number;
+  /** Move keyboard focus back to the selected item (after the detail closes). */
+  focusSelected(): void;
   /** Disable/enable input handling (while detail is open). */
   setInteractive(on: boolean): void;
 }

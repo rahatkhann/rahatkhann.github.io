@@ -3,13 +3,13 @@
 Everything on the site comes from this folder. No code changes needed.
 
 ## 1. Copy a tape
-Duplicate the closest file in `items/` (e.g. `items/artemis.md` for a project) and rename it, e.g. `items/my-robot.md`.
+Duplicate the closest file in `items/` (e.g. `items/project-01.md` for a project) and rename it, e.g. `items/my-robot.md`. The `type` decides which shelf it goes on.
 
 ## 2. Edit the frontmatter
 ```yaml
 id: my-robot                 # becomes the URL: /projects/my-robot (lowercase, digits, dashes)
 type: project                # project | vlog | experience | me
-title: My Robot              # title case; spines and covers show it in caps
+title: My Robot              # title case; spines and covers show it in caps. Keep it short (1–2 words fit a spine best)
 subtitle: Line-following bot # short tag under the selected tape
 year: "2026"
 kicker: "Project · Robotics" # tiny burgundy caps above the detail title
@@ -42,6 +42,21 @@ Everything below the closing `---` is Markdown. It appears below the fold on the
 npm run dev        # http://localhost:5173
 npm run todo       # lists every remaining TODO in content/
 ```
+
+## The bookcase (shelves)
+In `site.json`, `shelves` lists the shelf levels top to bottom, and `startShelf` is the one shown first (default `project`):
+```json
+"startShelf": "project",
+"shelves": [
+  { "type": "me",         "label": "Me",         "format": "mixed",     "description": "One short line." },
+  { "type": "project",    "label": "Projects",   "format": "hardcover", "description": "One short line." },
+  { "type": "experience", "label": "Experience", "format": "journal",   "description": "One short line." },
+  { "type": "vlog",       "label": "Vlogs",      "format": "vhs",       "description": "One short line." }
+]
+```
+Reorder the list to reorder the bookcase. `format` is the physical object every item on that shelf becomes: `vhs`, `hardcover`, `journal`, or `mixed`. On a `mixed` shelf each item picks its own with `format:` in its frontmatter (`hardcover`, `folio`, `postcard`, `journal` or `vhs`; default `hardcover`). Books get slightly different heights and thicknesses automatically, so a row reads as real books.
+
+A shelf loops infinitely only when it has enough items to fill the screen; otherwise its items sit once, centered.
 
 ## Site-wide settings
 - `site.json`: name, `nameAlt` (optional second-script name shown above the logotype), subtitle line, tagline, bio, location, "currently" line, SEO description.

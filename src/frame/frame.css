@@ -12,6 +12,7 @@
   pointer-events: auto;
 }
 .frame--header {
+  --logo-fs: clamp(48px, 6.5vw, 96px);
   top: 0;
   padding-top: var(--layout-frame-pad);
   z-index: var(--z-header);
@@ -35,8 +36,16 @@ html.is-detail-open .frame--footer {
   visibility: hidden;
 }
 
+/* The big name is the homepage hero; detail pages keep their original compact logotype. */
+html[data-view='detail'] .frame--header,
+html.is-detail-open .frame--header {
+  --logo-fs: 26px;
+}
 .frame__left {
+  transition: padding-top var(--dur-shelf) var(--ease-out-expo);
   justify-self: start;
+  /* align with the cap height of the big name, not its line box */
+  padding-top: calc(var(--logo-fs) * 0.16);
 }
 /* ABOUT <-> CLOSE crossfade: both labels stacked in one grid cell */
 .frame__about {
@@ -77,9 +86,11 @@ html.is-detail-open .frame--footer {
 .frame__logo {
   font-family: var(--font-serif);
   font-weight: 500;
-  font-size: 26px;
-  line-height: 1.05;
-  letter-spacing: -0.015em;
+  font-size: var(--logo-fs);
+  transition: font-size var(--dur-shelf) var(--ease-out-expo), color var(--dur-fade) ease;
+  font-variation-settings: 'opsz' 72;
+  line-height: 0.95;
+  letter-spacing: -0.025em;
   color: var(--c-accent);
   text-decoration: none;
 }
@@ -95,8 +106,8 @@ html.is-detail-open .frame--footer {
 .frame__right {
   justify-self: end;
   text-align: right;
-  padding-top: var(--space-2);
-  transition: opacity var(--dur-fade) ease;
+  padding-top: calc(var(--logo-fs) * 0.16 + 9px);
+  transition: opacity var(--dur-fade) ease, padding-top var(--dur-shelf) var(--ease-out-expo);
 }
 html[data-view='detail'] .frame__right,
 html.is-detail-open .frame__right {
@@ -123,6 +134,22 @@ html.is-detail-open .frame__right {
 .frame__copy {
   margin: 0;
 }
+.frame__foot-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.frame__index {
+  color: var(--c-ink);
+  text-decoration: underline;
+  text-decoration-color: rgba(var(--c-shadow), 0.35);
+  text-underline-offset: 3px;
+  pointer-events: auto;
+}
+.frame__index:hover {
+  color: var(--c-accent);
+  text-decoration-color: currentColor;
+}
 
 @media (max-width: 719.98px) {
   .frame {
@@ -141,8 +168,8 @@ html.is-detail-open .frame__right {
   .frame__right {
     display: none;
   }
-  .frame__logo {
-    font-size: 22px;
+  .frame--header {
+    --logo-fs: 40px;
   }
   .frame__subtitle {
     font-size: 8px;
@@ -155,6 +182,8 @@ html.is-detail-open .frame__right {
   }
   .frame__copy {
     font-size: 9px;
+  }
+  .frame__foot-left {
     order: 2;
   }
 }
