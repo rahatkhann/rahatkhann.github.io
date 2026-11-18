@@ -308,6 +308,11 @@ html.is-detail-open .frame__right {
     grid-area: back;
     margin: 0;
   }
+  /* detail pages: the compact logotype only (the subtitle would run into CLOSE) */
+  html[data-view='detail'] .frame__subtitle,
+  html.is-detail-open .frame__subtitle {
+    display: none;
+  }
   html:not([data-view='shelf']) .frame__back:not(.frame__home),
   html:not([data-view='room']) .frame__home {
     display: none;

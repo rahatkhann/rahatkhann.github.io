@@ -1,6 +1,6 @@
 # Progress
 
-## In progress: "New homepage" (brief received 2026-11-18)
+## Done: "New homepage" (brief received 2026-11-18)
 The site opens on a readable portfolio homepage at "/". The illustrated room moves to "/room" and is entered from the homepage through the door. Same theme: cream paper, burgundy, ink, the same fonts, grain, engraved riso art, RK monogram. All room, shelf and detail features are kept. Main session only, no subagents. Commit after each step; never push.
 
 | Step | Status |
@@ -9,8 +9,8 @@ The site opens on a readable portfolio homepage at "/". The illustrated room mov
 | 1. Plan + wireframe | done (user: "continue") |
 | 2. Routes + homepage | done (08a1a19) |
 | 3. Hover preview component (Experience / More projects / Vlogs rows) + content/README | done (4814452) |
-| 4. Room entry transition polish (door continuity from the card, timing, reduced motion) | done (this commit) |
-| 5. QA: screenshots at 1440 and 390, recorded row hover, homepage → room → shelf → detail → back; fixes | **next** |
+| 4. Room entry transition polish (door continuity from the card, timing, reduced motion) | done (d9fcb04) |
+| 5. QA: screenshots at 1440 and 390, recorded row hover, homepage → room → shelf → detail → back; fixes | done (this commit) |
 
 **How it fits together**
 - **Two bundles.**
@@ -39,9 +39,31 @@ The site opens on a readable portfolio homepage at "/". The illustrated room mov
 
 **Door** (`src/welcome/index.ts` `playDoor`): clicking the card stores the rect of its little door (`src/door-origin.ts`). The overlay door starts laid over it (doorways mapped onto each other), already ajar, and grows to centre as the paper comes up. Then it swings open, the camera moves through, and the room prints in. Total about 2.5s. The header button uses the plain version (the door rises in). Reduced motion is a crossfade. QA: `node scripts/qa/door.mjs .cache/qa` builds frame-by-frame contact sheets.
 
-**Exact next step.** Step 5, final QA. Take screenshots at 1440 and 390; check the phone menu, the record widget, the notes, List all and Room guide from the homepage, reduced motion, keyboard and skip link, and contrast. Fix issues, update this file and commit.
+**QA (step 5, 2026-11-18)**, run against `npm run build` and `npx vite preview --port 4173`:
+- **Scripts.** `scripts/qa/shots.mjs` (full-page shots plus transfer sizes), `flow.mjs` and `final.mjs` (navigation, phone menu, record, List all, Room guide, reduced motion, skip link), `hover.mjs` (video and stills of the preview), `door.mjs` (door frames).
+- **Paths that pass, with no console errors.**
+  - Homepage → room by the card (door from the card) and by the header button (plain door).
+  - Room → shelf (zoom) → detail → back, back, back to home → forward to the room through the door again.
+  - Rows → detail; RK logo / name / ← Home → homepage.
+  - List all opens over the homepage; Room guide enters the room, then opens the guide.
+  - Phone: menu → anchor (the menu closes) → row → detail.
+  - Reduced motion: crossfade into the room.
+  - The first Tab is the skip link (to #home-main).
+  - Unknown paths → /.
+- **Budget.** 230KB before images (HTML 4.7, JS 11.7, CSS 6.2, fonts 207). The app chunk (84KB gz) only loads on intent or navigation.
+- **Contrast (WCAG).** Ink 15.6, muted 6.6 (5.8 with the grain), and burgundy 9.7 on paper; muted on the hovered-row tint is 6.1.
+- **Fixes during QA.**
+  - The "give it a spin" arrow now curls back to the record.
+  - Phone detail pages hide the header subtitle, which ran into CLOSE.
+  - A deep link served the homepage document now hides #home before the app starts.
 
-To resume after a cut-off: read this file and `git log --oneline -10`, run `npm run build && npx vite preview --port 4173`, open http://localhost:4173. QA scripts: `node scripts/qa/shots.mjs .cache/qa` and `node scripts/qa/flow.mjs .cache/qa` (they need the preview server running).
+**Open / later**
+- Real content for every TODO (`npm run todo`): portrait, bio, info rows, `org`/`role`/`start`/`end`, `context`, previews.
+- `vite preview` answers `/room` with the homepage document (no directory index without a trailing slash). GitHub Pages serves `room/index.html`, and the boot handles both.
+- On phones the room header gains a row for "← Home" (about 50px less room). The RK logo also goes home, so the button could move into the name row later.
+- Font budget: pinning Newsreader's `opsz` axis (backlog below) would take the homepage to about 160KB.
+
+To resume after a cut-off: read this file and `git log --oneline -10`, run `npm run build && npx vite preview --port 4173`, open http://localhost:4173. QA scripts (with the preview server running): `node scripts/qa/<shots|flow|final|hover|door>.mjs .cache/qa`.
 
 ## Done: "Room interactivity" update (brief received 2026-11-17)
 This brief replaced steps 5–7 of the "My room" section below. It covered:

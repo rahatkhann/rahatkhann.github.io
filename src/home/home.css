@@ -659,14 +659,17 @@ html.is-loading * {
 }
 .hm-note--record {
   position: absolute;
-  right: 0;
-  bottom: -54px;
+  left: 150px;
+  bottom: -46px;
   flex-direction: row-reverse;
+  align-items: flex-end;
 }
 .hm-arrow--record {
-  transform: scaleX(-1) rotate(-160deg);
-  width: 60px;
-  height: 34px;
+  /* curls up and back toward the record */
+  transform: scaleX(-1) rotate(-18deg);
+  width: 64px;
+  height: 36px;
+  margin-top: -18px;
 }
 
 /* ---------- footer / contact ---------- */
@@ -932,9 +935,9 @@ html.is-loading * {
     gap: 36px;
   }
   .hm-note--record {
-    position: absolute;
+    left: auto;
     right: 0;
-    top: 30px;
+    top: 40px;
     bottom: auto;
   }
 
