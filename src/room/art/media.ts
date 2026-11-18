@@ -110,7 +110,7 @@ export function tvSet(now = new Date()): string {
   let scan = '';
   for (let y = 568; y < 672; y += 3.2) scan += `M1416 ${n(y)}h90`;
   const knob = (ctl: string, y: number, tick: string) =>
-    `<g data-ctl="${ctl}"><circle cx="1517" cy="${y}" r="5" fill="${PAPER}" stroke="${INK}" stroke-width="1"/><g class="knob-pointer" style="transform-origin:1517px ${y}px">${ink(tick, 0.8)}</g><circle class="hit" cx="1517" cy="${y}" r="9" fill="#000" fill-opacity="0"/></g>`;
+    `<g data-ctl="${ctl}"><circle cx="1517" cy="${y}" r="5" fill="${PAPER}" stroke="${INK}" stroke-width="1"/><g class="knob-pointer" style="transform-origin:1517px ${y}px">${ink(tick, 0.8)}</g><rect class="hit" x="1508" y="${y - 9}" width="18" height="18" fill="#000" fill-opacity="0"/></g>`;
   const inkL =
     // VCR
     hatch(vcr, 'x45') +
@@ -127,7 +127,7 @@ export function tvSet(now = new Date()): string {
     hatch(tv, 'hh', 'opacity=".55"') +
     ink(tv, 1.5) +
     solid(screen) +
-    `<clipPath id="tv-clip"><path d="${screen}"/></clipPath><g clip-path="url(#tv-clip)" class="tv-screen" data-screen="1416 564 90 108"><path d="${screen}" fill="url(#stipd)" style="filter:invert(1)" opacity=".45"/>${ink(scan, 0.7, `stroke="${PAPER}" stroke-opacity=".16"`)}<rect class="tv-bar" x="1416" y="590" width="90" height="12" fill="${PAPER}" fill-opacity=".12"/>${ink(`M1424 574q20 -8 50 -4`, 1.2, `stroke="${PAPER}" stroke-opacity=".35"`)}</g>` +
+    `<clipPath id="tv-clip"><path d="${screen}"/></clipPath><g clip-path="url(#tv-clip)" class="tv-screen" data-screen="1416 564 90 108"><g class="tv-glass"><path d="${screen}" fill="url(#stipd)" style="filter:invert(1)" opacity=".45"/>${ink(scan, 0.7, `stroke="${PAPER}" stroke-opacity=".16"`)}<rect class="tv-bar" x="1416" y="590" width="90" height="12" fill="${PAPER}" fill-opacity=".12"/>${ink(`M1424 574q20 -8 50 -4`, 1.2, `stroke="${PAPER}" stroke-opacity=".35"`)}</g><g class="tv-live" style="display:none"><rect x="1416" y="564" width="90" height="108" fill="${INK}"/><g class="tv-pic"></g><g class="tv-fx">${ink(scan, 0.6, `stroke="${INK}" stroke-opacity=".34"`)}<rect class="tv-roll" x="1416" y="590" width="90" height="14" fill="${PAPER}" fill-opacity=".14"/></g></g><circle class="tv-dot" cx="1461" cy="618" r="2.2" fill="${PAPER}" style="display:none"/></g>` +
     ink(screen, 1.2) +
     knob('tv-power', 584, 'M1517 581v3') +
     knob('tv-channel', 602, 'M1517 599l2 2') +
