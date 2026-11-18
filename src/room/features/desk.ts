@@ -235,44 +235,78 @@ export function init(ctx: RoomCtx): void {
   }
 
   /* =====================================================================
-   * Arduino: blinking LED, click for "HI" in Morse
+   * Raspberry Pi: the activity LED flickers now and then; click → it blinks a boot pattern and a tiny
+   * "rpi online" tag pops up over the board
    * ===================================================================== */
   {
-    const led = all('.led');
+    const led = all('[data-obj="rpi"] .led');
+    const tag = all('[data-obj="rpi"] .rpi-tag');
     let idle: gsap.core.Timeline | null = null;
     if (led.length && animated()) {
+      // disk activity: two quick flickers, then quiet (time-based, pauses with the room)
       idle = loop(
         gsap
-          .timeline({ repeat: -1 })
-          .to(led, { opacity: 0.12, duration: 0.07 })
-          .to(led, { opacity: 1, duration: 0.07 }, '+=0.2')
-          .to({}, { duration: 1.1 }),
+          .timeline({ repeat: -1, repeatDelay: 1.6 })
+          .to(led, { opacity: 0.15, duration: 0.05 })
+          .to(led, { opacity: 1, duration: 0.05 }, '+=0.08')
+          .to(led, { opacity: 0.15, duration: 0.05 }, '+=0.12')
+          .to(led, { opacity: 1, duration: 0.05 }, '+=0.06'),
       );
     }
     let busy = false;
     reg({
-      id: 'arduino',
-      aria: 'Arduino: make the LED blink HI in Morse code',
+      id: 'rpi',
+      aria: 'Raspberry Pi: blink its activity LED',
       act: () => {
         if (busy || !led.length) return;
-        if (!animated()) return; // no motion: the LED just stays lit
         busy = true;
         idle?.pause();
-        const tl = gsap.timeline({
-          onComplete: () => {
-            busy = false;
-            gsap.set(led, { opacity: 1 });
-            if (ambient.active) idle?.play();
-          },
-        });
-        let t = 0.1;
-        // H = · · · ·   I = · ·
-        for (const [len, gap] of [[1, 0], [1, 0], [1, 0], [1, 0.5], [1, 0], [1, 0]]) {
-          tl.set(led, { opacity: 1 }, t);
-          t += 0.16 * len;
-          tl.set(led, { opacity: 0.1 }, t);
-          t += 0.16 + gap;
+        const done = () => {
+          busy = false;
+          gsap.set(led, { opacity: 1 });
+          if (ambient.active) idle?.play();
+        };
+        if (!animated()) {
+          // no motion: the tag just shows for a moment
+          gsap.set(tag, { opacity: 1 });
+          window.setTimeout(() => (gsap.set(tag, { opacity: 0 }), done()), 1800);
+          return;
         }
+        const tl = gsap.timeline({ onComplete: done });
+        // boot pattern: three slow, then a burst of fast
+        let t = 0;
+        for (const [on, off] of [[0.22, 0.18], [0.22, 0.18], [0.22, 0.3], [0.06, 0.06], [0.06, 0.06], [0.06, 0.06], [0.06, 0.06], [0.06, 0.2]]) {
+          tl.set(led, { opacity: 1 }, t);
+          t += on;
+          tl.set(led, { opacity: 0.1 }, t);
+          t += off;
+        }
+        tl.fromTo(tag, { opacity: 0, y: 3 }, { opacity: 1, y: 0, duration: 0.24, ease: 'quint.out' }, 0.15);
+        tl.to(tag, { opacity: 0, duration: 0.3, ease: 'power1.in' }, t + 0.9);
+      },
+    });
+  }
+
+  /* =====================================================================
+   * Wall pieces: the Bangladesh flag and the USC pennant swing a little when touched
+   * ===================================================================== */
+  for (const [id, aria, origin] of [
+    ['bdflag', 'Bangladesh flag: give it a nudge', '60 2'],
+    ['pennant', 'USC pennant: give it a nudge', '10 5'],
+  ] as const) {
+    const el = svg.querySelector<SVGGElement>(`[data-obj="${id}"]`);
+    if (!el) continue;
+    const parts = [...el.querySelectorAll<SVGGElement>(':scope > .c, :scope > .i')];
+    reg({
+      id,
+      aria,
+      act: () => {
+        if (!animated()) return;
+        gsap.killTweensOf(parts);
+        gsap
+          .timeline()
+          .to(parts, { rotation: 4, svgOrigin: origin, duration: 0.18, ease: 'power2.out' })
+          .to(parts, { rotation: 0, svgOrigin: origin, duration: 1.4, ease: 'elastic.out(1, 0.3)' });
       },
     });
   }

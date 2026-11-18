@@ -87,8 +87,8 @@ const jit = (i: number, k: number) => {
 };
 
 /**
- * An original pirate flag: a black cloth with tattered, frayed fly and foot edges, tied by short
- * ropes to two nails. On it, an engraved skull in a burgundy bandana over crossed tools (a soldering
+ * An original pirate flag: a black cloth with tattered, frayed fly and foot edges, hung from a
+ * slim rod (a cord to one nail above its middle). On it, an engraved skull in a burgundy bandana over crossed tools (a soldering
  * iron and a screwdriver as the crossbones). `.flag-cloth` (both layers) is what waves.
  */
 export function flag(): string {
@@ -149,10 +149,12 @@ export function flag(): string {
   // white-line engraving on the black cloth: a few paper-coloured fold strokes
   const folds = ink(`M1440 ${top + 6}q-4 30 2 76M1508 ${top + 6}q5 34 -3 72M1474 ${bot - 20}q2 8 -1 16`, 0.6, `stroke="${PAPER}" stroke-opacity=".35"`);
   const inkL =
-    // nails + short ropes to the top corners
-    `<circle cx="1404" cy="368" r="2.2" fill="${INK}"/><circle cx="1542" cy="368" r="2.2" fill="${INK}"/>` +
-    ink(`M1404 368Q1406 380 ${x0 + 1} ${top + 1}M1542 368Q1540 380 ${x1 - 1} ${top + 1}`, 1.1) +
-    ink(`M1403 369q-2 5 -1 9M1543 369q2 5 1 9`, 0.6) +
+    // the rod it hangs from (cord to a nail above the middle) + rings
+    ink(L(x0 + 4, top - 4, (x0 + x1) / 2, top - 18, x1 - 4, top - 4), 0.6) +
+    `<circle cx="${(x0 + x1) / 2}" cy="${top - 18}" r="1.8" fill="${INK}"/>` +
+    `<rect x="${x0 - 6}" y="${top - 5.6}" width="${x1 - x0 + 12}" height="3.2" fill="${SPOT.ochreTint}" stroke="${INK}" stroke-width="0.9"/>` +
+    `<circle cx="${x0 - 6}" cy="${top - 4}" r="3" fill="${SPOT.ochre}" stroke="${INK}" stroke-width="0.9"/><circle cx="${x1 + 6}" cy="${top - 4}" r="3" fill="${SPOT.ochre}" stroke="${INK}" stroke-width="0.9"/>` +
+    [x0 + 6, (x0 + x1) / 2, x1 - 6].map((rx) => ink(`M${rx - 2} ${top + 1}a2.2 3.4 0 1 1 4 0`, 0.7)).join('') +
     cloth(
       folds +
         ink(d, 1.1) +
@@ -169,7 +171,7 @@ export function flag(): string {
         ink(bandana + knot + tails, 0.9),
         ),
     ) +
-    `<path class="hit" d="${R(x0 - 4, top - 4, x1 - x0 + 8, bot - top + 14)}" fill="#000" fill-opacity="0"/>`;
+    `<path class="hit" d="${R(x0 - 8, top - 20, x1 - x0 + 16, bot - top + 30)}" fill="#000" fill-opacity="0"/>`;
   return obj('flag', col, inkL);
 }
 

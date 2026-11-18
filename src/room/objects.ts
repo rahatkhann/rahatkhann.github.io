@@ -63,6 +63,15 @@ const entryFor = (t: EventTarget | null): Entry | null => {
   return el ? entries.get((el as HTMLElement).dataset.rid!) ?? null : null;
 };
 
+/** An element's box in scene (root SVG) units, through any layout wrapper transforms. */
+function sceneBox(el: SVGGraphicsElement): DOMRect {
+  const b = el.getBBox();
+  const m = (svg.getScreenCTM()?.inverse() ?? new DOMMatrix()).multiply(el.getScreenCTM() ?? new DOMMatrix());
+  const pts = [new DOMPoint(b.x, b.y), new DOMPoint(b.x + b.width, b.y), new DOMPoint(b.x, b.y + b.height), new DOMPoint(b.x + b.width, b.y + b.height)].map((q) => q.matrixTransform(m));
+  const xs = pts.map((q) => q.x), ys = pts.map((q) => q.y);
+  return new DOMRect(Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+}
+
 /** Call once with the room SVG (room/index.ts does this). */
 export function initObjects(roomSvg: SVGSVGElement, layer: HTMLElement): void {
   svg = roomSvg;
@@ -146,7 +155,7 @@ function setHot(en: Entry | null, why: 'hover' | 'focus' | 'tap') {
   placeTag(en);
   if (why === 'hover' && finePointer()) bus.emit('cursor:state', { state: en.cursor === 'default' ? 'default' : 'open' });
   if (why === 'focus' && document.activeElement === en.el && en.el.matches(':focus-visible')) {
-    const b = en.el.getBBox();
+    const b = sceneBox(en.el);
     const p = 6;
     ring.setAttribute('x', String(b.x - p));
     ring.setAttribute('y', String(b.y - p));

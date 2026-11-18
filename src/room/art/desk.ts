@@ -1,29 +1,31 @@
-/** The desk corner: desk, chair, lamp (+ glow), Arduino + breadboard, soldering iron, mug, laptop, envelope, oscilloscope. */
+/** The desk corner: desk, chair, lamp (+ glow), soldering iron, mug, laptop, envelope, oscilloscope (the Raspberry Pi is in decor.ts). */
 import { E, L, PAPER, R, RR, SPOT, fill, hatch, ink, lines, n, obj, poly, solid } from './kit';
 import { FLOOR_Y } from './base';
 
 const BACK = 612; // back edge of the desk top
 const FRONT = 640; // front edge of the desk top
 
-export function desk(): string {
-  const top = poly(26, BACK, 414, BACK, 422, FRONT, 18, FRONT);
-  const apron = R(18, FRONT, 404, 16);
-  const ped = R(26, FRONT + 16, 124, FLOOR_Y + 6 - FRONT - 16);
-  const leg = R(398, FRONT + 16, 14, FLOOR_Y + 6 - FRONT - 16);
+/** The desk, drawn to size: `x0` = left edge of the top, `w` = its width (pedestal left, leg right). */
+export function desk(x0 = 18, w = 404): string {
+  const x1 = x0 + w;
+  const top = poly(x0 + 8, BACK, x1 - 8, BACK, x1, FRONT, x0, FRONT);
+  const apron = R(x0, FRONT, w, 16);
+  const ped = R(x0 + 8, FRONT + 16, 124, FLOOR_Y + 6 - FRONT - 16);
+  const leg = R(x1 - 24, FRONT + 16, 14, FLOOR_Y + 6 - FRONT - 16);
   let drawers = '';
   let knobs = '';
-    for (const [y, h] of [[726, 58], [790, 50]]) {
-    drawers += ink(R(33, y, 110, h), 0.9) + ink(R(37, y + 4, 102, h - 8), 0.5);
-    knobs += ink(E(88, y + h / 2, 7, 2.2), 0.9);
+  for (const [y, h] of [[726, 58], [790, 50]]) {
+    drawers += ink(R(x0 + 15, y, 110, h), 0.9) + ink(R(x0 + 19, y + 4, 102, h - 8), 0.5);
+    knobs += ink(E(x0 + 70, y + h / 2, 7, 2.2), 0.9);
   }
   const col = fill(top, SPOT.ochreTint) + fill(apron, SPOT.ochreTint) + fill(ped, SPOT.ochreTint) + fill(leg, SPOT.ochreTint);
   const inkL =
-    hatch(R(150, FRONT + 16, 248, FLOOR_Y - FRONT - 16), 'x45') + // deep shadow under the desk
+    hatch(R(x0 + 132, FRONT + 16, x1 - 24 - (x0 + 132), FLOOR_Y - FRONT - 16), 'x45') + // deep shadow under the desk
     hatch(top, 'hh', 'opacity=".55"') +
     ink(top, 1.4) +
     hatch(apron, 'h45') +
     ink(apron, 1.4) +
-    hatch(R(136, FRONT + 16, 14, FLOOR_Y - FRONT - 10), 'h45d') +
+    hatch(R(x0 + 118, FRONT + 16, 14, FLOOR_Y - FRONT - 10), 'h45d') +
     ink(ped, 1.4) +
     drawers +
     knobs +
@@ -117,36 +119,6 @@ export function lamp(): string {
     ink(`M58 600q3 3 0 6q-3 3 0 6`, 0.6) +
     `<circle class="hit" cx="64" cy="580" r="34" fill="#000" fill-opacity="0"/>`;
   return obj('lamp', col, inkL);
-}
-
-export function arduino(): string {
-  const board = R(98, 572, 64, 42);
-  const bread = poly(90, FRONT - 4, 186, FRONT - 4, 180, BACK + 10, 96, BACK + 10);
-  let holes = '';
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 18; c++) holes += `M${n(100 + c * 4.6 + r * 0.6)} ${n(BACK + 15 + r * 4.4)}h.6`;
-  let pins = '';
-  for (let i = 0; i < 12; i++) pins += R(108 + i * 4.4, 574, 2.6, 3) + R(108 + i * 4.4, 609, 2.6, 3);
-  const col =
-    fill(board, SPOT.burgundy) +
-    fill(bread, PAPER) +
-    `<circle cx="150" cy="584" r="2.6" fill="${SPOT.vermilion}" class="led"/>` +
-    ink(`M112 612C114 624 124 626 130 ${BACK + 18}`, 1.6, `stroke="${SPOT.ochre}"`) +
-    ink(`M136 612C140 622 150 626 158 ${BACK + 20}`, 1.6, `stroke="${SPOT.burgundy}"`);
-  const inkL =
-    ink(board, 1.2) +
-    solid(pins) +
-    solid(R(120, 588, 22, 9)) +
-    ink(`M120 586v-2M124 586v-2M128 586v-2M132 586v-2M136 586v-2M140 586v-2M120 599v2M124 599v2M128 599v2M132 599v2M136 599v2M140 599v2`, 0.6) +
-    fill(R(92, 580, 10, 12), PAPER) +
-    hatch(R(92, 580, 10, 12), 'hhd') +
-    ink(R(92, 580, 10, 12), 0.8) +
-    ink(`M148 581.5a3 3 0 1 0 0.1 0`, 0.5) +
-    ink(L(104, 614, 98, BACK + 10) + L(156, 614, 162, BACK + 10), 0.9) + // little stand
-    ink(holes, 1.1) +
-    hatch(poly(180, BACK + 10, 186, FRONT - 4, 186, FRONT, 90, FRONT), 'h45d') +
-    ink(bread, 1.1) +
-    ink(`M130 ${BACK + 18}c6 6 24 -2 28 4`, 1.4);
-  return obj('arduino', col, inkL);
 }
 
 export function iron(): string {

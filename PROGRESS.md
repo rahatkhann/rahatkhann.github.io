@@ -9,12 +9,32 @@ Keep the art style, palette, fonts and every feature unless the brief says other
 | 2. Smaller cursor (24px ring + 4px dot, 1px stroke; OPEN disc 48px; tighter follow) | done (e35bda0) |
 | 3. Homepage: Projects → Experience → Vlogs (sections + nav); previews pop up in the side gutter next to the list (no cursor follow) | done (d818044) |
 | 4. Return to where you came from: navigation origin in history state (room object / shelf / homepage + scroll) | done (a540a94) |
-| 5. Motion tokens + smoother animations (camera = one wrapper transform, time-based ambient loops, eased hovers, profiling) | done (this commit); one open item below |
-| 6. Room layout: 3 options (screenshots at 1440 and 390), pick one, **show the user before finalizing** | next |
+| 5. Motion tokens + smoother animations (camera = one wrapper transform, time-based ambient loops, eased hovers, profiling) | done (529915f); one open item below |
+| 6. Room layout: 3 options (screenshots at 1440 and 390), pick one, **show the user before finalizing** | options built (this commit); **waiting for the user to confirm the pick (B)** |
 | 7. Room layout final + fixes (scene outline, pirate flag vs antenna, stray strokes under the corkboard, header clearance, HOME/RK alignment, Raspberry Pi, Bangladesh flag, USC pennant) | — |
 | 8. QA: room 1440/390, homepage hovered row, recorded room → drawer → resume → close | — |
 
 **Order note.** Steps 2–5 don't depend on the room layout, so they come before the layout checkpoint (step 6). That way the user's review of the layouts is the only pause.
+
+**Room layouts (step 6).**
+- `src/room/layout.ts` places every object: its original bottom-centre goes to a target point, with an optional scale. `scene.ts` wraps each object and keeps the pen: stroke widths are divided by the scale, and hatch fills switch to pattern copies pinned at 1/s.
+- The bookcase (x, w) and the desk (x0, w) are drawn to size.
+- `?layout=A|B|C` switches layouts at runtime. The default is **B**.
+- Shared across all three:
+  - bookcase 572–580 wide (about 36% of the scene); laptop 1.7×; TV 1.4×;
+  - clock 0.85, plant 0.78, ball 0.8, rug 0.8;
+  - the pirate flag hangs from a rod (the two hook strokes under the corkboard are gone);
+  - new art: the Raspberry Pi (replaces the Arduino; click → boot blink plus an "rpi online" tag), the Bangladesh flag on a rod (10:6, disc at 9/20), the USC pennant (cardinal and gold felt, plain serif "USC");
+  - the focus ring is measured in scene space; the night overlay's window and lamp holes follow the layout; the header clears `layout.artTop` by 28px; phones centre on `layout.focusX`.
+- Screenshots: `.cache/qa/layout-{A,B,C}-{1440,390}.png` and `.cache/qa/layout-compare.png`.
+- **Pick: B.** The desk and the 1.7× laptop sit centre under the window, the TV is right, everything breathes, and the window is kept.
+  - A: the clock above the full-size window shrinks the scene; the flag column is cramped; the laptop is pushed to the end of the desk.
+  - C: clean, but the bookcase still owns the centre.
+- **To do in step 7:**
+  - the pendant cord still crosses the header: add a slim ceiling moulding just under the header and start the cord there;
+  - HOME/RK alignment (and an icon-size ← on phones next to RK);
+  - remove A and C once the pick is confirmed;
+  - Room guide and README object list.
 
 **Motion (step 5).**
 - **Tokens.** In `src/theme/tokens.ts` → `motion`, also emitted as CSS vars:

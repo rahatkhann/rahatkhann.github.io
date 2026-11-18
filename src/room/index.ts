@@ -19,6 +19,7 @@ import { isMobile } from '../motion';
 import { roomState } from './state';
 import { initObjects, objectEl, registerObject, runObject, setObjectLabel } from './objects';
 import { motion } from '../theme/tokens';
+import { layout as roomLayout } from './layout';
 import { camera, initCamera } from './camera';
 import { openPanel } from './panel';
 import { ambient } from './ambient';
@@ -67,7 +68,10 @@ export function initRoom(root: HTMLElement): RoomAPI {
     }
     const vw = root.clientWidth, vh = root.clientHeight;
     const hb = document.getElementById('frame-header')?.getBoundingClientRect().bottom ?? 140;
-    const s = Math.min(vw / 1600, vh / 1000, (vh - hb - 10) / (1000 - 160));
+    // the header (name, subtitle, HOME, SOUND, tabs) never touches the art: its topmost piece sits
+    // at least HEADER_GAP below the header's bottom edge
+    const HEADER_GAP = 28;
+    const s = Math.min(vw / 1600, vh / 1000, (vh - hb - HEADER_GAP) / (1000 - roomLayout.artTop));
     svg.style.cssText = `position:absolute;width:${1600 * s}px;height:${1000 * s}px;left:${(vw - 1600 * s) / 2}px;bottom:0;`;
     plates(s);
   };
@@ -79,7 +83,7 @@ export function initRoom(root: HTMLElement): RoomAPI {
   const frameOnBookcase = () => {
     if (!isMobile()) return;
     const scale = svg.getBoundingClientRect().height / 1000;
-    stage.scrollLeft = 800 * scale - stage.clientWidth / 2;
+    stage.scrollLeft = roomLayout.focusX * scale - stage.clientWidth / 2;
   };
   requestAnimationFrame(() => {
     frameOnBookcase();

@@ -201,7 +201,7 @@ export function openTerminal(ctx: RoomCtx, anchor: Element, onClose: () => void)
         },
         soccer: () => {
           art(BALL, 'ASCII art of a soccer ball');
-          line('GOOOAL! (the real one is by the plant: give it a kick)');
+          line('GOOOAL! (the real one is on the floor: give it a kick)');
         },
         led: () => {
           const frames = ['     ,-.\n    ( * )  blink\n     `-\'\n     | |\n    _|_|_', '     ,-.\n    (   )  blink\n     `-\'\n     | |\n    _|_|_'];

@@ -14,6 +14,7 @@ import type { Scenery, Weather } from '../../types';
 import { reducedMotion } from '../../motion';
 import { INK, PAPER, SPOT, E, R, mix } from '../art/kit';
 import { CURTAIN } from '../art/base';
+import { scaleOf, toScene } from '../layout';
 import { RAIN_T, SNOW_T } from '../art/sky';
 import './window.css';
 
@@ -352,8 +353,14 @@ function lights(ctx: RoomCtx): void {
   // night overlay: flat multiplied fills + dense ink hatching over the whole scene, with holes for the window
   // glass and stepped holes for the desk lamp's pool of light (no gradients: three flat steps).
   const BIG = R(-900, -700, 3400, 2400);
-  const glass = R(84, 204, 232, 292);
-  const outer = E(112, 598, 150, 92), inner = E(108, 600, 86, 56);
+  // drawn in scene space: map the window glass and the lamp's pool through their layout placements
+  const [gx, gy] = toScene('window', 84, 204);
+  const gs = scaleOf('window');
+  const glass = R(gx, gy, 232 * gs, 292 * gs);
+  const [ox, oy] = toScene('lamp', 112, 598);
+  const [ix, iy] = toScene('lamp', 108, 600);
+  const ls = scaleOf('lamp');
+  const outer = E(ox, oy, 150 * ls, 92 * ls), inner = E(ix, iy, 86 * ls, 56 * ls);
   const DARK = mix(INK, PAPER, 0.7);
   const layer = (cls: string, d: string, colour: string, hatchP = 'x45d') =>
     `<g class="ov ${cls}"><path d="${d}" fill="${colour}" fill-rule="evenodd"/>${hatchP ? `<path d="${d}" fill="url(#${hatchP})" fill-opacity=".9" fill-rule="evenodd"/>` : ''}</g>`;

@@ -5,13 +5,14 @@
 import { E, INK, L, PAPER, R, SPOT, fill, hatch, ink, mix, muted, n, obj, poly, solid } from './kit';
 import { spineTitle } from '../../tape/titleFit';
 import type { Item, ShelfConfig } from '../../types';
+import { layout } from '../layout';
 
 export const BC = {
-  x: 430, // outer left
-  w: 740,
+  x: layout.bookcase.x, // outer left
+  w: layout.bookcase.w,
   top: 160, // cornice top
-  inX: 450, // interior
-  inW: 700,
+  inX: layout.bookcase.x + 20, // interior
+  inW: layout.bookcase.w - 40,
   inTop: 186,
   inBottom: 806,
   board: 14,
