@@ -5,9 +5,9 @@ Keep the art style, palette, fonts and every feature unless the brief says other
 
 | Step | Status |
 |---|---|
-| 1. Remove X everywhere (links.json, footers, homepage icons, corkboard card, terminal `x`, contact page, twitter meta, README) | done (this commit) |
-| 2. Smaller cursor (24px ring + 4px dot, 1px stroke; OPEN disc 48px; tighter follow) | next |
-| 3. Homepage: Projects → Experience → Vlogs (sections + nav); previews pop up in the side gutter next to the list (no cursor follow) | — |
+| 1. Remove X everywhere (links.json, footers, homepage icons, corkboard card, terminal `x`, contact page, twitter meta, README) | done (05ddabb) |
+| 2. Smaller cursor (24px ring + 4px dot, 1px stroke; OPEN disc 48px; tighter follow) | done (this commit) |
+| 3. Homepage: Projects → Experience → Vlogs (sections + nav); previews pop up in the side gutter next to the list (no cursor follow) | next |
 | 4. Return to where you came from: navigation origin in history state (room object / shelf / homepage + scroll) | — |
 | 5. Motion tokens + smoother animations (camera = one wrapper transform, time-based ambient loops, eased hovers, profiling) | — |
 | 6. Room layout: 3 options (screenshots at 1440 and 390), pick one, **show the user before finalizing** | — |

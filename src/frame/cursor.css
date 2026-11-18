@@ -26,9 +26,9 @@
   transition: transform 280ms var(--ease-out-expo), opacity var(--dur-fade) ease;
 }
 .cursor__ring {
-  width: 36px;
-  height: 36px;
-  margin: -18px 0 0 -18px;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
   border: 1px solid var(--c-ink);
 }
 .cursor__dot {
@@ -38,18 +38,22 @@
   background: var(--c-ink);
 }
 .cursor__disc {
-  width: 64px;
-  height: 64px;
-  margin: -32px 0 0 -32px;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
   background: var(--c-accent);
   color: var(--c-on-accent);
   display: grid;
   place-items: center;
-  transform: scale(0.5625); /* 36 / 64: grows out of the ring */
+  transform: scale(0.5); /* 24 / 48: grows out of the ring */
   opacity: 0;
 }
 .cursor__label {
-  letter-spacing: var(--tracking-label);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  white-space: nowrap;
 }
 .cursor[data-state='hover'] .cursor__ring {
   transform: scale(1.25);
@@ -63,7 +67,7 @@
   background: var(--c-accent);
 }
 .cursor[data-state='open'] .cursor__ring {
-  transform: scale(1.78);
+  transform: scale(2);
   opacity: 0;
 }
 .cursor[data-state='open'] .cursor__dot {

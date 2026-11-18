@@ -98,7 +98,8 @@ export const motion = {
   textRiseMs: 700,
   staggerMs: 60,
   fadeMs: 200, // reduced-motion crossfades
-  cursorLerp: 0.18,
+  /** Cursor follow time constant (ms): ~0.3 of the gap per 60fps frame. */
+  cursorFollowMs: 47,
 } as const;
 
 /** Tape geometry (ratios are width:height). */

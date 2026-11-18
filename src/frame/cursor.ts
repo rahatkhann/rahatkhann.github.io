@@ -37,15 +37,21 @@ export function initCursor(root: HTMLElement): void {
     cursor.classList.toggle('is-away', outside || !seen);
   };
 
-  const tick = () => {
+  let last = 0;
+  const tick = (now: number) => {
     raf = 0;
     const gx = pinned ? pinned.x : tx;
     const gy = pinned ? pinned.y : ty;
-    x += (gx - x) * motion.cursorLerp;
-    y += (gy - y) * motion.cursorLerp;
+    // time-based follow: the same feel at 60, 120 or 144Hz (~0.3 of the gap per 60fps frame)
+    const dt = Math.min(50, last ? now - last : 16.7);
+    last = now;
+    const k = 1 - Math.exp(-dt / motion.cursorFollowMs);
+    x += (gx - x) * k;
+    y += (gy - y) * k;
     if (Math.abs(gx - x) < 0.05 && Math.abs(gy - y) < 0.05) {
       x = gx;
       y = gy;
+      last = 0;
     } else {
       raf = requestAnimationFrame(tick);
     }
