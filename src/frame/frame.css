@@ -330,6 +330,13 @@ html.is-detail-open .frame__right {
   .frame__copy {
     font-size: 12px;
   }
+  .frame__copy-rest {
+    display: none; /* phones: just "© 2026 RAHAT KHAN", so the footer stays two short lines */
+  }
+  .frame--footer .t-micro,
+  .frame--footer .frame__link {
+    letter-spacing: 0.08em;
+  }
   .frame__foot-left {
     flex-wrap: wrap;
     justify-content: center;

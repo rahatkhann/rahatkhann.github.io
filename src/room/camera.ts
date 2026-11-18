@@ -10,6 +10,7 @@
  */
 import gsap from 'gsap';
 import { reducedMotion } from '../motion';
+import { hideTag } from './objects';
 
 export interface CameraOpts {
   /** Seconds (default 0.7). */
@@ -30,6 +31,9 @@ export function initCamera(layer: HTMLElement): void {
 
 function to(t: { x: number; y: number; k: number }, o: CameraOpts = {}): Promise<void> {
   current = t;
+  hideTag(); // the tag would stay at the object's old screen position
+  // zoomed in, the illustration runs under the header: give the header its paper back
+  document.documentElement.classList.toggle('is-room-zoomed', t.k !== 1);
   return new Promise((res) => {
     gsap.killTweensOf(cam);
     const props = { x: t.x, y: t.y, scale: t.k, force3D: true };

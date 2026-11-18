@@ -106,6 +106,11 @@
 .room-hint {
   display: none;
 }
+/* camera zoomed onto an object: the header gets a paper strip so its text never sits on the art */
+.is-room-zoomed .frame--header {
+  background: var(--c-paper);
+  border-bottom: 1px solid var(--c-rule);
+}
 
 /* phones: a horizontally pannable scene, framed on the bookcase */
 @media (max-width: 719.98px) {

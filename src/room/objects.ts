@@ -207,6 +207,11 @@ export function listObjects(): { id: string; label: string; aria: string }[] {
     .map((e) => ({ id: e.id, label: e.label, aria: ariaOf(e) }));
 }
 
+/** Hide the tag (and drop hover state), e.g. while the camera moves. */
+export function hideTag(): void {
+  if (tag) setHot(null, 'hover');
+}
+
 /** Update an object's tag text at runtime (e.g. "Lamp: on" → "Lamp: off"). */
 export function setObjectLabel(id: string, label: string): void {
   const en = entries.get(id);

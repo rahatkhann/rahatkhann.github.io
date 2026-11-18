@@ -124,7 +124,8 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
   setOpen(false);
 
   // ---- footer ----
-  const copy = el('p', 'frame__copy t-micro', `© ${site.year} ${site.name.toUpperCase()}. All rights reserved.`);
+  const copy = el('p', 'frame__copy t-micro', `© ${site.year} ${site.name.toUpperCase()}`);
+  copy.append(el('span', 'frame__copy-rest', '. All rights reserved.'));
   const nav = el('nav', 'frame__links t-micro');
   nav.setAttribute('aria-label', 'Elsewhere');
   const entries: [string, string, string, boolean][] = [
@@ -156,4 +157,15 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
   guide.addEventListener('click', () => bus.emit('guide:open', {}));
   footLeft.append(copy, index, guide);
   footer.replaceChildren(footLeft, nav);
+  // phones: the room sits between the header and this footer strip, so publish its height too
+  let lastF = 0;
+  const syncF = () => {
+    const fh = Math.round(footer.getBoundingClientRect().height);
+    if (fh === lastF) return;
+    lastF = fh;
+    document.documentElement.style.setProperty('--footer-h', `${fh}px`);
+    window.dispatchEvent(new Event('resize'));
+  };
+  if ('ResizeObserver' in window) new ResizeObserver(syncF).observe(footer);
+  syncF();
 }

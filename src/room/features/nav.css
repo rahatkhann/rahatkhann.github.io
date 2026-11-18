@@ -57,6 +57,10 @@ html.is-intro-hold .frame--footer {
 @media (max-width: 719.98px) {
   .room .room-stage {
     top: var(--header-h, 0px);
+    bottom: var(--footer-h, 0px); /* nothing (floor, ball, rug) hides under the footer strip */
+  }
+  .room .room-hint {
+    bottom: calc(var(--footer-h, 0px) + 10px);
   }
 }
 
