@@ -238,7 +238,7 @@ function curtains(ctx: RoomCtx): void {
   const swayStep = () => {
     const dv = disp.v - prevV;
     prevV = disp.v;
-    disp.sway += (clamp(dv * 320, -8, 8) - disp.sway) * 0.25;
+    disp.sway += (clamp(dv * 200, -4.5, 4.5) - disp.sway) * 0.25;
     apply();
   };
   const animateTo = (v: number, spring = false) => {
@@ -356,7 +356,7 @@ function lights(ctx: RoomCtx): void {
   const outer = E(112, 598, 150, 92), inner = E(108, 600, 86, 56);
   const DARK = mix(INK, PAPER, 0.7);
   const layer = (cls: string, d: string, colour: string, hatchP = 'x45d') =>
-    `<g class="ov ${cls}"><path d="${d}" fill="${colour}" fill-rule="evenodd"/>${hatchP ? `<path d="${d}" fill="url(#${hatchP})" fill-opacity=".55" fill-rule="evenodd"/>` : ''}</g>`;
+    `<g class="ov ${cls}"><path d="${d}" fill="${colour}" fill-rule="evenodd"/>${hatchP ? `<path d="${d}" fill="url(#${hatchP})" fill-opacity=".9" fill-rule="evenodd"/>` : ''}</g>`;
   const html =
     `<g class="night-ov" pointer-events="none" aria-hidden="true">` +
     layer('ov-x', BIG + glass + outer, DARK) +

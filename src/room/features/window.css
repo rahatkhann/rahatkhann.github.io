@@ -47,18 +47,12 @@
 .room-svg .sky[data-sky='night'] .hn {
   fill: url(#x45d);
 }
-.room-svg .sky[data-sky='night'] .cl {
-  fill: var(--sp-burg-t);
-}
 .room-svg .sky .lit {
   display: none;
   fill: var(--sp-ochre);
 }
 .room-svg .sky[data-sky='night'] .lit {
   display: inline;
-}
-.room-svg .sky[data-sky='night'] .fg {
-  fill: var(--sp-burg-t);
 }
 .room-svg .sky .lightning .flash,
 .room-svg .sky .lightning .bolt {
@@ -92,14 +86,14 @@
   transition: opacity 600ms ease;
 }
 .room-svg[data-main='off'] .night-ov .ov-x {
-  opacity: 0.62;
+  opacity: 0.74;
 }
 .room-svg[data-main='off'][data-lamp='on'] .night-ov .ov-y {
   opacity: 0.26;
 }
 .room-svg[data-main='off'][data-lamp='off'] .night-ov .ov-y,
 .room-svg[data-main='off'][data-lamp='off'] .night-ov .ov-z {
-  opacity: 0.62;
+  opacity: 0.74;
 }
 .room-svg[data-main='off'][data-lamp='on'] .night-ov .ov-wy {
   opacity: 0.5;

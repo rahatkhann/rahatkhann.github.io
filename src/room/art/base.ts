@@ -107,7 +107,7 @@ function knob(ctl: string, cx: number, cy: number): string {
 /** Curtain geometry (closed state): two panels on the rod; `data-panel` groups are scaled towards their outer edge. */
 export const CURTAIN = { top: 182, bot: 548, lx: 46, lw: 162, rx: 380, rw: 190, open: 0.32 };
 
-function panel(side: 'l' | 'r'): { col: string; ink: string } {
+function panel(side: 'l' | 'r'): { col: string; ink: string; ko: string } {
   const { top, bot } = CURTAIN;
   const xo = side === 'l' ? CURTAIN.lx : CURTAIN.rx;
   const w = side === 'l' ? CURTAIN.lw : CURTAIN.rw;
@@ -130,6 +130,7 @@ function panel(side: 'l' | 'r'): { col: string; ink: string } {
   }
   const edge = `M${n(xo)} ${top}L${n(xo + dir * 12)} ${top}${wave(xo + dir * 12, true)}L${n(xo)} ${bot + 2}Z`;
   return {
+    ko: `<g data-panel="${side}">${fill(shape, PAPER)}</g>`,
     col: `<g data-panel="${side}">${fill(shape, SPOT.burgundy)}</g>`,
     ink:
       `<g data-panel="${side}">` +
@@ -174,11 +175,9 @@ export function windowAndSky(sky: Sky, showCurtain: boolean): string {
   if (showCurtain) {
     const { top } = CURTAIN;
     const l = panel('l'), r = panel('r');
-    curtain = obj(
-      'curtain',
-      l.col + r.col,
-      l.ink + r.ink + ink(L(40, top - 6, 392, top - 6), 2) + `<circle cx="40" cy="${top - 6}" r="4.5" fill="${PAPER}" stroke="${color.ink}" stroke-width="1"/><circle cx="392" cy="${top - 6}" r="4.5" fill="${PAPER}" stroke="${color.ink}" stroke-width="1"/>`,
-    );
+    const rod = ink(L(40, top - 6, 392, top - 6), 2) + `<circle cx="40" cy="${top - 6}" r="4.5" fill="${PAPER}" stroke="${color.ink}" stroke-width="1"/><circle cx="392" cy="${top - 6}" r="4.5" fill="${PAPER}" stroke="${color.ink}" stroke-width="1"/>`;
+    // the panels knock out what is behind them (so the window does not print through the cloth), then colour, then ink
+    curtain = `<g class="obj" data-obj="curtain">${l.ko}${r.ko}<g class="c">${l.col}${r.col}</g><g class="i">${l.ink}${r.ink}${rod}</g></g>`;
   }
   const knobs = knob('weather-knob', x + 40, y + h - f / 2) + knob('scenery-knob', x + w - 40, y + h - f / 2);
   return windowObj + curtain + `<g class="win-knobs">${knobs}</g>`;

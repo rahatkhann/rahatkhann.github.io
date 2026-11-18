@@ -213,7 +213,7 @@ function rainTile(seed: number, count: number, len: number, T: number, slant: nu
   let d = '';
   for (let i = 0; i < count; i++) {
     const x = -20 + r() * (GW + 40), y = r() * T, l = len * (0.7 + r() * 0.6);
-    for (const k of [0, 1]) d += `M${n(x)} ${n(y + k * T - T)}l${n(-slant * l / 4.6)} ${n(l)}`;
+    for (let k = 0; k <= Math.ceil(GH / T) + 1; k++) d += `M${n(x)} ${n(y + k * T - T)}l${n(-slant * l / 4.6)} ${n(l)}`;
   }
   return d;
 }
@@ -222,7 +222,7 @@ function snowTile(seed: number, count: number, rad: number, T: number): string {
   let d = '';
   for (let i = 0; i < count; i++) {
     const x = 6 + r() * (GW - 12), y = r() * T, rr = rad * (0.7 + r() * 0.6);
-    for (const k of [0, 1]) d += `M${n(x - rr)} ${n(y + k * T - T)}a${n(rr)} ${n(rr)} 0 1 0 ${n(2 * rr)} 0a${n(rr)} ${n(rr)} 0 1 0 ${n(-2 * rr)} 0Z`;
+    for (let k = 0; k <= Math.ceil(GH / T) + 1; k++) d += `M${n(x - rr)} ${n(y + k * T - T)}a${n(rr)} ${n(rr)} 0 1 0 ${n(2 * rr)} 0a${n(rr)} ${n(rr)} 0 1 0 ${n(-2 * rr)} 0Z`;
   }
   return d;
 }
