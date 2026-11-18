@@ -1,0 +1,36 @@
+{
+  "objects": {
+    "pendant": true,
+    "window": true,
+    "curtain": true,
+    "desk": true,
+    "lamp": true,
+    "arduino": true,
+    "iron": true,
+    "mug": true,
+    "laptop": true,
+    "envelope": true,
+    "scope": true,
+    "chair": true,
+    "calendar": true,
+    "corkboard": true,
+    "jersey": true,
+    "ball": true,
+    "tv": true,
+    "plant": true,
+    "rug": true
+  },
+  "jersey": {
+    "primary": "burgundy",
+    "secondary": "cream",
+    "number": "10"
+  },
+  "labels": {
+    "laptop": "GitHub",
+    "envelope": "Email",
+    "calendar": "Book a meeting",
+    "corkboard": "LinkedIn · X",
+    "jersey": "About Rahat",
+    "tv": "Vlogs"
+  }
+}

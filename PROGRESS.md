@@ -7,7 +7,7 @@ Spec: the user's "Big update: illustrated my room" brief (header fixes, routes, 
 |---|---|
 | 1. Header fixes (RK monogram + favicon, tabs top-right, no ABOUT/tagline, header fade, dot cursor) | done |
 | 2. Routes (`/` room, `/shelf/<name>`, close → its shelf, Esc on shelf → room) | done |
-| 3. Static room illustration (3 passes, screenshots) | next |
+| 3. Static room illustration (3 passes, screenshots) | in progress: pass 2 committed |
 | 4. Wait for the user's "go" after the static room | — |
 | 5. Interactions + room → shelf zoom | — |
 | 6. Ambient animations + intro | — |

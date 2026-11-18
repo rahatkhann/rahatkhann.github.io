@@ -136,9 +136,17 @@ export interface Links {
   resumePdf: string;
 }
 
+/** content/room.json: what the opening room shows. */
+export interface RoomConfig {
+  objects: Record<string, boolean>; // show/hide each object
+  jersey: { primary: string; secondary: string; number: string }; // tape colour names or #hex
+  labels: Record<string, string>; // hover tag text per object
+}
+
 export interface Content {
   site: SiteConfig;
   links: Links;
+  room: RoomConfig;
   items: Item[]; // sorted by order
 }
 

@@ -1,4 +1,4 @@
-/* The room (opening screen). */
+/* The room (opening screen): one inline SVG illustration + a paper-grain layer. */
 .room {
   position: fixed;
   inset: 0;
@@ -8,4 +8,65 @@
 }
 .room.is-offstage {
   visibility: hidden;
+}
+.room-stage {
+  position: absolute;
+  inset: 0;
+}
+.room-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible; /* wall + floor are drawn wider than the viewBox, so any aspect stays filled */
+  max-width: none;
+}
+/* paper grain over everything (its own composited layer, multiplied, tiled at native size) */
+.room-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  opacity: 0.3;
+  background-size: 320px 320px;
+  will-change: transform;
+}
+.room-hint {
+  display: none;
+}
+
+/* phones: a horizontally pannable scene, framed on the bookcase */
+@media (max-width: 719.98px) {
+  .room-hint {
+    display: block;
+    position: absolute;
+    left: 50%;
+    bottom: 92px;
+    translate: -50% 0;
+    margin: 0;
+    padding: var(--space-1) var(--space-3);
+    background: var(--c-paper);
+    border: 1px solid var(--c-rule);
+    white-space: nowrap;
+    pointer-events: none;
+    transition: opacity 600ms ease;
+  }
+  .room-hint.is-gone {
+    opacity: 0;
+  }
+  .room-stage {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  .room-stage::-webkit-scrollbar {
+    display: none;
+  }
+  .room-svg {
+    height: 100%;
+    width: auto;
+    aspect-ratio: 1600 / 1000;
+    overflow: hidden;
+  }
 }

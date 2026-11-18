@@ -7,6 +7,10 @@ import gsap from 'gsap';
 import { motion } from '../theme/tokens';
 import { reducedMotion, sec } from '../motion';
 import type { ItemType } from '../types';
+import { content } from '../content';
+import { sceneSVG } from './scene';
+import { GRAIN_HTML } from './art/defs';
+import { isMobile } from '../motion';
 import './room.css';
 
 export interface RoomAPI {
@@ -20,6 +24,26 @@ export interface RoomAPI {
 
 export function initRoom(root: HTMLElement): RoomAPI {
   root.classList.add('room');
+  const stage = document.createElement('div');
+  stage.className = 'room-stage';
+  stage.innerHTML = sceneSVG(content);
+  root.append(stage);
+  root.insertAdjacentHTML('beforeend', GRAIN_HTML);
+
+  // phones: the scene pans sideways; frame it on the bookcase and hint once
+  const hint = document.createElement('p');
+  hint.className = 'room-hint t-micro';
+  hint.textContent = '← drag to look around →';
+  root.append(hint);
+  const frameOnBookcase = () => {
+    if (!isMobile()) return;
+    const svg = stage.querySelector<SVGSVGElement>('.room-svg')!;
+    const scale = svg.getBoundingClientRect().height / 1000;
+    stage.scrollLeft = 800 * scale - stage.clientWidth / 2;
+  };
+  requestAnimationFrame(frameOnBookcase);
+  window.addEventListener('resize', frameOnBookcase);
+  stage.addEventListener('scroll', () => hint.classList.add('is-gone'), { once: true, passive: true });
   const crossfade = (from: HTMLElement, to: HTMLElement) =>
     new Promise<void>((res) => {
       const d = reducedMotion() ? sec(motion.fadeMs) : 0.45;
