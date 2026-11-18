@@ -307,12 +307,16 @@ export function openTerminal(ctx: RoomCtx, anchor: Element, onClose: () => void)
           }
         }
       };
+      // Tab completes (Shift+Tab and Esc still leave). Registered before the panel's own focus trap, so it wins.
+      const tabGuard = (e: KeyboardEvent) => {
+        if (e.key !== 'Tab' || e.shiftKey || document.activeElement !== input) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        complete();
+      };
+      document.addEventListener('keydown', tabGuard, true);
       input.addEventListener('keydown', (e) => {
-        if (e.key === 'Tab' && !e.shiftKey) {
-          e.preventDefault();
-          e.stopPropagation(); // keep the panel's focus trap out of it
-          complete();
-        } else if (e.key === 'ArrowUp') {
+        if (e.key === 'ArrowUp') {
           e.preventDefault();
           if (hIdx === history.length) draft = input.value;
           if (hIdx > 0) input.value = history[--hIdx];
@@ -341,10 +345,13 @@ export function openTerminal(ctx: RoomCtx, anchor: Element, onClose: () => void)
       });
 
       line(`${content.site.name}'s room · mini terminal`);
-      line("Type 'help' for commands. Tab completes, Up/Down is history, Esc closes.", 'tm__dim');
+      line("Type 'help' for commands. Tab completes, Up/Down is history, Esc closes (Shift+Tab leaves the prompt).", 'tm__dim');
       input.focus({ preventScroll: true });
 
-      return () => timers.forEach((t) => window.clearTimeout(t));
+      return () => {
+        document.removeEventListener('keydown', tabGuard, true);
+        timers.forEach((t) => window.clearTimeout(t));
+      };
     },
   });
 }

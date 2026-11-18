@@ -58,9 +58,9 @@ export function init(ctx: RoomCtx): void {
     const r = baseRect(el);
     const vw = window.innerWidth, vh = window.innerHeight;
     const mobile = isMobile();
-    const maxH = vh * (mobile ? 0.34 : 0.7);
-    const w = Math.min(vw * (mobile ? 0.86 : frac), r.width * (maxH / r.height));
-    const to = mobile ? new DOMRect((vw - w) / 2, vh * 0.02, w, vh * 0.4) : new DOMRect(vw * 0.05, vh * 0.1, w, vh * 0.8);
+    const maxH = vh * (mobile ? 0.26 : 0.7);
+    const w = Math.min(vw * (mobile ? 0.84 : frac), r.width * (maxH / r.height));
+    const to = mobile ? new DOMRect((vw - w) / 2, vh * 0.17, w, vh * 0.26) : new DOMRect(vw * 0.05, vh * 0.1, w, vh * 0.8);
     return ctx.camera.map(r, to);
   };
   const unzoom = () => void ctx.camera.reset();
@@ -559,8 +559,8 @@ export function init(ctx: RoomCtx): void {
           return draw();
         }
         comeBack?.kill();
-        s.vx = (s.x < -300 ? 1 : -1) * rnd(520, 760);
-        s.vy = -rnd(430, 620);
+        s.vx = (s.x < -300 ? 1 : -1) * rnd(300, 430);
+        s.vy = -rnd(380, 520);
         if (!running) {
           running = true;
           gsap.ticker.add(step);

@@ -146,7 +146,8 @@
   border: 1px solid var(--c-accent);
   transform: rotate(-2deg);
 }
-.pn-notes .pn__body {
-  max-height: calc(100vh - 100px);
-  overflow-y: auto;
+@media (max-width: 719.98px) {
+  .pn-notes {
+    max-height: 56vh !important;
+  }
 }

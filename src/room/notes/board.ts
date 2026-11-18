@@ -87,7 +87,7 @@ const FEATURED_SLOTS: Slot[] = [
   { cx: 1460, cy: 256, w: 46, h: 56, rot: 3, chars: 13, rows: 6 },
   { cx: 1518, cy: 236, w: 40, h: 44, rot: -6, chars: 11, rows: 4 },
 ];
-const OWN_SLOT: Slot = { cx: 1410, cy: 310, w: 78, h: 30, rot: 2, chars: 26, rows: 3 };
+const OWN_SLOT: Slot = { cx: 1410, cy: 311, w: 78, h: 36, rot: 2, chars: 27, rows: 2 };
 
 function card(s: Slot, note: { name: string; message: string }, opts: { fill: string; pin: string; stamp?: boolean; cls: string }): string {
   const x = s.cx - s.w / 2, y = s.cy - s.h / 2;
