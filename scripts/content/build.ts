@@ -8,6 +8,7 @@ import { itemRoute, BADGE, COVER_LINE } from '../../src/routes.ts';
 import type { Item, ItemFrontmatter, SiteConfig, Links, Content, ObjectFormat, ObjectGeom, ShelfConfig } from '../../src/types.ts';
 import { processItemImages, generateSiteAssets } from './images.ts';
 import { ROOT, CONTENT_DIR } from './paths.ts';
+import { generateIcons } from './icons.ts';
 
 const TYPES = ['project', 'vlog', 'experience', 'me'];
 const TAPE_NAMES = Object.keys(tape);
@@ -109,6 +110,7 @@ export async function build() {
   items.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 
   await generateSiteAssets(items, site);
+  await generateIcons();
   const out: Content = { site, links, items };
   mkdirSync(join(ROOT, 'src/generated'), { recursive: true });
   writeFileSync(join(ROOT, 'src/generated/content.json'), JSON.stringify(out, null, 2));

@@ -59,7 +59,7 @@ Reorder the list to reorder the bookcase. `format` is the physical object every 
 A shelf loops infinitely only when it has enough items to fill the screen; otherwise its items sit once, centered.
 
 ## Site-wide settings
-- `site.json`: name, `nameAlt` (optional second-script name shown above the logotype), subtitle line, tagline, bio, location, "currently" line, SEO description.
+- `site.json`: name, `nameAlt` (optional second-script name shown above the logotype), subtitle line, bio, location, "currently" line, SEO description.
 - `links.json`: GitHub, email (`mailto:`), LinkedIn, X, Google Calendar booking URL, resume PDF path.
 - Resume PDF: replace `public/resume.pdf`.
 

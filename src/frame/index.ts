@@ -1,7 +1,12 @@
-/** Frame: fixed header (ABOUT/CLOSE, logotype, tagline) and footer (copyright, links). */
+/**
+ * Frame: fixed header (RK monogram → room, CLOSE on detail pages, logotype, shelf tabs) and
+ * footer (copyright, "List all", links). The header follows `nav:state` from the router.
+ */
 import './frame.css';
 import { bus } from '../bus';
 import { content } from '../content';
+import { shelfRoute } from '../routes';
+import type { ItemType } from '../types';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => {
   const n = document.createElement(tag);
@@ -10,52 +15,95 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
   return n;
 };
 
+/** The RK monogram: R and K in the condensed serif inside a thin square frame (a publisher's mark). */
+export const RK_SVG =
+  '<svg class="rk-logo__svg" viewBox="0 0 44 44" aria-hidden="true" focusable="false">' +
+  '<rect class="rk-logo__frame" x="0.5" y="0.5" width="43" height="43" pathLength="1"/>' +
+  '<text class="rk-logo__text" x="22" y="30.5" text-anchor="middle">RK</text></svg>';
+
 export function initFrame(header: HTMLElement, footer: HTMLElement): void {
   const { site, links } = content;
   let open = false;
 
-  // ---- header ----
+  // ---- header: left ----
   const left = el('div', 'frame__left');
-  const btn = el('button', 'btn-outline frame__about');
-  btn.type = 'button';
-  btn.append(el('span', 'frame__swap frame__swap--about', 'About'), el('span', 'frame__swap frame__swap--close', 'Close'));
-  btn.setAttribute('aria-label', 'About Rahat Khan');
-  left.append(btn);
+  const rk = el('a', 'rk-logo');
+  rk.href = '/';
+  rk.setAttribute('aria-label', `${site.name}: back to the room`);
+  rk.innerHTML = RK_SVG;
+  const close = el('button', 'btn-outline frame__close', 'Close');
+  close.type = 'button';
+  close.setAttribute('aria-label', 'Close and return to the shelf');
+  close.tabIndex = -1;
+  left.append(rk, close);
 
+  // ---- header: center ----
   const center = el('div', 'frame__center');
   if (site.nameAlt) center.append(el('span', 'frame__name-alt', site.nameAlt));
   const logo = el('a', 'frame__logo', site.name);
   logo.href = '/';
-  logo.setAttribute('aria-label', `${site.name} — home`);
+  logo.setAttribute('aria-label', `${site.name}: back to the room`);
   center.append(logo);
   center.append(el('span', 'frame__subtitle t-micro', site.subtitle));
 
-  const right = el('div', 'frame__right');
-  right.append(el('span', 'frame__tagline t-micro', site.tagline));
+  // ---- header: right (shelf tabs) ----
+  const right = el('nav', 'frame__right');
+  right.setAttribute('aria-label', 'Shelves');
+  const tabs = el('div', 'frame-tabs');
+  const tabEls = new Map<ItemType, HTMLAnchorElement>();
+  for (const s of site.shelves) {
+    const a = el('a', 'frame-tab t-label', s.label) as HTMLAnchorElement;
+    a.href = shelfRoute(s.type);
+    a.dataset.type = s.type;
+    tabEls.set(s.type, a);
+    tabs.append(a);
+  }
+  right.append(tabs);
 
   header.replaceChildren(left, center, right);
+
+  // ---- behaviour ----
+  const plainClick = (e: MouseEvent) => !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0);
+  const toRoom = (e: MouseEvent) => {
+    if (!plainClick(e)) return;
+    e.preventDefault();
+    bus.emit('nav:go', { to: 'room' });
+  };
+  rk.addEventListener('click', toRoom);
+  logo.addEventListener('click', toRoom);
+  close.addEventListener('click', () => bus.emit('detail:close', { origin: 'button' }));
+  tabs.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[data-type]');
+    if (!a || !plainClick(e)) return;
+    e.preventDefault();
+    bus.emit('nav:go', { to: 'shelf', type: a.dataset.type as ItemType });
+  });
 
   const setOpen = (v: boolean) => {
     open = v;
     document.documentElement.classList.toggle('is-detail-open', v);
-    btn.classList.toggle('is-close', v);
-    btn.setAttribute('aria-label', v ? 'Close and return to the collection' : 'About Rahat Khan');
+    close.tabIndex = v ? 0 : -1;
+    close.setAttribute('aria-hidden', String(!v));
   };
-
-  btn.addEventListener('click', () => {
-    if (open) bus.emit('detail:close', { origin: 'button' });
-    else bus.emit('tape:open', { id: 'about', origin: 'about' });
-  });
-  logo.addEventListener('click', (e) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-    if (open) {
-      e.preventDefault();
-      bus.emit('detail:close', { origin: 'button' });
-    }
-  });
   bus.on('tape:open', () => setOpen(true));
   bus.on('detail:opened', () => setOpen(true)); // deep links open without a tape:open
   bus.on('detail:closed', () => setOpen(false));
+  bus.on('nav:state', ({ view, shelf }) => {
+    if (view !== 'detail' && open) setOpen(false);
+    for (const [type, a] of tabEls) {
+      const on = view !== 'room' && type === shelf;
+      a.classList.toggle('is-active', on);
+      if (on) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    }
+    // keep the active tab visible in the (mobile) scrolling row
+    const a = shelf ? tabEls.get(shelf) : null;
+    if (a && view !== 'room' && tabs.scrollWidth > tabs.clientWidth) {
+      const l = a.offsetLeft - tabs.offsetLeft;
+      if (l < tabs.scrollLeft || l + a.offsetWidth > tabs.scrollLeft + tabs.clientWidth) tabs.scrollTo({ left: Math.max(0, l - 16) });
+    }
+  });
+  setOpen(false);
 
   // ---- footer ----
   const copy = el('p', 'frame__copy t-micro', `© ${site.year} ${site.name.toUpperCase()}. All rights reserved.`);

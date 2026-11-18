@@ -14,11 +14,20 @@ export const segmentToType: Record<string, ItemType> = Object.fromEntries(
 
 export const itemRoute = (type: ItemType, id: string) => `/${typeToSegment[type]}/${id}`;
 
-export type Route = { name: 'shelf' } | { name: 'item'; type: ItemType; id: string } | { name: 'notfound' };
+export type Route =
+  | { name: 'room' }
+  | { name: 'shelf'; type: ItemType }
+  | { name: 'item'; type: ItemType; id: string }
+  | { name: 'notfound' };
+
+/** /shelf/projects, /shelf/vlogs, … */
+export const shelfRoute = (type: ItemType) => `/shelf/${typeToSegment[type]}`;
 
 export function parsePath(pathname: string): Route {
   const clean = pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '') || '/';
-  if (clean === '/') return { name: 'shelf' };
+  if (clean === '/') return { name: 'room' };
+  const sh = clean.match(/^\/shelf\/([a-z]+)$/);
+  if (sh) return segmentToType[sh[1]] ? { name: 'shelf', type: segmentToType[sh[1]] } : { name: 'notfound' };
   const m = clean.match(/^\/([a-z]+)\/([a-z0-9-]+)$/);
   if (m && segmentToType[m[1]]) return { name: 'item', type: segmentToType[m[1]], id: m[2] };
   return { name: 'notfound' };

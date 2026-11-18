@@ -60,16 +60,6 @@ export function initShelf(root: HTMLElement): ShelfAPI {
   const descMask = h('div', 'bc-desc-mask');
   headLeft.append(nameMask, descMask);
   const headRight = h('div', 'bc-head__right');
-  const tabsEl = h('div', 'bc-tabs');
-  tabsEl.setAttribute('role', 'group');
-  tabsEl.setAttribute('aria-label', 'Shelves');
-  const tabs = shelves.map((s, i) => {
-    const b = h('button', 'bc-tab t-label', s.label);
-    b.type = 'button';
-    b.dataset.i = String(i);
-    tabsEl.append(b);
-    return b;
-  });
   const modesEl = h('div', 'bc-tabs bc-modes');
   modesEl.setAttribute('role', 'group');
   modesEl.setAttribute('aria-label', 'View');
@@ -82,7 +72,7 @@ export function initShelf(root: HTMLElement): ShelfAPI {
     modeBtns[m].dataset.mode = m;
     modesEl.append(modeBtns[m]);
   }
-  headRight.append(tabsEl, modesEl);
+  headRight.append(modesEl); // the shelf tabs live in the header now
   head.append(headLeft, headRight);
 
   /* ---------- bookcase ---------- */
@@ -158,6 +148,7 @@ export function initShelf(root: HTMLElement): ShelfAPI {
   let activeIdx = lv.level;
   let levelTween: gsap.core.Tween | null = null;
   let interactive = true;
+  let onStage = true; // false while the room is showing
   const active = () => rows[activeIdx];
 
   /* layout (px) */
@@ -197,8 +188,9 @@ export function initShelf(root: HTMLElement): ShelfAPI {
 
     root.style.setProperty('--title-top', titleTop.toFixed(1) + 'px');
     root.style.setProperty('--cap-top', capTop.toFixed(1) + 'px');
-    root.style.setProperty('--fade-top-0', Math.max(0, hb - 24).toFixed(1) + 'px');
-    root.style.setProperty('--fade-top-1', (titleTop + 4).toFixed(1) + 'px');
+    // neighbouring shelves never show behind the name or subtitle: fully clear until below the header
+    root.style.setProperty('--fade-top-0', (hb + 4).toFixed(1) + 'px');
+    root.style.setProperty('--fade-top-1', Math.max(hb + 28, titleTop - 2).toFixed(1) + 'px');
     root.style.setProperty('--fade-bot-0', (ft - (mobile ? 64 : 44)).toFixed(1) + 'px');
     root.style.setProperty('--fade-bot-1', (ft - 2).toFixed(1) + 'px');
     const listTop = titleTop + headH + g2;
@@ -249,19 +241,6 @@ export function initShelf(root: HTMLElement): ShelfAPI {
   }
 
   function syncTabs() {
-    tabs.forEach((b, i) => b.setAttribute('aria-pressed', String(i === activeIdx)));
-    // keep the active tab visible in the (mobile) scrolling tab row
-    const row = headRight;
-    const t = tabs[activeIdx];
-    if (row.scrollWidth > row.clientWidth && t) {
-      const l = t.offsetLeft - row.offsetLeft;
-      const r = l + t.offsetWidth;
-      const pad = 16;
-      let to = row.scrollLeft;
-      if (l - pad < row.scrollLeft) to = l - pad;
-      else if (r + pad > row.scrollLeft + row.clientWidth) to = r + pad - row.clientWidth;
-      if (to !== row.scrollLeft) row.scrollTo({ left: Math.max(0, to), behavior: reducedMotion() ? 'auto' : 'smooth' });
-    }
     const m = active().mode;
     modeBtns.shelf.setAttribute('aria-pressed', String(m === 'shelf'));
     modeBtns.list.setAttribute('aria-pressed', String(m === 'list'));
@@ -276,7 +255,7 @@ export function initShelf(root: HTMLElement): ShelfAPI {
 
   /* ---------- moving between shelves ---------- */
   let settleLevel: Array<() => void> = [];
-  function activate(i: number, opts: { instant?: boolean } = {}): Promise<void> {
+  function activate(i: number, opts: { instant?: boolean; silent?: boolean } = {}): Promise<void> {
     i = clamp(i, 0, rows.length - 1);
     return new Promise<void>((resolve) => {
       if (i === activeIdx && Math.abs(lv.level - i) < 1e-3) return resolve();
@@ -287,6 +266,7 @@ export function initShelf(root: HTMLElement): ShelfAPI {
       const next = active();
       next.setActive(true, !!opts.instant);
       syncTabs();
+      if (!opts.silent) bus.emit('shelf:changed', { type: shelves[i].type });
       showTitle(i, dir, !!opts.instant);
       announce();
       setCursor('default');
@@ -347,10 +327,6 @@ export function initShelf(root: HTMLElement): ShelfAPI {
   });
 
   /* ---------- inputs ---------- */
-  tabsEl.addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-i]');
-    if (b && interactive) void activate(Number(b.dataset.i));
-  });
   modesEl.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-mode]');
     if (b && interactive) setMode(b.dataset.mode as Mode);
@@ -488,7 +464,7 @@ export function initShelf(root: HTMLElement): ShelfAPI {
       }
       return;
     }
-    if (!interactive) return;
+    if (!interactive || !onStage) return;
     const t = e.target as HTMLElement | null;
     if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
     if (t?.closest('.bc-head') && (e.key === 'Enter' || e.key === ' ')) return; // buttons handle themselves
@@ -558,6 +534,17 @@ export function initShelf(root: HTMLElement): ShelfAPI {
       const r = rows[ri];
       const idx = r.items.findIndex((i) => i.id === id);
       if (r.selectedIndex() !== idx) await r.select(idx, { instant });
+    },
+    activeType: () => shelves[activeIdx].type,
+    async showShelf(type, opts) {
+      const i = shelves.findIndex((s) => s.type === type);
+      if (i >= 0) await activate(i, { instant: !!opts?.instant, silent: true });
+    },
+    setStage(on) {
+      onStage = on;
+      root.classList.toggle('is-offstage', !on);
+      root.inert = !on;
+      if (on) measure();
     },
     setFilter(f: Filter) {
       if (f === 'all') return;

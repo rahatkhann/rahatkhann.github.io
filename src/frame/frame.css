@@ -42,32 +42,72 @@ html.is-detail-open .frame--header {
   --logo-fs: 26px;
 }
 .frame__left {
-  transition: padding-top var(--dur-shelf) var(--ease-out-expo);
   justify-self: start;
-  /* align with the cap height of the big name, not its line box */
-  padding-top: calc(var(--logo-fs) * 0.16);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  /* the RK mark lines up with the cap height of the big name */
+  padding-top: calc(var(--logo-fs) * 0.14 - 4px);
+  transition: padding-top var(--dur-shelf) var(--ease-out-expo);
 }
-/* ABOUT <-> CLOSE crossfade: both labels stacked in one grid cell */
-.frame__about {
-  display: inline-grid;
-  min-width: 64px;
+
+/* ---- RK monogram ---- */
+.rk-logo {
+  --rk: 44px;
+  display: block;
+  width: var(--rk);
+  height: var(--rk);
+  color: var(--c-accent);
+  text-decoration: none;
+  flex: none;
+}
+.rk-logo__svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.rk-logo__frame {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.rk-logo__text {
+  fill: currentColor;
+  font-family: var(--font-display);
+  font-size: 25px;
+  letter-spacing: -0.01em;
+}
+/* hover: the frame draws itself in again */
+@keyframes rk-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.rk-logo:hover .rk-logo__frame,
+.rk-logo:focus-visible .rk-logo__frame {
+  animation: rk-draw 700ms var(--ease-out-expo);
+}
+.rk-logo:hover {
+  color: var(--c-accent-hover);
+}
+
+/* CLOSE: only on detail pages, beside the mark */
+.frame__close {
   background: transparent;
-}
-.frame__swap {
-  grid-area: 1 / 1;
-  text-align: center;
-  transition: opacity var(--dur-fade) ease;
-}
-.frame__swap--close,
-.frame__about.is-close .frame__swap--about {
   opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--dur-fade) ease, visibility 0s linear var(--dur-fade), background-color var(--dur-fade) ease, color var(--dur-fade) ease;
 }
-.frame__about.is-close .frame__swap--close {
+html.is-detail-open .frame__close {
   opacity: 1;
-}
-.frame__about:hover {
-  background: var(--c-ink);
-  color: var(--c-paper);
+  visibility: visible;
+  transition-delay: 0s;
 }
 
 .frame__center {
@@ -105,14 +145,47 @@ html.is-detail-open .frame--header {
 }
 .frame__right {
   justify-self: end;
-  text-align: right;
-  padding-top: calc(var(--logo-fs) * 0.16 + 9px);
+  /* vertically centred on the RK mark */
+  padding-top: calc(var(--logo-fs) * 0.14 - 4px + 8px);
   transition: opacity var(--dur-fade) ease, padding-top var(--dur-shelf) var(--ease-out-expo);
 }
-html[data-view='detail'] .frame__right,
+html[data-view=detail] .frame__right,
 html.is-detail-open .frame__right {
   opacity: 0;
   visibility: hidden;
+}
+.frame-tabs {
+  display: flex;
+  align-items: stretch;
+}
+.frame-tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--c-rule);
+  margin-left: -1px;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--c-ink);
+  background: var(--c-paper);
+  transition: background-color var(--dur-fade) ease, color var(--dur-fade) ease, border-color var(--dur-fade) ease;
+}
+.frame-tab:first-child {
+  margin-left: 0;
+}
+.frame-tab:hover {
+  background: color-mix(in srgb, var(--c-paper) 88%, var(--c-ink));
+}
+.frame-tab.is-active {
+  position: relative;
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+  color: var(--c-on-accent);
+}
+.frame-tab:focus-visible {
+  position: relative;
+  z-index: 1;
 }
 
 .frame__links {
@@ -165,20 +238,53 @@ html.is-detail-open .frame__right {
     align-items: center;
     gap: var(--space-1);
   }
-  .frame__right {
-    display: none;
-  }
   .frame--header {
     --logo-fs: 40px;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: 'left center .' 'tabs tabs tabs';
+    row-gap: var(--space-3);
+  }
+  .frame__left {
+    grid-area: left;
+    padding-top: 2px;
+  }
+  .frame__center {
+    grid-area: center;
+  }
+  .rk-logo {
+    --rk: 36px;
+  }
+  .rk-logo__text {
+    font-size: 25px;
+  }
+  .frame__close {
+    position: absolute;
+    top: calc(var(--layout-frame-pad-mobile) + 36px + var(--space-2));
+    left: var(--layout-frame-pad-mobile);
+  }
+  .frame__right {
+    grid-area: tabs;
+    justify-self: stretch;
+    padding-top: 0;
+    margin-inline: calc(var(--layout-frame-pad-mobile) * -1);
+  }
+  .frame-tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-inline: var(--layout-frame-pad-mobile);
+  }
+  .frame-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .frame-tab {
+    min-height: var(--layout-tap-target);
+    padding-inline: var(--space-4);
+    flex: 1 0 auto;
+    justify-content: center;
   }
   .frame__subtitle {
     font-size: 8px;
     letter-spacing: 0.1em;
-  }
-  .frame__about {
-    min-width: var(--layout-tap-target);
-    padding-left: var(--space-2);
-    padding-right: var(--space-2);
   }
   .frame__copy {
     font-size: 9px;
@@ -189,9 +295,8 @@ html.is-detail-open .frame__right {
 }
 
 @media (pointer: coarse) {
-  .frame__about {
+  .frame__close {
     min-height: var(--layout-tap-target);
-    min-width: var(--layout-tap-target);
   }
   .frame__link {
     display: inline-flex;
@@ -210,7 +315,7 @@ html.is-detail-open .frame__right {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .frame__swap,
+  .frame__close,
   .frame--footer,
   .frame__right {
     transition-duration: 1ms;
@@ -218,7 +323,7 @@ html.is-detail-open .frame__right {
 }
 
 @media (forced-colors: active) {
-  .frame__about {
+  .frame-tab {
     border-color: ButtonText;
   }
 }

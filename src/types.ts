@@ -117,7 +117,6 @@ export interface SiteConfig {
   name: string;
   nameAlt: string;
   subtitle: string; // "ELECTRICAL & COMPUTER ENGINEERING · USC"
-  tagline: string;
   bio: string;
   location: string;
   currently: string;
@@ -153,6 +152,11 @@ export interface ShelfAPI {
   /** Select an item; switches filter to 'all' if the item is not in the current filter. */
   selectById(id: string, opts?: { instant?: boolean }): Promise<void>;
   setFilter(f: Filter): void;
+  /** Make a shelf the active one (router-driven: does not emit shelf:changed). */
+  showShelf(type: ItemType, opts?: { instant?: boolean }): Promise<void>;
+  activeType(): ItemType;
+  /** The bookcase is on stage (shelf/detail views) or hidden behind the room. */
+  setStage(on: boolean): void;
   /** Tilt (deg) of the selected face: -3.5 on the shelf, 0 for a list-row thumbnail. */
   selectedTilt(): number;
   /** Move keyboard focus back to the selected item (after the detail closes). */

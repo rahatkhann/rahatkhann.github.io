@@ -11,6 +11,11 @@
   --sh-edge: var(--layout-frame-pad);
 }
 
+/* hidden behind the room (the router crossfades opacity, then flips this) */
+.sh-root.is-offstage {
+  visibility: hidden;
+}
+
 /* ================================================================ bookcase */
 .bc-case {
   position: absolute;
@@ -508,17 +513,16 @@
     --sh-edge: var(--layout-frame-pad-mobile);
   }
   .bc-head {
-    left: 0;
-    right: 0;
-    flex-direction: column;
-    align-items: stretch;
+    left: var(--layout-frame-pad-mobile);
+    right: var(--layout-frame-pad-mobile);
+    align-items: flex-end;
     gap: var(--space-3);
   }
   .bc-head__left {
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-1);
-    padding-inline: var(--layout-frame-pad-mobile);
+    flex: 1 1 auto;
   }
   .bc-name {
     font-size: 40px;
@@ -528,13 +532,11 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: calc(100vw - var(--layout-frame-pad-mobile) * 2);
+    max-width: calc(100vw - var(--layout-frame-pad-mobile) * 2 - 150px);
   }
   .bc-head__right {
-    padding: 0 var(--layout-frame-pad-mobile);
-    overflow-x: auto;
-    scrollbar-width: none;
-    gap: var(--space-3);
+    padding: 0;
+    flex: none;
   }
   .bc-head__right::-webkit-scrollbar {
     display: none;

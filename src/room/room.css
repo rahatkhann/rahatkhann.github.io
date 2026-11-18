@@ -1,0 +1,11 @@
+/* The room (opening screen). */
+.room {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-shelf) + 1);
+  overflow: hidden;
+  background: var(--c-paper);
+}
+.room.is-offstage {
+  visibility: hidden;
+}

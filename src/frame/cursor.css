@@ -54,6 +54,14 @@
 .cursor[data-state='hover'] .cursor__ring {
   transform: scale(1.25);
 }
+.cursor[data-state='dot'] .cursor__ring {
+  transform: scale(0.2);
+  opacity: 0;
+}
+.cursor[data-state='dot'] .cursor__dot {
+  transform: scale(2); /* 4px → 8px */
+  background: var(--c-accent);
+}
 .cursor[data-state='open'] .cursor__ring {
   transform: scale(1.78);
   opacity: 0;

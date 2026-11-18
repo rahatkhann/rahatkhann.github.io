@@ -1,5 +1,22 @@
 # Progress
 
+## In progress: "My room" opening screen (started 2026-11-17)
+Spec: the user's "Big update: illustrated my room" brief (header fixes, routes, room art, interactions, room→shelf zoom, ambient animations, QA).
+
+| Step | Status |
+|---|---|
+| 1. Header fixes (RK monogram + favicon, tabs top-right, no ABOUT/tagline, header fade, dot cursor) | done |
+| 2. Routes (`/` room, `/shelf/<name>`, close → its shelf, Esc on shelf → room) | done |
+| 3. Static room illustration (3 passes, screenshots) | next |
+| 4. Wait for the user's "go" after the static room | — |
+| 5. Interactions + room → shelf zoom | — |
+| 6. Ambient animations + intro | — |
+| 7. Final QA | — |
+
+**Next step:** draw the static room in `src/room/` (inline SVG: `defs.ts` patterns, one module per object, config in `content/room.json`). `src/room/index.ts` already has the final `RoomAPI` (setStage / zoomIn / zoomOut) with crossfade placeholders; the router uses it.
+
+To resume after a cut-off: read this file and `git log --oneline -10`, run `npm run dev`, open http://localhost:5173.
+
 ## Status (2026-11-17): base skeleton complete
 
 Everything is merged into `main`. The agent worktrees and branches have been removed. Nothing has been pushed and there is no remote yet.

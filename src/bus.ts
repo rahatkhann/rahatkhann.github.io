@@ -1,5 +1,8 @@
 /** Tiny typed event bus. All cross-module communication goes through here. */
-import type { CursorState, Filter } from './types';
+import type { CursorState, Filter, ItemType } from './types';
+
+export type View = 'room' | 'shelf' | 'detail';
+export type NavTarget = { to: 'room' } | { to: 'shelf'; type: ItemType; select?: string };
 
 export interface Events {
   /** Selection changed on the shelf. source = how it happened. */
@@ -17,6 +20,12 @@ export interface Events {
   'view:mode': { mode: 'shelf' | 'list' };
   /** Open the accessible "list all" index (footer link). */
   'index:open': Record<string, never>;
+  /** Request navigation (RK logo, header tabs, room objects). The router owns the URL. */
+  'nav:go': NavTarget;
+  /** Where the app is now (header tabs + RK logo follow this). */
+  'nav:state': { view: View; shelf: ItemType | null };
+  /** The bookcase changed its active shelf by itself (↑/↓, wheel, swipe, dimmed-shelf click). */
+  'shelf:changed': { type: ItemType };
 }
 
 type Handler<T> = (payload: T) => void;

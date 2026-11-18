@@ -7,6 +7,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Content, Item } from '../src/types';
+import { shelfRoute } from '../src/routes';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const dist = (...p: string[]) => join(ROOT, 'dist', ...p);
@@ -36,7 +37,7 @@ const homeDesc = trim(site.seoDescription || site.bio);
 const pages: Page[] = [
   {
     path: '/',
-    title: `${site.name} — The Collection`,
+    title: `${site.name} — The Room`,
     description: homeDesc,
     image: abs('/generated/og/site.png'),
     type: 'website',
@@ -52,6 +53,15 @@ const pages: Page[] = [
       sameAs: [links.github, links.linkedin, links.x].filter((u) => u && !/TODO/.test(u)),
     },
   },
+  ...site.shelves.map(
+    (s): Page => ({
+      path: shelfRoute(s.type),
+      title: `${s.label} — ${site.name}`,
+      description: trim(`${s.label}: ${items.filter((i) => i.type === s.type).map((i) => i.title).join(', ')}. ${s.description}`),
+      image: abs('/generated/og/site.png'),
+      type: 'website',
+    }),
+  ),
   ...items.map(
     (it: Item): Page => ({
       path: it.route,
@@ -85,6 +95,7 @@ function metaBlock(p: Page): string {
 }
 
 function noscript(p: Page): string {
+  const shelvesList = site.shelves.map((s) => `<li><a href="${esc(shelfRoute(s.type))}">${esc(s.label)}</a></li>`).join('');
   const list = items.map((i) => `<li><a href="${esc(i.route)}">${esc(i.title)}</a> — ${esc(i.subtitle)}</li>`).join('');
   const ext = [
     ['GitHub', links.github],
@@ -101,6 +112,8 @@ function noscript(p: Page): string {
         <h1>${esc(p.path === '/' ? site.name : p.title)}</h1>
         <p>${esc(p.description)}</p>
         <p>${ext}</p>
+        <h2>The shelves</h2>
+        <ul>${shelvesList}</ul>
         <h2>The collection</h2>
         <ul>${list}</ul>
         <p>This site is best viewed with JavaScript enabled.</p>

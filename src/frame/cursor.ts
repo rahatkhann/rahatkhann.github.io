@@ -30,8 +30,9 @@ export function initCursor(root: HTMLElement): void {
   let outside = false;
   let raf = 0;
 
+  /** Over labels (links, buttons, tabs) the cursor shrinks to a dot so it never covers the text. */
   const render = () => {
-    const state: CursorState = busState === 'default' && autoHover ? 'hover' : busState;
+    const state: CursorState | 'dot' = busState === 'open' || busState === 'hidden' ? busState : autoHover ? 'dot' : busState;
     cursor.dataset.state = state;
     cursor.classList.toggle('is-away', outside || !seen);
   };
@@ -67,7 +68,8 @@ export function initCursor(root: HTMLElement): void {
       }
       outside = false;
       const t = e.target as Element | null;
-      const h = !!t?.closest?.('a, button, [role="button"], summary');
+      // 3D shelf items and room objects drive their own states (OPEN disc / ring), labels get the dot
+      const h = !!t?.closest?.('a, button, [role="button"], summary') && !t?.closest?.('.sh-box, [data-cursor="open"]');
       if (h !== autoHover) autoHover = h;
       render();
       wake();
