@@ -91,7 +91,7 @@ export const layout: Layout = {
     plant: { x: PLANT_SHELF.x + PLANT_SHELF.w / 2 - 4, y: PLANT_SHELF.y + 1, s: 0.6 },
     // the desk, left → right (the laptop and chair centred under the window)
     lamp: { x: 91, y: 637, s: 0.9 },
-    iron: { x: 123, y: 639, s: 0.85 },
+    iron: { x: 125, y: 639, s: 0.85 },
     rpi: { x: 188, y: DESK_TOP, s: 0.9 },
     laptop: { x: 312, y: DESK_TOP, s: 1.7 },
     envelope: { x: 443, y: 631, s: 1.5 },
