@@ -1,14 +1,36 @@
 # Progress
 
-## Next: "Room interactivity" update (brief received 2026-11-17), **plan shown, waiting for "go"**
-This brief replaces steps 5-7 of the section below. It covers a welcome screen with the door, the shelf zoom fix, readability, art cleanup and wall decor, interactive objects (window weather and scenery, lights, TV, turntable music, laptop terminal, corkboard notes, small interactions), performance, accessibility and mobile.
+## In progress: "Room interactivity" update (brief received 2026-11-17)
+This brief replaces steps 5–7 of the "My room" section below. It covers:
+- a welcome screen with the door;
+- the shelf zoom fix and readability;
+- art cleanup and wall decor;
+- interactive objects;
+- performance, accessibility and mobile.
 
-Process:
-1. Plan, then wait for "go".
-2. Main session: art cleanup and new static art (lamp, back panel, fuller shelves, Liverpool-style jersey, pirate flag, radio, turntable, wall clock, desk drawer). Commit.
-3. Main session: shared interfaces (state store, object registry with hover/tag/touch/focus, camera, panel/sheet, audio manager, room.json schema, bus events). Commit.
-4. Four sonnet agents on worktrees: (1) welcome + nav + readability + print-in intro, (2) window + lights, (3) media, (4) desk + board + small interactions. Merge one at a time and commit after each.
-5. Final QA with screenshots at 1440 and 390, then update PROGRESS and commit.
+| Step | Status |
+|---|---|
+| 1. Plan (user said "go") | done |
+| 2. Art cleanup + wall decor (lamp, back panel, fuller shelves, plates, jersey, flag, radio, clock, drawer, console + turntable) | done (4d4e728) |
+| 3. Shared core: `src/room/{state,objects,camera,panel,ambient,ctx}.ts`, `src/audio/index.ts`, room.json schema, bus events | done (a7b5775) |
+| 4. Four agents (Sonnet, each on its own worktree), merged one at a time | **in progress** |
+| 5. Final QA: screenshots, mouse/keyboard/touch, reduced motion | — |
+
+**Agent split.** Each agent owns its own files, and shared files only get small additive changes, which the agent must report. Each agent's branch lives under `.claude/worktrees/`.
+- **A. Welcome + navigation**
+  - Code: `src/welcome/*`, `features/nav.ts`, `room/intro.ts`, router/routes/main, `frame/*`, `shelf/*`, detail css.
+  - Work: welcome door, real shelf zoom, back to room, readability, Room guide, the print-in intro, book slide-out, mobile layout.
+- **B. Window + lights**
+  - Code: `features/window.ts`, `art/base.ts`, `art/sky.ts`.
+  - Work: curtains, weather + scenery knobs, live LA weather, sky, pendant + desk lamp, night palette.
+- **C. Media**
+  - Code: `features/media.ts`, `art/media.ts`, `src/audio/*`.
+  - Work: TV on/off + channels, VCR clock, turntable + player panel, Web Audio loop, the `#frame-sound` toggle.
+- **D. Desk + board**
+  - Code: `features/desk.ts`, `src/room/terminal/*`, `src/room/notes/*`, `art/desk.ts`, `art/right.ts`, `art/wall.ts`.
+  - Work: the terminal, corkboard notes, and all the small interactions plus desk ambient (steam, smoke, LED, trace, code scroll, clock, sway).
+
+**Exact next step.** Wait for the agents, then merge their branches into main in the order A, B, C, D. After each merge: typecheck, take screenshots, commit. Then run the final QA.
 
 ## In progress: "My room" opening screen (started 2026-11-17)
 Spec: the user's "Big update: illustrated my room" brief (header fixes, routes, room art, interactions, room→shelf zoom, ambient animations, QA).
