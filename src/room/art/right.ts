@@ -46,7 +46,7 @@ export function corkboard(): string {
   const frame = `M${x} ${y}h${w}v${h}h${-w}ZM${x + 10} ${y + 10}v${h - 20}h${w - 20}v${-(h - 20)}Z`;
   const cork = R(x + 10, y + 10, w - 20, h - 20);
   const card = (cx: number, cy: number, cw: number, chh: number, rot: number, inner: string, colr: string = PAPER, ctl = '') =>
-    `<g transform="rotate(${rot} ${cx} ${cy})"${ctl ? ` data-ctl="${ctl}"` : ''}>${fill(R(cx - cw / 2, cy - chh / 2, cw, chh), colr)}${ink(R(cx - cw / 2, cy - chh / 2, cw, chh), 0.8)}${inner}</g>`;
+    `<g${ctl ? ` data-ctl="${ctl}"` : ''}><g transform="rotate(${rot} ${cx} ${cy})">${fill(R(cx - cw / 2, cy - chh / 2, cw, chh), colr)}${ink(R(cx - cw / 2, cy - chh / 2, cw, chh), 0.8)}${inner}</g></g>`;
   const pin = (px: number, py: number, c: string) => `<circle cx="${px}" cy="${py}" r="3" fill="${c}" stroke="${INK}" stroke-width=".7"/>`;
   const scribble = (cx: number, cy: number, wdt: number, rows: number) => {
     let d = '';
@@ -92,11 +92,12 @@ export function ball(): string {
     const ox = cx + 2 + Math.sin(a + 0.63) * 30, oy = cy - 2 - Math.cos(a + 0.63) * 30;
     outer += pent(ox, oy, 7, i * 72 + 36);
   }
-  const col = fill(E(cx, cy, r, r), PAPER);
+  const col = `<g class="ball-roll">${fill(E(cx, cy, r, r), PAPER)}</g>`;
   const inkL =
-    hatch(E(cx + 2, cy + r + 2, r * 1.1, 5), 'x45') +
-    `<clipPath id="ball-clip"><path d="${E(cx, cy, r, r)}"/></clipPath><g clip-path="url(#ball-clip)">${hatch(centre + outer, 'x45d')}${ink(centre + outer, 0.9)}${ink(seams, 0.8)}${hatch(`M${cx + 10} ${cy - r}a${r} ${r} 0 0 1 0 ${2 * r}h30v${-2 * r}Z`, 'h45')}</g>` +
-    ink(E(cx, cy, r, r), 1.5);
+    hatch(E(cx + 2, cy + r + 2, r * 1.1, 5), 'x45', 'class="ball-shadow"') +
+    `<g class="ball-roll"><clipPath id="ball-clip"><path d="${E(cx, cy, r, r)}"/></clipPath><g clip-path="url(#ball-clip)">${hatch(centre + outer, 'x45d')}${ink(centre + outer, 0.9)}${ink(seams, 0.8)}${hatch(`M${cx + 10} ${cy - r}a${r} ${r} 0 0 1 0 ${2 * r}h30v${-2 * r}Z`, 'h45')}</g>` +
+    ink(E(cx, cy, r, r), 1.5) +
+    `</g>`;
   return obj('ball', col, inkL, '', E(cx, cy, r, r));
 }
 
@@ -129,10 +130,10 @@ export function plant(): string {
     veins += l.veins;
   }
   stems += ink(`M1578 784Q1574 720 1556 650M1580 784Q1584 700 1562 612M1582 784Q1596 720 1606 656`, 0.9);
-  const col = fill(pot, SPOT.ochre) + fill(rim, SPOT.ochre) + fill(shapes, PAPER);
+  const col = fill(pot, SPOT.ochre) + fill(rim, SPOT.ochre) + `<g class="leaves">${fill(shapes, PAPER)}</g>`;
   const ko = pot + rim;
-  const inkL = hatch(pot, 'h45') + ink(pot, 1.3) + hatch(rim, 'h45d') + ink(rim, 1.3) + stems + hatch(shapes, 'stip') + ink(shapes, 1.1) + ink(veins, 0.5);
-  return obj('plant', col, `<g class="leaves">${inkL}</g>`, 'data-sway', ko);
+  const inkL = hatch(pot, 'h45') + ink(pot, 1.3) + hatch(rim, 'h45d') + ink(rim, 1.3) + `<g class="leaves">${stems + hatch(shapes, 'stip') + ink(shapes, 1.1) + ink(veins, 0.5)}</g>`;
+  return obj('plant', col, inkL, 'data-sway', ko);
 }
 
 export { L };

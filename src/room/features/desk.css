@@ -1,0 +1,18 @@
+/* Desk + board: small bits of the illustration that script adds on the fly. */
+.room-svg .water-drop,
+.room-svg .smoke-puff,
+.room-svg .board-notes {
+  pointer-events: none;
+}
+.room-svg .hit {
+  fill: #000;
+  fill-opacity: 0;
+  stroke: none;
+}
+/* the globe can be dragged with a mouse */
+.room-svg [data-obj="globe"] {
+  touch-action: manipulation;
+}
+.room-svg [data-obj="globe"].is-dragging {
+  cursor: grabbing;
+}
