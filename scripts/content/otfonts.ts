@@ -15,7 +15,6 @@ async function load(file: string, axes?: Record<string, number>): Promise<Font> 
   const buf = readFileSync(join(ROOT, 'node_modules', file));
   const out = await subsetFont(buf, GLYPHS, {
     targetFormat: 'sfnt',
-    keepFeatures: ['kern'],
     ...(axes ? { variationAxes: axes } : {}),
   });
   return opentype.parse(out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength) as ArrayBuffer);
