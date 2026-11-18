@@ -8,10 +8,29 @@ The user picked layout **C**. Lock it in (A/B/C switch removed), then the change
 | Step | Status |
 |---|---|
 | 1. Layout on C: bookcase centred under the name; scene ≤ 94vw / 1760px; flags as a matched pair; plant moved; envelope 1.5×; chai mug (+ terminal `chai`); pendant cord clear of the header; rug above the footer; leftover step-7 items | done (a307ca9) |
-| 2. Cursor: 10px burgundy dot at the pointer + small OPEN pill offset below-right (flips at edges); ring stays 24px | done (this commit) |
-| 3. Soccer ball: 2D floor physics (kick from the clicked side, flick by drag, rolling = distance / radius, friction, bounces, perspective scale, collisions, idle return, 120Hz fixed step + interpolation) | — |
+| 2. Cursor: 10px burgundy dot at the pointer + small OPEN pill offset below-right (flips at edges); ring stays 24px | done (06f3a23) |
+| 3. Soccer ball: 2D floor physics (kick from the clicked side, flick by drag, rolling = distance / radius, friction, bounces, perspective scale, collisions, idle return, 120Hz fixed step + interpolation) | done (this commit) |
 | 4. Kitten (room.json colour + name; behaviour state machine; pet / wake; terminal cat, pet, feed; food bowl) | — |
 | 5. QA: 1440 / 1920 / 390 screenshots, recorded ball kick + kitten behaviours, cursor never covers, no overlaps | — |
+
+**Step 3 notes (ball).** `src/room/features/ball.ts` replaces the old kick in `desk.ts`.
+- **State.** The floor plane is (x, y) in scene units, where y is the screen y of the contact point. The ball also has a hop height h and a spin angle a.
+- **Kick and flick.**
+  - Click kicks away from the side you clicked. Power is 260–900 units/s and grows towards the rim. Depth moves are ×0.26, because the floor is foreshortened. A kick past 55% of the radius also hops.
+  - Press, drag and release flicks it with the gesture's velocity over its last 90ms (capped at 1150). The click that follows a flick is ignored.
+  - The ball has `touch-action: none`.
+  - Keyboard, guide and terminal kicks come from a random side.
+- **Motion.**
+  - Rolling friction: proportional (0.85/s) plus constant (34 u/s²).
+  - Hops: gravity 1900, restitution 0.42, with a soft click on each landing when sound is on.
+  - The angle follows the distance (Δa = distance / r·k).
+  - Only `.ball-spin` (the pattern) rotates. `.ball-roll` translates and scales (perspective k = f(y)/f(home), f = (y − 420)/420), so the shading keeps its light. The paper knockout and the shadow move with it, and the shadow shrinks and fades as it hops.
+- **Collisions.** It bounces off the room bounds (x 24–1736, y 850–968; the front edge only damps) and off footprints at restitution 0.55: desk pedestal and leg, chair, bookcase base, TV cabinet, and the kitten's bowl.
+- **Loop.** A fixed 120Hz step with an accumulator; frames draw the state interpolated between the last two steps. It runs on `ambient.tick` only while moving, so it pauses with a hidden tab or the room off stage.
+- **Idle.** 6s after it stops, it steers home at up to 95 u/s and arrives gently.
+- **Reduced motion:** a 3-unit nudge and a small turn in place, then back.
+- **Kitten hook:** `ballApi()` → `pos()`, `push(vx, vy, hop)`, `home`.
+- **QA.** `node scripts/qa/ball.mjs <base> .cache/qa` records `video/ball.webm` and logs directions plus per-frame steps. At 1440 (60Hz) the frame dt is 16.7 at p50 and 16.8 at p99, with no jumps (the max step of 10px matches the top speed).
 
 **Step 2 notes (cursor).** `src/frame/cursor.ts` + `cursor.css`.
 - The OPEN disc is gone. In the `open` state the ring fades out, the 4px dot grows to a 10px burgundy dot, and the follow lag is switched off, so the dot sits exactly on the pointer (checked: dot centre = pointer).

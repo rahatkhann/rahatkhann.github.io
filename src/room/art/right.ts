@@ -95,7 +95,8 @@ export function ball(): string {
   const col = `<g class="ball-roll">${fill(E(cx, cy, r, r), PAPER)}</g>`;
   const inkL =
     hatch(E(cx + 2, cy + r + 2, r * 1.1, 5), 'x45', 'class="ball-shadow"') +
-    `<g class="ball-roll"><clipPath id="ball-clip"><path d="${E(cx, cy, r, r)}"/></clipPath><g clip-path="url(#ball-clip)">${hatch(centre + outer, 'x45d')}${ink(centre + outer, 0.9)}${ink(seams, 0.8)}${hatch(`M${cx + 10} ${cy - r}a${r} ${r} 0 0 1 0 ${2 * r}h30v${-2 * r}Z`, 'h45')}</g>` +
+    // .ball-roll moves + scales (perspective); only .ball-spin turns, so the shading keeps its light
+    `<g class="ball-roll"><clipPath id="ball-clip"><path d="${E(cx, cy, r, r)}"/></clipPath><g clip-path="url(#ball-clip)"><g class="ball-spin">${hatch(centre + outer, 'x45d')}${ink(centre + outer, 0.9)}${ink(seams, 0.8)}</g>${hatch(`M${cx + 10} ${cy - r}a${r} ${r} 0 0 1 0 ${2 * r}h30v${-2 * r}Z`, 'h45')}</g>` +
     ink(E(cx, cy, r, r), 1.5) +
     `</g>`;
   return obj('ball', col, inkL, '', E(cx, cy, r, r));

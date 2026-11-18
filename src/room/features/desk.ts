@@ -18,6 +18,7 @@ import { CLOCK } from '../art/wall';
 import { baseRect } from '../camera';
 import type { RoomCtx } from '../ctx';
 import { initBoard } from '../notes/board';
+import { initBall } from './ball';
 
 const SPOT_BURGUNDY_TINT = '#C79AA3';
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -526,81 +527,9 @@ export function init(ctx: RoomCtx): void {
   }
 
   /* =====================================================================
-   * Soccer ball: kick it; a little physics, then it rolls back
+   * Soccer ball: floor physics (features/ball.ts)
    * ===================================================================== */
-  {
-    const rolls = all('[data-obj="ball"] .ball-roll');
-    const shadows = all('[data-obj="ball"] .ball-shadow');
-    const R = 34, CX = 1296, CY = 906;
-    const s = { x: 0, y: 0, vx: 0, vy: 0, rot: 0 };
-    let running = false, comeBack: gsap.core.Tween | gsap.core.Timeline | null = null, jumped = false;
-    const draw = () => {
-      gsap.set(rolls, { x: s.x, y: s.y, rotation: s.rot, svgOrigin: `${CX} ${CY}` });
-      gsap.set(shadows, { x: s.x, opacity: Math.max(0.35, 1 + s.y / 220) });
-    };
-    const step = (_t: number, dt: number) => {
-      const d = Math.min(dt / 1000, 0.05);
-      const px = s.x;
-      s.vy += 1700 * d;
-      s.y += s.vy * d;
-      s.x += s.vx * d;
-      if (s.y >= 0) {
-        s.y = 0;
-        if (s.vy > 90) s.vy *= -0.5;
-        else s.vy = 0;
-        s.vx *= 1 - 0.9 * d; // rolling friction
-      }
-      if (s.x < -760) {
-        s.x = -760;
-        s.vx = Math.abs(s.vx) * 0.6;
-      } else if (s.x > 250) {
-        s.x = 250;
-        s.vx = -Math.abs(s.vx) * 0.6;
-      }
-      s.rot += ((s.x - px) / R) * (180 / Math.PI);
-      draw();
-      if (s.y === 0 && s.vy === 0 && Math.abs(s.vx) < 14) {
-        gsap.ticker.remove(step);
-        running = false;
-        s.vx = 0;
-        // settle: roll back to where it started
-        const from = s.x;
-        const back = { p: 0 };
-        comeBack = gsap.to(back, {
-          p: 1,
-          duration: Math.min(2.4, 0.6 + Math.abs(from) / 420),
-          delay: 1,
-          ease: 'power2.inOut',
-          onUpdate: () => {
-            const nx = from * (1 - back.p);
-            s.rot += ((nx - s.x) / R) * (180 / Math.PI);
-            s.x = nx;
-            draw();
-          },
-        });
-      }
-    };
-    reg({
-      id: 'ball',
-      aria: 'Soccer ball: kick it',
-      act: () => {
-        if (!rolls.length) return;
-        if (!animated()) {
-          jumped = !jumped;
-          s.x = jumped ? -160 : 0;
-          s.rot = jumped ? -300 : 0;
-          return draw();
-        }
-        comeBack?.kill();
-        s.vx = (s.x < -300 ? 1 : -1) * rnd(300, 430);
-        s.vy = -rnd(380, 520);
-        if (!running) {
-          running = true;
-          gsap.ticker.add(step);
-        }
-      },
-    });
-  }
+  initBall(ctx, reg);
 
   /* =====================================================================
    * Plant: water it; sways gently

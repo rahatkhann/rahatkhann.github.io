@@ -62,6 +62,8 @@ export interface Layout {
   desk: { x: number; w: number };
   /** The small wall shelf the plant stands on (scene units: left, top, width). */
   plantShelf: { x: number; y: number; w: number };
+  /** The kitten's food bowl on the floor (scene units: centre x, contact y, width). */
+  bowl?: { x: number; y: number; w: number };
   place: Record<string, Place>;
   /** Phones: the scene x the pannable view centres on at first (the hero). */
   focusX: number;
@@ -77,6 +79,7 @@ export const layout: Layout = {
   bookcase: { x: SCENE_W / 2 - BOOKCASE_W / 2, w: BOOKCASE_W },
   desk: { x: 14, w: 570 },
   plantShelf: PLANT_SHELF,
+  bowl: { x: 1196, y: 884, w: 40 },
   focusX: 312,
   artTop: 70,
   place: {
