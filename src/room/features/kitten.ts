@@ -61,6 +61,7 @@ function waypoints(): Record<string, Spot> {
     floorR: floor(1262, 918),
     bowl: floor(bowl.x + bowl.w / 2 + 12, bowl.y - 3),
     tvF: floor(1468, 908),
+    pack: floor(toScene('backpack', 72, 0)[0], toScene('backpack', 0, 0)[1] + 26), // beside the backpack
     chair: { x: chairSeat[0], y: chairSeat[1], depth: 893, surface: 'chair' },
     deskL: desk(layout.desk.x + 112),
     deskKb: desk(kb[0] + 6),
@@ -78,6 +79,8 @@ const EDGES: [string, string, 'walk' | 'jump'][] = [
   ['rug', 'floorR', 'walk'],
   ['floorR', 'bowl', 'walk'],
   ['floorR', 'tvF', 'walk'],
+  ['floorR', 'pack', 'walk'],
+  ['rug', 'pack', 'walk'],
   ['chairF', 'chair', 'jump'],
   ['chair', 'deskKb', 'jump'],
   ['deskL', 'deskKb', 'walk'],
@@ -221,14 +224,14 @@ export function init(ctx: RoomCtx): void {
       name: 'sleep',
       w: () => 2.2 * sleepy(),
       plan: () => {
-        const spot = pick(['rug', 'chair', 'tv', 'rug']);
+        const spot = pick(['rug', 'chair', 'tv', 'rug', 'pack']);
         return [...travel(spot), act('sleep', 'breathe', rnd(18, 38)), act('stretch', 'none', 3.2), act('sit', 'blink', rnd(2, 4))];
       },
     },
     {
       name: 'groom',
       w: () => 2,
-      plan: () => [...travel(pick(['rug', 'floorR', 'chair', 'sill', 'floorL'])), act('sit', 'groom', rnd(8, 16))],
+      plan: () => [...travel(pick(['rug', 'floorR', 'chair', 'sill', 'floorL', 'pack'])), act('sit', 'groom', rnd(8, 16))],
     },
     { name: 'stretch', w: () => (k.surface === 'floor' ? 0.8 : 0.3), plan: () => [act('stretch', 'none', rnd(3, 4.5)), act('sit', 'blink', rnd(3, 6))] },
     { name: 'sill', w: () => 1.5 / sleepy(), plan: () => [...travel('sill'), act('sit', 'watch', rnd(12, 28), -1)] },
@@ -250,7 +253,7 @@ export function init(ctx: RoomCtx): void {
         ...route('deskR', 'floorM').map((e) => ({ kind: 'move' as const, to: W[e.to], jump: e.jump, node: e.to })),
       ],
     },
-    { name: 'loaf', w: () => 1.8 * Math.sqrt(sleepy()), plan: () => [...travel(pick(['rug', 'floorL', 'tv', 'chair'])), act('loaf', 'blink', rnd(10, 24))] },
+    { name: 'loaf', w: () => 1.8 * Math.sqrt(sleepy()), plan: () => [...travel(pick(['rug', 'floorL', 'tv', 'chair', 'pack'])), act('loaf', 'blink', rnd(10, 24))] },
     { name: 'wander', w: () => 1, plan: () => [...travel(pick(['floorL', 'floorM', 'floorR', 'tvF', 'rug'])), act('sit', 'blink', rnd(5, 8))] },
   ];
   let lastName = '';
@@ -676,7 +679,7 @@ export function init(ctx: RoomCtx): void {
     id: 'kitten',
     el: objEl,
     label,
-    aria: () => (task?.kind === 'act' && task.pose === 'sleep' ? `${label} is asleep. Pet to wake` : `${label}: pet`),
+    aria: () => (task?.kind === 'act' && task.pose === 'sleep' ? `${label} is asleep: pet to wake` : `Pet ${label}`),
     act: pet,
   });
 

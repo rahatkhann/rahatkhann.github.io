@@ -1,8 +1,28 @@
 # Progress
 
-> **Resume here.** Brief "Room refinement, part 2" (received 2026-11-18). Read the section below, then `git log --oneline -10`. Dev: `npm run dev`; QA: `node scripts/qa/room.mjs http://localhost:5173 .cache/qa/r2 <tag>` (screenshots at 1440/1920/390 + a centring/overlap/cord/rug report).
+> **Resume here.** The latest brief, "Small room tweaks", is done (see below). Before that: "Room refinement, part 2". Dev: `npm run dev`; QA: `node scripts/qa/room.mjs http://localhost:5173 .cache/qa/r2 <tag>` (screenshots at 1440/1920/390 + a centring/overlap/cord/rug report).
 
-## In progress: "Room refinement, part 2" (brief received 2026-11-18)
+## Done: "Small room tweaks" (brief received 2026-11-18)
+Keep everything else as is; commit when done; never push.
+- **Happy.** `room.json → kitten` is now `{ "name": "Happy", "color": "smoky" }`.
+  - `smoky` is a new coat in `art/kitten.ts`: a soft warm grey body (#8E8A86 toned 10% into the paper); `points` (ears, tail tip, paws) 32% towards ink; soft `h45` hatching under the body; no stripes.
+  - The hover tag is HAPPY.
+  - Terminal: `help` says "say hi to Happy / pet Happy / feed Happy"; `cat` → "Happy says mrrp."; `pet` → "Happy is purring. ♥"; `feed` → "Happy trots over to eat."
+  - In the Room guide the entry reads "Pet Happy", or "Happy is asleep: pet to wake".
+  - The bowl is lettered "happy" (Caveat is subset to lowercase).
+- **Pirate flag.** Far left, centred under the pendant (x 88, scale 0.76). There's about 34 units between the shade and the flag, and 40 to the curtain.
+- **Bangladesh flag.** On the right wall beside the jersey, at its height (scale 1.15, x 1452, 446–539). It stays clear of the antenna, the corkboard and the pennant.
+- **Left wall rebalanced.** The clock is back over the window (scale 1). The pennant moved up into the corner the clock left (y 225–285).
+- **Rug.** `rug(cx, half, yb, yf)` now draws it to size in the floor's true one-point perspective; the side edges run to the vanishing point. It's ~28% wider (back edge 416 vs 323) and a little deeper (860–952), centred under the bookcase. Its bottom is 868px at 1440 against the footer at 873.
+- **Backpack** (`backpack()` in `art/decor.ts`; placed at x 1252 on the floor between the bookcase and the TV cabinet).
+  - The art: burgundy canvas with stipple and a shaded side, an ochre front pocket with a zipper and pull, leather straps and buckles, a shoulder strap, a carry loop, an "RK" patch and an LED pin.
+  - Hover tag BACKPACK. A click flips the flap up and the notebook and calculator rise out of the bag (`.pack-items`), then the Experience shelf opens. The flap is down again when the room comes back. Reduced motion: shown open, then the shelf.
+  - It's a ball obstacle and in the Room guide (`room.json` `backpack`).
+  - Happy has a new spot, `pack`, beside it (sleep, groom and loaf can pick it).
+- **Bowl.** Moved in front of the TV cabinet (x 1424), clear of the backpack.
+- **QA.** `room.mjs` at 1440, 1920 and 390: no overlaps, no console errors, the bookcase centred on the name, and the rug above the footer. Checked: the backpack hover tag, its open state, and the click landing on `/shelf/experience`.
+
+## Done: "Room refinement, part 2" (brief received 2026-11-18)
 The user picked layout **C**. Lock it in (A/B/C switch removed), then the changes below. Keep the art style, palette, fonts and every feature unless the brief says otherwise. Main session only; commit after each step; never push.
 
 | Step | Status |

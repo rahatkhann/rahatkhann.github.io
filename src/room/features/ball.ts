@@ -60,6 +60,10 @@ function obstacles(): [number, number, number, number][] {
     [b.x, b.x + b.w, 0, FLOOR_Y + 16], // bookcase base
     [cons0[0], cons1[0], 0, FLOOR_Y + 14], // TV cabinet
   ];
+  if (layout.place.backpack) {
+    const l = toScene('backpack', -40, 0), r = toScene('backpack', 40, 0);
+    list.push([l[0], r[0], 0, l[1] + 8]); // the backpack against the wall
+  }
   const bowl = layout.bowl;
   if (bowl) list.push([bowl.x - bowl.w / 2, bowl.x + bowl.w / 2, bowl.y - 8, bowl.y + 2]);
   return list;

@@ -117,3 +117,77 @@ export function pennant(): string {
     );
   return obj('pennant', col, inkL);
 }
+
+/**
+ * A canvas backpack on the floor, leaning against the wall: burgundy body, ochre front pocket with a
+ * zipper pull, leather straps + buckles, a carry loop, a plain "RK" patch and a little LED pin.
+ * Drawn around its own origin (bottom-centre at 0, 0). Two states: `.pack-closed` (the flap down)
+ * and `.pack-open` (hidden until clicked: the flap thrown back, a notebook and a calculator peeking
+ * out of `.pack-items`).
+ */
+export function backpack(): string {
+  const LEATHER = mix(SPOT.ochre, INK, 0.42);
+  const FLAP = mix(SPOT.burgundy, INK, 0.14);
+  const body = `M-37 0L-40 -68Q-40 -94 -14 -98H14Q40 -94 40 -68L37 0Z`;
+  const pocket = `M-27 -45H27V-14Q27 -5 18 -5H-18Q-27 -5 -27 -14Z`;
+  const flap = `M-34 -86Q-34 -99 -13 -100H13Q34 -99 34 -86L32 -58Q0 -51 -32 -58Z`;
+  const flapUp = `M-33 -97Q-30 -122 0 -126Q30 -122 33 -97Z`;
+  const strap = (x: number, y0: number, y1: number) => R(x - 3, y0, 6, y1 - y0);
+  const buckle = (x: number, y: number) => `<rect x="${x - 4.5}" y="${y - 3.5}" width="9" height="7" rx="1" fill="${SPOT.ochreLight}" stroke="${INK}" stroke-width=".9"/><path d="M${x} ${y - 3.5}v7" class="k" stroke-width=".7"/>`;
+  // the shoulder strap curling round the side, behind the bag
+  const shoulder = `M-36 -86Q-52 -52 -41 -6`;
+  const ledPin = (x: number, y: number) =>
+    `<circle cx="${x}" cy="${y}" r="5.6" fill="${PAPER}" stroke="${INK}" stroke-width=".9"/>` +
+    `<path d="M${x - 2.4} ${y - 2.2}L${x + 1.6} ${y}L${x - 2.4} ${y + 2.2}Z" fill="${SPOT.vermilion}" stroke="${INK}" stroke-width=".5"/>` +
+    ink(`M${x + 1.8} ${y - 2.4}v4.8M${x - 4} ${y}h1.6M${x + 1.8} ${y}h2.2M${x} ${y - 3.4}l1.4 -1.8M${x + 1.6} ${y - 3}l1.4 -1.8`, 0.55);
+  const rkPatch = (x: number, y: number) =>
+    `<rect x="${x - 9}" y="${y - 6.5}" width="18" height="13" rx="2" fill="${PAPER}" stroke="${INK}" stroke-width=".9"/>` +
+    `<rect x="${x - 7.4}" y="${y - 4.9}" width="14.8" height="9.8" rx="1.2" fill="none" stroke="${SPOT.burgundy}" stroke-width=".5" stroke-dasharray="1.2 1"/>` +
+    `<text x="${x}" y="${y + 3.2}" font-size="9" text-anchor="middle" class="t-serif" style="fill:${SPOT.burgundy}">RK</text>`;
+  const zipper = ink(`M-25 -41H25`, 0.8) + ink(`M-24 -41h48`, 1.8, `stroke-dasharray=".8 1.4" stroke-opacity=".7"`);
+  const pull = `<g class="pack-pull">${ink(`M-19 -41v4`, 0.8)}<path d="M-21 -37h4l-.6 8h-2.8Z" fill="${SPOT.ochreLight}" stroke="${INK}" stroke-width=".8"/></g>`;
+
+  // ---- what peeks out when it's open: a notebook (ruled, burgundy spine) and a calculator
+  let rules = '';
+  for (let i = 0; i < 5; i++) rules += `M-21 ${-117 + i * 5}h17`;
+  let keys = '';
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) keys += R(9 + c * 5, -105 + r * 4.6, 3.4, 2.8);
+  const items =
+    `<g class="pack-items">` +
+    `<g transform="rotate(-9 -12 -100)">${fill(R(-24, -124, 22, 30), PAPER)}${fill(R(-24, -124, 4, 30), SPOT.burgundy)}${ink(rules, 0.45)}${ink(R(-24, -124, 22, 30), 1)}</g>` +
+    `<g transform="rotate(7 16 -100)">${fill(R(6, -120, 20, 28), mix(INK, PAPER, 0.55))}${fill(R(9, -116, 14, 6), SPOT.ochreLight)}${ink(R(9, -116, 14, 6), 0.6)}<text x="22" y="-111.4" font-size="4.4" text-anchor="end" style="font-family:ui-monospace,monospace;fill:${INK}">3.14</text>${fill(keys, PAPER)}${ink(R(6, -120, 20, 28), 1)}</g>` +
+    `</g>`;
+
+  const col =
+    fill(body, SPOT.burgundy) +
+    fill(pocket, SPOT.ochre) +
+    `<g class="pack-closed">${fill(flap, FLAP)}</g>` +
+    `<g class="pack-open" display="none">${fill(flapUp, FLAP)}</g>`;
+  const inkL =
+    hatch(E(0, 1.5, 44, 4.5), 'x45d') + // contact shadow
+    `<path d="${shoulder}" class="k" stroke-width="9"/><path d="${shoulder}" fill="none" stroke="${LEATHER}" stroke-width="6.4" stroke-linecap="round"/>` +
+    // open: the flap thrown back + the dark opening + what's inside (behind the bag's front)
+    `<g class="pack-open" display="none">${hatch(flapUp, 'h45')}${ink(flapUp, 1.2)}${fill(strap(-14, -124, -100) + strap(14, -124, -100), LEATHER)}${ink(strap(-14, -124, -100) + strap(14, -124, -100), 0.8)}${solid(E(0, -96, 33, 5))}${items}</g>` +
+    // the bag itself (its silhouette is knocked out in paper by obj())
+    hatch(body, 'stip', 'opacity=".55"') +
+    hatch(`M24 -96Q40 -94 40 -68L37 0H26Z`, 'h45d', 'opacity=".7"') + // shade on the right
+    ink(body, 1.4) +
+    ink(`M-36 -6Q0 -1 36 -6`, 0.6, 'stroke-dasharray="2 1.6"') + // stitched base seam
+    hatch(pocket, 'h45', 'opacity=".4"') +
+    ink(pocket, 1.2) +
+    ink(`M-24 -36Q0 -33 24 -36`, 0.5, 'stroke-dasharray="1.6 1.4"') +
+    zipper +
+    pull +
+    rkPatch(12, -22) +
+    // buckle tabs on the pocket (the straps fasten here)
+    fill(strap(-14, -52, -40) + strap(14, -52, -40), LEATHER) +
+    ink(strap(-14, -52, -40) + strap(14, -52, -40), 0.8) +
+    buckle(-14, -46) +
+    buckle(14, -46) +
+    // closed: the flap, its straps and the LED pin
+    `<g class="pack-closed">${hatch(flap, 'h45', 'opacity=".5"')}${ink(flap, 1.3)}${ink(`M-30 -85Q-30 -95 -12 -96H12Q30 -95 30 -85L28 -61`, 0.5, 'stroke-dasharray="1.6 1.4"')}${fill(strap(-14, -101, -52) + strap(14, -101, -52), LEATHER)}${hatch(strap(-14, -101, -52) + strap(14, -101, -52), 'hh', 'opacity=".5"')}${ink(strap(-14, -101, -52) + strap(14, -101, -52), 0.8)}${ledPin(-25, -76)}</g>` +
+    // the carry loop on top
+    `<path d="M-7 -99Q0 -111 7 -99" class="k" stroke-width="5"/><path d="M-7 -99Q0 -111 7 -99" fill="none" stroke="${LEATHER}" stroke-width="3" stroke-linecap="round"/>` +
+    `<path class="hit" d="${R(-44, -114, 88, 116)}" fill="#000" fill-opacity="0"/>`;
+  return obj('backpack', col, inkL, '', body);
+}

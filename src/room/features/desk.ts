@@ -527,6 +527,41 @@ export function init(ctx: RoomCtx): void {
   }
 
   /* =====================================================================
+   * Backpack: the flap opens (a notebook + a calculator peek out), then the EXPERIENCE shelf
+   * ===================================================================== */
+  {
+    const closed = all('[data-obj="backpack"] .pack-closed');
+    const opened = all('[data-obj="backpack"] .pack-open');
+    const items = all('[data-obj="backpack"] .pack-items');
+    let busy = false;
+    const show = (open: boolean) => {
+      closed.forEach((g) => (open ? g.setAttribute('display', 'none') : g.removeAttribute('display')));
+      opened.forEach((g) => (open ? g.removeAttribute('display') : g.setAttribute('display', 'none')));
+    };
+    reg({
+      id: 'backpack',
+      aria: 'Backpack: open it (the experience shelf)',
+      act: () => {
+        if (busy) return;
+        busy = true;
+        show(true);
+        const go = () => bus.emit('nav:go', { to: 'shelf', type: 'experience' });
+        if (!animated()) return void window.setTimeout(go, 350);
+        // the flap swings up from its hinge, then the notebook + calculator rise out of the bag
+        gsap.fromTo(opened, { scaleY: 0.2, svgOrigin: '0 -97' }, { scaleY: 1, duration: 0.32, ease: 'back.out(1.6)' });
+        gsap.fromTo(items, { y: 22 }, { y: 0, duration: 0.5, delay: 0.16, ease: 'power3.out', onComplete: () => void window.setTimeout(go, 420) });
+      },
+    });
+    // back in the room: the flap is down again
+    bus.on('room:stage', ({ on }) => {
+      if (!on || !busy) return;
+      busy = false;
+      gsap.set([...opened, ...items], { clearProps: 'transform' });
+      show(false);
+    });
+  }
+
+  /* =====================================================================
    * Soccer ball: floor physics (features/ball.ts)
    * ===================================================================== */
   initBall(ctx, reg);

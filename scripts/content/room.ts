@@ -39,13 +39,14 @@ export const ROOM_OBJECTS: Record<string, string> = {
   plant: 'Water the plant',
   ball: 'Kick the ball',
   kitten: 'Kitten',
+  backpack: 'Backpack',
   rug: 'Rug',
 };
 
 const WEATHER: (Weather | 'live')[] = ['clear', 'cloudy', 'rain', 'storm', 'snow', 'fog', 'live'];
 const SCENERY: Scenery[] = ['palms', 'mountains', 'city', 'beach', 'desert'];
 const CHANNELS: TvChannel[] = ['vlogs', 'static', 'test'];
-const KITTEN_COLORS = ['orange', 'black', 'grey', 'calico', 'cream'];
+const KITTEN_COLORS = ['orange', 'black', 'grey', 'calico', 'cream', 'smoky'];
 const AUDIO = ['.mp3', '.ogg', '.m4a', '.wav', '.opus', '.webm'];
 
 const readJson = (f: string) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : {});

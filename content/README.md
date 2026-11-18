@@ -105,22 +105,22 @@ A shelf loops infinitely only when it has enough items to fill the screen; other
 ## The room ("/room")
 `room.json` sets what is in the room. `objects` turns any object on or off (`"on": false`) and sets its hover tag (`"label"`). The objects are:
 
-- **Wall:** `pendant` (main light), `window` (weather), `curtain`, `clock`, `bdflag` (Bangladesh), `flag` (my crew), `pennant` (USC), `calendar` (book a meeting), `corkboard` (pin a note), `jersey`.
+- **Wall:** `pendant` (main light), `flag` (my crew, under the pendant), `window` (weather), `curtain`, `clock`, `pennant` (USC), `calendar` (book a meeting), `corkboard` (pin a note), `jersey`, `bdflag` (Bangladesh, beside the jersey).
 - **Desk:** `lamp`, `iron`, `rpi` (Raspberry Pi), `laptop` (terminal), `envelope` (email me), `mug` (chai), `scope`, `drawer` (resume), `chair`.
 - **Bookcase:** `shelf-me`, `shelf-project`, `shelf-experience`, `shelf-vlog`, plus `frame` (about), `globe`, `multimeter`, `radio`.
 - **Media cabinet:** `tv`, `turntable`.
-- **Floor:** `plant` (on its wall shelf), `ball`, `rug`, `kitten`.
+- **Floor:** `plant` (on its wall shelf), `ball`, `rug`, `backpack` (opens the Experience shelf), `kitten`.
 
 Other blocks:
 - `jersey`: `body` and `trim` colours, `name` and `number` on the back.
 - `window`: default `weather` (or `live`), `scenery`, and the coordinates for live weather.
 - `tv.channels`: which TV channels are on.
 - `music.embed`: optional music embed.
-- `kitten`: the kitten's `name` and `color`. Colours: `orange` (a tabby), `black`, `grey`, `calico`, `cream`.
+- `kitten`: the kitten's `name` and `color`. Colours: `smoky` (soft warm grey, darker ears, tail tip and paws), `orange` (a tabby), `black`, `grey`, `calico`, `cream`.
   ```json
-  "kitten": { "name": "Biscuit", "color": "orange" }
+  "kitten": { "name": "Happy", "color": "smoky" }
   ```
-  While the name is `TODO` (or empty), its hover tag just says KITTEN. In the terminal, `cat`, `pet` and `feed` reach it.
+  The name is its hover tag, the lettering on its bowl, and what the terminal's `cat`, `pet` and `feed` call it. While the name is `TODO` (or empty), the tag just says KITTEN.
 
 ## Site-wide settings
 - `site.json`: name, `nameAlt` (optional second-script name, shown above the logotype and under the homepage portrait), subtitle line, the homepage fields above (bio, photo, info, currently, sayHi), location, SEO description.

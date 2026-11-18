@@ -20,7 +20,7 @@
 import { E, INK, PAPER, SPOT, mix, n } from './kit';
 import { tape } from '../../theme/tokens';
 
-export type KittenColor = 'orange' | 'black' | 'grey' | 'calico' | 'cream';
+export type KittenColor = 'orange' | 'black' | 'grey' | 'calico' | 'cream' | 'smoky';
 
 interface Palette {
   base: string;
@@ -32,13 +32,19 @@ interface Palette {
   eye: string;
   outline: string; // the ink outline colour (paper-ish on a black cat would vanish: it stays ink, with paper fur strokes)
   fur: string; // the fine fur strokes
+  /** Points (ears, tail tip, paws) a shade darker than the body (smoky). */
+  points?: string;
+  /** Soft hatched shading on the body's underside. */
+  soft?: boolean;
 }
+const SMOKE = '#8E8A86';
 
 const PALETTES: Record<KittenColor, Palette> = {
   orange: { base: mix(tape.ochre, PAPER, 0.16), light: SPOT.ochreLight, far: mix(tape.ochre, INK, 0.2), stripe: mix(INK, tape.ochre, 0.25), stripeOp: 0.75, eye: '#7C8A3A', outline: INK, fur: INK },
   black: { base: mix(INK, PAPER, 0.1), light: mix(INK, PAPER, 0.32), far: INK, stripe: null, stripeOp: 0, eye: SPOT.ochre, outline: INK, fur: PAPER },
   grey: { base: mix(INK, PAPER, 0.52), light: mix(INK, PAPER, 0.8), far: mix(INK, PAPER, 0.38), stripe: INK, stripeOp: 0.5, eye: SPOT.ochre, outline: INK, fur: INK },
   calico: { base: mix(PAPER, '#FFFFFF', 0.35), light: PAPER, far: mix(PAPER, INK, 0.12), stripe: null, stripeOp: 0, patches: [SPOT.ochre, mix(INK, PAPER, 0.18)], eye: '#7C8A3A', outline: INK, fur: INK },
+  smoky: { base: mix(SMOKE, PAPER, 0.1), light: mix(SMOKE, PAPER, 0.48), far: mix(SMOKE, INK, 0.2), points: mix(SMOKE, INK, 0.32), stripe: null, stripeOp: 0, eye: SPOT.ochre, outline: INK, fur: INK, soft: true },
   cream: { base: mix(tape.ochre, PAPER, 0.62), light: PAPER, far: mix(tape.ochre, PAPER, 0.4), stripe: SPOT.ochre, stripeOp: 0.85, eye: '#7C8A3A', outline: INK, fur: INK },
 };
 export const KITTEN_COLORS = Object.keys(PALETTES) as KittenColor[];
@@ -106,7 +112,7 @@ function ears(p: Palette, far: number[][], near: number[][]): string {
     const s = (q: number[]) => [n(m[0] + (q[0] - m[0]) * 0.55), n(m[1] + (q[1] - m[1]) * 0.55 + 0.8)];
     return tri(s(a), s(b), s(c));
   };
-  return shape(tri(far[0], far[1], far[2]), p.far, 1.1) + shape(tri(near[0], near[1], near[2]), p.base, 1.1) + `<g class="c"><path d="${inner(near)}" fill="${SPOT.burgundyTint}"/></g>`;
+  return shape(tri(far[0], far[1], far[2]), p.points ?? p.far, 1.1) + shape(tri(near[0], near[1], near[2]), p.points ?? p.base, 1.1) + `<g class="c"><path d="${inner(near)}" fill="${SPOT.burgundyTint}"/></g>`;
 }
 /** An open eye (ink almond + iris + glint); `data-k="eyes"` groups get blinked with scaleY. */
 function eye(p: Palette, x: number, y: number): string {
@@ -121,7 +127,7 @@ const whiskers = (x: number, y: number, dir = 1) =>
 
 function standPose(p: Palette): string {
   const legC = (x: number, y0: number, far: boolean, k: string) =>
-    part(k, tube(`M${x} ${y0}L${x} -1.6`, far ? p.far : p.base, 6.2) + shape(E(x + 1.2, -1.4, 3.6, 1.8), far ? p.far : p.light, 0.9), ` data-px="${x}" data-py="${y0}"`);
+    part(k, tube(`M${x} ${y0}L${x} -1.6`, far ? p.far : p.base, 6.2) + shape(E(x + 1.2, -1.4, 3.6, 1.8), far ? p.far : (p.points ?? p.light), 0.9), ` data-px="${x}" data-py="${y0}"`);
   const body = fluff(-3, -21, 21, 11);
   const stripes = p.stripe
     ? stroke(`M-16 -30q2 5 0 9M-9 -31.5q2.5 5 0 10M-2 -31.8q2.5 5 0 10M5 -31q2 4.5 0 9`, 1.5, p.stripe, p.stripeOp)
@@ -132,7 +138,7 @@ function standPose(p: Palette): string {
       'tail',
       tube(`M-21 -24Q-31 -28 -34 -41`, p.base, 6.4) +
         (p.stripe ? stroke(`M-27 -27.5l2.5 -3.4M-31.6 -32l3 -2`, 1.3, p.stripe, p.stripeOp) : '') +
-        part('tail2', tube(`M-34 -41Q-35.5 -51 -29 -55`, p.base, 6) + (p.stripe ? stroke(`M-36.5 -46.5l3.4 .4`, 1.3, p.stripe, p.stripeOp) : '')),
+        part('tail2', tube(`M-34 -41Q-35.5 -51 -29 -55`, p.points ?? p.base, 6) + (p.stripe ? stroke(`M-36.5 -46.5l3.4 .4`, 1.3, p.stripe, p.stripeOp) : '')),
     );
   const head = part(
     'head',
@@ -152,7 +158,7 @@ function standPose(p: Palette): string {
     tail +
     legC(-16, -16, true, 'leg-bf') +
     legC(10, -17, true, 'leg-ff') +
-    `<g data-k="torso">${shape(body, p.base, 1.25)}${patches}<path d="${E(-2, -14.5, 15, 4.5)}" fill="url(#stip)" opacity=".7"/>${stroke(`M-21 -18q3 1.5 2 4M-14 -12.5l1.2 2.4M-6 -11l.8 2.6M2 -11.2l.6 2.4`, 0.55, p.fur, 0.7)}${stripes}</g>` +
+    `<g data-k="torso">${shape(body, p.base, 1.25)}${patches}<path d="${E(-2, -14.5, 15, 4.5)}" fill="url(#stip)" opacity=".7"/>${p.soft ? `<path d="${E(2, -15.5, 16, 5.5)}" fill="url(#h45)" opacity=".32"/>` : ''}${stroke(`M-21 -18q3 1.5 2 4M-14 -12.5l1.2 2.4M-6 -11l.8 2.6M2 -11.2l.6 2.4`, 0.55, p.fur, 0.7)}${stripes}</g>` +
     legC(-10, -16, false, 'leg-bn') +
     legC(15, -17, false, 'leg-fn') +
     head +
@@ -162,12 +168,13 @@ function standPose(p: Palette): string {
 
 function sitPose(p: Palette): string {
   const stripes = p.stripe ? stroke(`M-13 -19q3 3 1 8M-7 -23q3 3 1.5 8`, 1.4, p.stripe, p.stripeOp) : '';
-  const paw = (x: number, y0: number, far: boolean) => tube(`M${x} ${y0}L${x} -1.6`, far ? p.far : p.light, 5.6) + shape(E(x + 1, -1.4, 3.4, 1.7), far ? p.far : p.light, 0.9);
+  const paw = (x: number, y0: number, far: boolean) => tube(`M${x} ${y0}L${x} -1.6`, far ? p.far : p.points ? p.base : p.light, 5.6) + shape(E(x + 1, -1.4, 3.4, 1.7), far ? p.far : (p.points ?? p.light), 0.9);
   return (
     `<g data-pose="sit" display="none">` +
-    `<g data-k="sitTail">${tube(`M-15 -3C-8 1.5 8 1.5 16 -2`, p.base, 5.6)}${part('sitTail2', tube(`M16 -2Q21.5 -3.6 21.6 -9`, p.base, 5.2))}</g>` +
+    `<g data-k="sitTail">${tube(`M-15 -3C-8 1.5 8 1.5 16 -2`, p.base, 5.6)}${part('sitTail2', tube(`M16 -2Q21.5 -3.6 21.6 -9`, p.points ?? p.base, 5.2))}</g>` +
     shape(fluff(-6, -12.5, 13.5, 12, 14, 1.3), p.base, 1.2) +
     stripes +
+    (p.soft ? `<path d="${E(-3, -6, 12, 5.5)}" fill="url(#h45)" opacity=".32"/>` : '') +
     paw(2.5, -21, true) +
     shape(fluff(4, -24, 9.6, 15, 14, 1.2), p.base, 1.2) +
     shape(E(6.5, -26, 5.4, 9), p.light, 0) + // the chest bib
@@ -200,9 +207,10 @@ function loafPose(p: Palette): string {
     (p.patches ? `<g class="c"><path d="${fluff(-8, -14, 7, 5, 9, 0.8)}" fill="${p.patches[0]}"/></g>` : '') +
     stripes +
     `<path d="${E(0, -4.5, 16, 3.6)}" fill="url(#stip)" opacity=".7"/>` +
-    `<g data-k="loafTail">${tube(`M-19 -3C-11 1.6 3 1.6 10 -1`, p.base, 5.4)}${part('loafTail2', tube(`M10 -1Q14 -1.6 15 -4.6`, p.base, 5))}</g>` +
-    shape(E(14, -1.4, 3.4, 1.6), p.light, 0.8) +
-    shape(E(20, -1.6, 3.2, 1.5), p.light, 0.8) +
+    (p.soft ? `<path d="${E(3, -6, 17, 5)}" fill="url(#h45)" opacity=".32"/>` : '') +
+    `<g data-k="loafTail">${tube(`M-19 -3C-11 1.6 3 1.6 10 -1`, p.base, 5.4)}${part('loafTail2', tube(`M10 -1Q14 -1.6 15 -4.6`, p.points ?? p.base, 5))}</g>` +
+    shape(E(14, -1.4, 3.4, 1.6), p.points ?? p.light, 0.8) +
+    shape(E(20, -1.6, 3.2, 1.5), p.points ?? p.light, 0.8) +
     ears(p, [[8.5, -27], [9.6, -37], [14.6, -29.4]], [[16, -29.6], [22, -37], [23.6, -25.4]]) +
     shape(fluff(16, -21.6, 10.2, 9.2, 14, 1.1), p.base, 1.2) +
     shape(E(17, -17.6, 4.8, 3.4), p.light, 0.8) +
@@ -224,6 +232,7 @@ function sleepPose(p: Palette): string {
     (p.patches ? `<g class="c"><path d="${fluff(-7, -17, 7, 5, 9, 0.8)}" fill="${p.patches[0]}"/><path d="${fluff(-14, -9, 4, 3.4, 8, 0.6)}" fill="${p.patches[1]}"/></g>` : '') +
     stripes +
     `<path d="${E(-1, -5, 15, 3.6)}" fill="url(#stip)" opacity=".7"/>` +
+    (p.soft ? `<path d="${E(1, -6.5, 16, 5)}" fill="url(#h45)" opacity=".32"/>` : '') +
     ears(p, [[4.6, -17.6], [3.6, -26.4], [10, -20]], [[11.4, -20.2], [16.6, -26], [17.6, -15.6]]) +
     shape(fluff(10.6, -12, 8.8, 7.8, 13, 1), p.base, 1.2) +
     shape(E(13.6, -8.6, 4.2, 3), p.light, 0.7) +
@@ -231,16 +240,18 @@ function sleepPose(p: Palette): string {
     closedEye(14.4, -12.6) +
     nose(14, -10) +
     tube(`M-18 -5C-13 2 8 2.4 15 -1.6Q19 -4 18.4 -8`, p.base, 5.2) +
+    (p.points ? tube(`M15 -1.6Q19 -4 18.4 -8`, p.points, 5.2) : '') +
     (p.stripe ? stroke(`M-6 1.2l.4 -3.4M2 1.4l-.2 -3.4`, 1.2, p.stripe, p.stripeOp) : '') +
     `</g></g>`
   );
 }
 
 function stretchPose(p: Palette): string {
-  const legs = (x0: number, y0: number, x1: number, far: boolean) => tube(`M${x0} ${y0}L${x1} -1.6`, far ? p.far : p.base, 6) + shape(E(x1 + 1.4, -1.4, 3.6, 1.8), far ? p.far : p.light, 0.9);
+  const legs = (x0: number, y0: number, x1: number, far: boolean) => tube(`M${x0} ${y0}L${x1} -1.6`, far ? p.far : p.base, 6) + shape(E(x1 + 1.4, -1.4, 3.6, 1.8), far ? p.far : (p.points ?? p.light), 0.9);
   return (
     `<g data-pose="stretch" display="none">` +
     tube(`M-22 -28Q-31 -36 -29 -50`, p.base, 6.2) +
+    (p.points ? tube(`M-30.4 -42Q-30.6 -46.6 -29 -50`, p.points, 6.2) : '') +
     legs(-20, -20, -20, true) +
     legs(10, -14, 26, true) +
     shape(fluff(-3, -20, 20.5, 9.4, 16, 1.4, 16), p.base, 1.25) +
@@ -269,7 +280,9 @@ export function kittenArt(color: KittenColor): string {
 }
 
 /** The kitten's food bowl (scene coordinates: centre x, contact y). `.bowl-food` shrinks as it eats. */
-export function foodBowl(x: number, y: number, w: number): string {
+export function foodBowl(x: number, y: number, w: number, name = 'kitty'): string {
+  // Caveat is subset to lowercase letters: the bowl's lettering is the name in lowercase
+  const word = name.toLowerCase().replace(/[^a-z]/g, '') || 'kitty';
   const h = w * 0.34, rx = w / 2;
   const body = `M${n(x - rx)} ${n(y - h)}L${n(x - rx * 0.78)} ${n(y)}H${n(x + rx * 0.78)}L${n(x + rx)} ${n(y - h)}Z`;
   const rim = E(x, y - h, rx, 3.4);
@@ -282,7 +295,7 @@ export function foodBowl(x: number, y: number, w: number): string {
     `<path d="${body}" fill="url(#h45)" opacity=".5"/><path d="${body}" class="k" stroke-width="1.1"/>` +
     `<path d="${rim}" fill="${PAPER}"/><path d="${rim}" class="k" stroke-width="1"/>` +
     `<g class="bowl-food" style="transform-box:fill-box;transform-origin:50% 100%"><g class="c"><path d="${kib}" fill="${SPOT.ochre}"/></g><path d="${kib}" class="k" stroke-width=".6"/></g>` +
-    `<text x="${n(x)}" y="${n(y - 2.6)}" font-size="5.2" text-anchor="middle" style="font-family:'Caveat',cursive;fill:${PAPER}">kitty</text>` +
+    `<text x="${n(x)}" y="${n(y - 2.6)}" font-size="5.2" text-anchor="middle" style="font-family:'Caveat',cursive;fill:${PAPER}">${word}</text>` +
     `</g>`
   );
 }

@@ -32,9 +32,9 @@ const COMMANDS: Record<string, { help: string; args?: readonly string[] }> = {
   lights: { help: 'lights <on|off>', args: ['on', 'off'] },
   music: { help: 'music <play|pause|next>', args: ['play', 'pause', 'next'] },
   tv: { help: 'tv <on|off>', args: ['on', 'off'] },
-  cat: { help: 'say hi to the kitten' },
-  pet: { help: 'pet the kitten' },
-  feed: { help: 'feed the kitten' },
+  cat: { help: 'say hi to {kitten}' },
+  pet: { help: 'pet {kitten}' },
+  feed: { help: 'feed {kitten}' },
   clear: { help: 'clear the screen' },
   exit: { help: 'close the terminal (or press Esc)' },
   whoami: { help: '' },
@@ -136,6 +136,7 @@ export function openTerminal(ctx: RoomCtx, anchor: Element, onClose: () => void)
           bus.emit('nav:go', target);
         }, reducedMotion() ? 200 : 650);
       };
+      const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
       const kittenName = () => {
         const n = content.room.kitten?.name;
         return n && n.toUpperCase() !== 'TODO' ? n : 'the kitten';
@@ -152,7 +153,7 @@ export function openTerminal(ctx: RoomCtx, anchor: Element, onClose: () => void)
       const handlers: Record<string, (arg: string | undefined, rest: string) => void> = {
         help: () => {
           line('Commands:');
-          for (const [name, c] of Object.entries(COMMANDS)) if (!HIDDEN.has(name)) line(`  ${name.padEnd(11)} ${c.args ? c.help : c.help}`);
+          for (const [name, c] of Object.entries(COMMANDS)) if (!HIDDEN.has(name)) line(`  ${name.padEnd(11)} ${c.help.replace('{kitten}', kittenName())}`);
           line("  Up/Down = history · Tab = complete · Esc = close", 'tm__dim');
         },
         about: () => go(aboutId ? { to: 'item', id: aboutId } : { to: 'shelf', type: 'me' }, 'about'),
@@ -190,17 +191,17 @@ export function openTerminal(ctx: RoomCtx, anchor: Element, onClose: () => void)
         },
         cat: () => {
           art(KITTY, 'ASCII art of a small cat');
-          line(`${kittenName()} says mrrp.`);
+          line(`${cap(kittenName())} says mrrp.`);
         },
         pet: () => {
           if (!ctx.run('kitten', 'terminal')) return void line('no kitten here right now.', 'tm__err');
-          line(`you pet ${kittenName()}. purrrr… ♥`);
+          line(`${cap(kittenName())} is purring. ♥`);
         },
         feed: () => {
           if (content.room.objects.kitten?.on === false) return void line('no kitten here right now.', 'tm__err');
           bus.emit('kitten:feed', {});
           line('kibble in the bowl…', 'tm__dim');
-          later(() => line(`${kittenName()} trots over to eat. nom nom.`), reducedMotion() ? 0 : 600);
+          later(() => line(`${cap(kittenName())} trots over to eat. nom nom.`), reducedMotion() ? 0 : 600);
         },
         lights: (arg) => {
           const a = need('lights', arg, ['on', 'off']);

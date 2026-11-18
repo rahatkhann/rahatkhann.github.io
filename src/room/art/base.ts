@@ -46,16 +46,21 @@ export function wallAndFloor(): string {
   return `<g class="layer-wall">${wall}${bb}</g><g class="layer-floor">${floor}</g>`;
 }
 
-/** A small woven rug in front of the bookcase. */
-export function rug(): string {
-  const yb = 896, yf = 992;
-  const xbL = 612, xbR = 988;
-  const xfL = atY(612, yf) - 6, xfR = atY(988, yf) + 6;
+/**
+ * A woven rug in front of the bookcase, drawn to size in the floor's one-point perspective:
+ * `cx` centre, `half` = half its back edge, `yb`/`yf` = back and front edges (scene y).
+ */
+export function rug(cx = 800, half = 188, yb = 896, yf = 992): string {
+  const xbL = cx - half, xbR = cx + half;
+  // the side edges run to the vanishing point, like the floorboards
+  const toFront = (x: number) => VP.x + (x - VP.x) * ((yf - VP.y) / (yb - VP.y));
+  const xfL = toFront(xbL) - 6, xfR = toFront(xbR) + 6;
   const outer = poly(xbL, yb, xbR, yb, xfR, yf, xfL, yf);
   const inset = (k: number) => poly(xbL + k * 1.2, yb + k * 0.7, xbR - k * 1.2, yb + k * 0.7, xfR - k * 1.6, yf - k, xfL + k * 1.6, yf - k);
   let fringe = '';
-  for (let i = 0; i <= 40; i++) {
-    const t = i / 40;
+  const tufts = Math.round((xbR - xbL) / 9.4);
+  for (let i = 0; i <= tufts; i++) {
+    const t = i / tufts;
     const xb = xbL + (xbR - xbL) * t, xf = xfL + (xfR - xfL) * t;
     fringe += `M${n(xb)} ${yb}l0 -6M${n(xf)} ${yf}l0 7`;
   }

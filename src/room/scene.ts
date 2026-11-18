@@ -10,7 +10,7 @@
 import { defs } from './art/defs';
 import { ceiling, pendant, rug, skyNow, wallAndFloor, windowAndSky } from './art/base';
 import { chair, desk, drawer, envelope, iron, lamp, laptop, mug, scope } from './art/desk';
-import { bdFlag, pennant, rpi } from './art/decor';
+import { backpack, bdFlag, pennant, rpi } from './art/decor';
 import { bookcase } from './art/bookcase';
 import { ball, calendar, corkboard, plant, wallShelf } from './art/right';
 import { console_, turntable, tvSet } from './art/media';
@@ -71,7 +71,7 @@ export function sceneSVG(c: Content): string {
     on('plant') ? wallShelf(layout.plantShelf.x, layout.plantShelf.y, layout.plantShelf.w) + placed('plant', plant()) : '',
     on('jersey') ? placed('jersey', jersey(c.room.jersey)) : '',
     bookcase(shelves, c.items, on),
-    on('rug') ? placed('rug', rug()) : '',
+    on('rug') ? rug(layout.rug.cx, layout.rug.half, layout.rug.yb, layout.rug.yf) : '',
     desk(layout.desk.x, layout.desk.w),
     on('drawer') ? `<g transform="translate(${layout.desk.x - 18} 0)">${drawer()}</g>` : '',
     on('lamp') ? placed('lamp', lamp()) : '',
@@ -85,7 +85,8 @@ export function sceneSVG(c: Content): string {
     placed('console', console_()),
     on('turntable') ? placed('turntable', turntable()) : '',
     on('tv') ? placed('tv', tvSet()) : '',
-    on('kitten') && layout.bowl ? foodBowl(layout.bowl.x, layout.bowl.y, layout.bowl.w) : '',
+    on('backpack') ? placed('backpack', backpack()) : '',
+    on('kitten') && layout.bowl ? foodBowl(layout.bowl.x, layout.bowl.y, layout.bowl.w, c.room.kitten?.name.toUpperCase() === 'TODO' ? 'kitty' : c.room.kitten?.name) : '',
     on('ball') ? placed('ball', ball()) : '',
   ];
   const allDefs = defs();

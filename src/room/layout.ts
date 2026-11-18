@@ -30,8 +30,8 @@ export const ANCHOR: Record<string, [number, number]> = {
   flag: [1473, 486],
   bdflag: [60, 80], // new art (drawn around the origin)
   pennant: [70, 60],
+  backpack: [0, 0], // new art (bottom-centre at the origin)
   jersey: [1288, 567],
-  rug: [800, 999],
   lamp: [104, 637],
   rpi: [130, 640],
   iron: [203, 639],
@@ -64,6 +64,8 @@ export interface Layout {
   plantShelf: { x: number; y: number; w: number };
   /** The kitten's food bowl on the floor (scene units: centre x, contact y, width). */
   bowl?: { x: number; y: number; w: number };
+  /** The rug, drawn to size in the floor's perspective: centre x, half its back edge, back + front y. */
+  rug: { cx: number; half: number; yb: number; yf: number };
   place: Record<string, Place>;
   /** Phones: the scene x the pannable view centres on at first (the hero). */
   focusX: number;
@@ -79,15 +81,17 @@ export const layout: Layout = {
   bookcase: { x: SCENE_W / 2 - BOOKCASE_W / 2, w: BOOKCASE_W },
   desk: { x: 14, w: 570 },
   plantShelf: PLANT_SHELF,
-  bowl: { x: 1196, y: 884, w: 40 },
+  bowl: { x: 1424, y: 893, w: 42 }, // in front of the TV cabinet (the backpack has the wall spot)
+  rug: { cx: SCENE_W / 2, half: 208, yb: 860, yf: 952 }, // ~28% wider than before, still above the footer
   focusX: 312,
   artTop: 70,
   place: {
-    // left wall: the flags as a matched pair above the window, the pendant left of it, the plant right
+    // left wall: the clock over the window, the pendant left of it with the pirate flag hung under it,
+    // the plant right of the window
     window: { x: 312, y: 458, s: 0.72 },
-    bdflag: { x: 250, y: 145, s: 0.85 },
-    flag: { x: 376, y: 160, s: 0.7 },
+    clock: { x: 312, y: 166 },
     pendant: { x: 88, y: 262, s: 0.9 },
+    flag: { x: 88, y: 391, s: 0.76 },
     plant: { x: PLANT_SHELF.x + PLANT_SHELF.w / 2 - 4, y: PLANT_SHELF.y + 1, s: 0.6 },
     // the desk, left → right (the laptop and chair centred under the window)
     lamp: { x: 91, y: 637, s: 0.9 },
@@ -101,15 +105,15 @@ export const layout: Layout = {
     // right wall
     calendar: { x: 1249, y: 371 },
     corkboard: { x: 1434, y: 357 },
-    clock: { x: 1640, y: 246, s: 0.85 },
-    pennant: { x: 1622, y: 352, s: 0.95 },
+    pennant: { x: 1630, y: 285, s: 0.95 },
     jersey: { x: 1249, y: 566, s: 0.88 },
+    bdflag: { x: 1452, y: 539, s: 1.15 }, // beside the jersey, at its height, clear of the antenna
+    backpack: { x: 1252, y: 856 }, // on the floor against the wall, between the bookcase and the cabinet
     // the media cabinet against the right edge
     console: { x: 1552, y: 852 },
     turntable: { x: 1444, y: 714 },
     tv: { x: 1626, y: 713, s: 1.4 },
     // floor
-    rug: { x: SCENE_W / 2, y: 958, s: 0.86 },
     ball: { x: 1290, y: 935, s: 0.8 },
   },
 };

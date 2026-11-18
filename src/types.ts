@@ -172,7 +172,7 @@ export interface RoomConfig {
   tv: { channels: TvChannel[] };
   music: { tracks: Track[]; embed: string | null };
   /** The room's kitten: its name ("TODO" or empty = unnamed: the tag says KITTEN) and coat. */
-  kitten: { name: string; color: 'orange' | 'black' | 'grey' | 'calico' | 'cream' };
+  kitten: { name: string; color: 'orange' | 'black' | 'grey' | 'calico' | 'cream' | 'smoky' };
 }
 export interface Track {
   title: string;
