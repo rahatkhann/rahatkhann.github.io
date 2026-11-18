@@ -17,18 +17,19 @@ function wall(): string {
   const casing = R(x - 20, y - 20, dw + 40, dh + 20);
   const cap = R(x - 30, y - 34, dw + 60, 16);
   const opening = R(x, y, dw, dh);
-  const baseboardL = R(-200, floorY - 26, x - 20 + 200, 26);
-  const baseboardR = R(x + dw + 20, floorY - 26, 700 - (x + dw + 20), 26);
-  const floor = R(-200, floorY, 900, 60);
+  const X0 = -1400, X1 = 1900; // wide, so any screen width stays filled
+  const baseboardL = R(X0, floorY - 26, x - 20 - X0, 26);
+  const baseboardR = R(x + dw + 20, floorY - 26, X1 - (x + dw + 20), 26);
+  const floor = R(X0, floorY, X1 - X0, 60);
   const col =
     fill(casing + cap, SPOT.burgundyTint) +
     fill(baseboardL + baseboardR, SPOT.ochreTint) +
     fill(floor, SPOT.ochreLight) +
     fill(opening, mix(SPOT.burgundy, PAPER, 0.35));
   let planks = '';
-  for (let i = -3; i < 12; i++) planks += L(i * 90, floorY, i * 90 - 40 + (i % 2) * 20, floorY + 60);
+  for (let i = -16; i < 22; i++) planks += L(i * 90, floorY, i * 90 - 40 + (i % 2) * 20, floorY + 60);
   const inkL =
-    hatch(R(-200, 0, 900, floorY - 26), 'wall') +
+    hatch(R(X0, 0, X1 - X0, floorY - 26), 'wall') +
     hatch(opening, 'x45d') +
     hatch(R(x, y, 34, dh), 'h45d') + // the doorway's shaded side
     hatch(casing, 'h45', 'opacity=".55"') +
@@ -39,8 +40,8 @@ function wall(): string {
     ink(L(x - 10, y, x - 10, floorY) + L(x + dw + 10, y, x + dw + 10, floorY), 0.6) +
     ink(baseboardL + baseboardR, 1.3) +
     hatch(floor, 'hh', 'opacity=".5"') +
-    ink(L(-200, floorY, 700, floorY), 1.6) +
-    ink(planks, 0.7) +
+    ink(L(X0, floorY, X1, floorY), 1.6) +
+    `<clipPath id="wd-floor-clip"><path d="${floor}"/></clipPath><g clip-path="url(#wd-floor-clip)">${ink(planks, 0.7)}</g>` +
     hatch(R(x - 40, floorY, dw + 80, 14), 'x45d'); // contact shadow
   return `<g class="c">${col}</g><g class="i">${inkL}</g>`;
 }
