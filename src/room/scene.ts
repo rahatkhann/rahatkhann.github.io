@@ -7,7 +7,7 @@ import { defs } from './art/defs';
 import { pendant, rug, skyNow, wallAndFloor, windowAndSky } from './art/base';
 import { arduino, chair, desk, envelope, iron, lamp, laptop, mug, scope } from './art/desk';
 import { bookcase } from './art/bookcase';
-import { ball, calendar, corkboard, jersey, plant, tvSet } from './art/right';
+import { ball, calendar, corkboard, jersey, plant, schematic, tvSet } from './art/right';
 import type { Content } from '../types';
 
 export const SCENE = { w: 1600, h: 1000 };
@@ -22,6 +22,7 @@ export function sceneSVG(c: Content): string {
     on('calendar') ? calendar() : '',
     on('corkboard') ? corkboard() : '',
     on('jersey') ? jersey(c.room.jersey) : '',
+    on('schematic') ? schematic() : '',
     bookcase(shelves, c.items),
     on('rug') ? rug() : '',
     on('desk') ? desk() : '',

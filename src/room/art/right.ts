@@ -42,6 +42,31 @@ export function calendar(now = new Date()): string {
   return obj('calendar', col, inkL);
 }
 
+/** A framed engraved circuit schematic (an ECE wall print). */
+export function schematic(): string {
+  const x = 1416, y = 372, w = 118, h = 88;
+  const frame = `M${x} ${y}h${w}v${h}h${-w}ZM${x + 8} ${y + 8}v${h - 16}h${w - 16}v${-(h - 16)}Z`;
+  const mat = R(x + 8, y + 8, w - 16, h - 16);
+  // a little RC filter + op-amp, drawn like a textbook plate
+  const wires =
+    `M${x + 18} ${y + 34}h12l3 -5 5 10 5 -10 5 10 5 -10 3 5h10` + // resistor
+    `M${x + 66} ${y + 34}v12M${x + 60} ${y + 46}h12M${x + 60} ${y + 50}h12M${x + 66} ${y + 50}v10M${x + 60} ${y + 60}h12M${x + 63} ${y + 63}h6` + // capacitor to ground
+    `M${x + 66} ${y + 34}h12M${x + 78} ${y + 24}v22l20 -11Z` + // op-amp
+    `M${x + 98} ${y + 35}h8M${x + 72} ${y + 41}h6`;
+  const col = fill(frame, SPOT.ochreTint, 'fill-rule="evenodd"') + fill(mat, PAPER);
+  const inkL =
+    hatch(frame, 'h45', 'fill-rule="evenodd"') +
+    ink(frame, 1.2, 'fill-rule="evenodd"') +
+    ink(R(x + 12, y + 12, w - 24, h - 24), 0.4) +
+    ink(wires, 0.8) +
+    `<circle cx="${x + 18}" cy="${y + 34}" r="1.6" fill="${INK}"/><circle cx="${x + 106}" cy="${y + 35}" r="1.6" fill="${INK}"/><circle cx="${x + 66}" cy="${y + 34}" r="1.4" fill="${INK}"/>` +
+    `<text x="${x + w / 2}" y="${y + h - 13}" class="t-cap" font-size="5" text-anchor="middle">FIG. 7 · ACTIVE LOW-PASS</text>` +
+    ink(L(x + w / 2, y - 12, x + 20, y) + L(x + w / 2, y - 12, x + w - 20, y), 0.6) +
+    `<circle cx="${x + w / 2}" cy="${y - 13}" r="1.6" fill="${INK}"/>` +
+    hatch(R(x + 3, y + h, w, 4), 'h45d');
+  return obj('schematic', col, inkL);
+}
+
 export function corkboard(): string {
   const x = 1346, y = 194, w = 210, h = 158;
   const frame = `M${x} ${y}h${w}v${h}h${-w}ZM${x + 10} ${y + 10}v${h - 20}h${w - 20}v${-(h - 20)}Z`;

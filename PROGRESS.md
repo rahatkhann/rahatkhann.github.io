@@ -7,13 +7,16 @@ Spec: the user's "Big update: illustrated my room" brief (header fixes, routes, 
 |---|---|
 | 1. Header fixes (RK monogram + favicon, tabs top-right, no ABOUT/tagline, header fade, dot cursor) | done |
 | 2. Routes (`/` room, `/shelf/<name>`, close → its shelf, Esc on shelf → room) | done |
-| 3. Static room illustration (3 passes, screenshots) | in progress: pass 2 committed |
-| 4. Wait for the user's "go" after the static room | — |
+| 3. Static room illustration (3 passes, screenshots) | done (3 passes) |
+| 4. Wait for the user's "go" after the static room | **waiting for "go"** |
 | 5. Interactions + room → shelf zoom | — |
 | 6. Ambient animations + intro | — |
 | 7. Final QA | — |
 
-**Next step:** draw the static room in `src/room/` (inline SVG: `defs.ts` patterns, one module per object, config in `content/room.json`). `src/room/index.ts` already has the final `RoomAPI` (setStage / zoomIn / zoomOut) with crossfade placeholders; the router uses it.
+**Next step (after the user says "go"):** interactions + room → shelf zoom.
+- Art lives in `src/room/art/` (kit.ts helpers, defs.ts patterns, base/desk/bookcase/right.ts objects); `src/room/scene.ts` composes it. Every object is a `<g class="obj" data-obj="…">` with a `.c` colour layer and an `.i` ink layer; shelves are `data-obj="shelf-<type>"` with `.books` groups (`data-x`/`data-w` = where the real items sit, for aligning the zoom).
+- `src/room/index.ts` has the final `RoomAPI` (setStage / zoomIn / zoomOut, currently crossfades) and the desktop layout (scene scaled so the cornice clears the header).
+- Interactions to add: hover lift + burgundy outline + tag label + OPEN cursor; shelves → zoom; TV → vlogs; laptop → GitHub; envelope → mailto; calendar → booking; corkboard → LinkedIn/X popover; jersey → ME shelf (About). Then ambient animations + intro.
 
 To resume after a cut-off: read this file and `git log --oneline -10`, run `npm run dev`, open http://localhost:5173.
 

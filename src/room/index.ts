@@ -35,15 +35,41 @@ export function initRoom(root: HTMLElement): RoomAPI {
   hint.className = 'room-hint t-micro';
   hint.textContent = '← drag to look around →';
   root.append(hint);
+  /**
+   * Desktop: the whole room is always visible (bottom-aligned), and never slides under the header:
+   * the bookcase cornice (scene y = 160) stays below the subtitle. Wall + floor are drawn wider than
+   * the viewBox, so any leftover space is still the room.
+   */
+  const layout = () => {
+    const svg = stage.querySelector<SVGSVGElement>('.room-svg')!;
+    if (isMobile()) {
+      svg.style.cssText = '';
+      return;
+    }
+    const vw = root.clientWidth, vh = root.clientHeight;
+    const hb = document.getElementById('frame-header')?.getBoundingClientRect().bottom ?? 140;
+    const s = Math.min(vw / 1600, vh / 1000, (vh - hb - 10) / (1000 - 160));
+    svg.style.cssText = `position:absolute;width:${1600 * s}px;height:${1000 * s}px;left:${(vw - 1600 * s) / 2}px;bottom:0;`;
+  };
+  layout();
+  document.fonts?.ready.then(layout);
+  window.addEventListener('resize', layout);
+
   const frameOnBookcase = () => {
     if (!isMobile()) return;
     const svg = stage.querySelector<SVGSVGElement>('.room-svg')!;
     const scale = svg.getBoundingClientRect().height / 1000;
     stage.scrollLeft = 800 * scale - stage.clientWidth / 2;
   };
-  requestAnimationFrame(frameOnBookcase);
+  requestAnimationFrame(() => {
+    frameOnBookcase();
+    // only a real pan by the visitor dismisses the hint (not our own framing scroll)
+    const dismiss = () => hint.classList.add('is-gone');
+    stage.addEventListener('pointerdown', dismiss, { once: true });
+    stage.addEventListener('touchstart', dismiss, { once: true, passive: true });
+    stage.addEventListener('wheel', dismiss, { once: true, passive: true });
+  });
   window.addEventListener('resize', frameOnBookcase);
-  stage.addEventListener('scroll', () => hint.classList.add('is-gone'), { once: true, passive: true });
   const crossfade = (from: HTMLElement, to: HTMLElement) =>
     new Promise<void>((res) => {
       const d = reducedMotion() ? sec(motion.fadeMs) : 0.45;

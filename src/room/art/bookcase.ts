@@ -213,33 +213,61 @@ export function bookcase(shelves: ShelfConfig[], items: Item[]): string {
       cInk += f.ink;
       x0 += width + gap;
     };
-    for (const it of list) {
-      const m = mini(it, x0, c.floor);
-      itemsCol += m.col;
-      itemsInk += m.svg;
-      x0 += m.w + (it.object === 'vhs' ? 4 : 1.5);
+    let itemsW = 0, itemsX = 0;
+    const putItems = () => {
+      const start = (itemsX = x0);
+      for (const it of list) {
+        const m = mini(it, x0, c.floor);
+        itemsCol += m.col;
+        itemsInk += m.svg;
+        x0 += m.w + (it.object === 'vhs' ? 4 : 1.5);
+      }
+      itemsW = x0 - start;
+      x0 += 28;
+    };
+    const spineSet = (seed: number) =>
+      fillerSpines(x0, c.floor, [
+        [106, 15, seed % 2 ? '#1F2E4A' : '#6E1A2D'],
+        [98, 12, '#EADFC8'],
+        [110, 17, '#1E1A18'],
+        [94, 13, seed % 2 ? '#B8862E' : '#1F5A3E'],
+        [102, 14, '#6E1A2D'],
+      ].slice(0, 3 + (seed % 3)) as [number, number, string][]);
+    const putSpines = (seed: number, gap = 24) => {
+      const sp = spineSet(seed);
+      add({ col: sp.col, ink: sp.ink }, sp.w, 0);
+      add(leaning(x0, c.floor, seed % 2 ? '#1F5A3E' : '#1F2E4A'), 26, gap);
+    };
+    const books3 = (seed: number) => stack(x0, c.floor, seed % 2 ? [[70, 12, '#1F5A3E'], [64, 10, '#EADFC8'], [68, 13, '#6E1A2D']] : [[66, 13, '#1F2E4A'], [70, 11, '#B8862E']]);
+    // each shelf gets its own arrangement so the bookcase never looks stamped
+    switch (s.type) {
+      case 'me':
+        putItems();
+        add(framedPrint(x0, c.floor), 54, 18);
+        add(succulent(x0, c.floor), 26, 34);
+        add(books3(1), 70, 0);
+        break;
+      case 'project':
+        putItems();
+        putSpines(2, 34);
+        add(multimeter(x0, c.floor), 38, 26);
+        add(books3(0), 70, 0);
+        break;
+      case 'experience':
+        add(books3(1), 70, 26);
+        putItems();
+        add(globe(x0, c.floor), 68, 26);
+        putSpines(1, 0);
+        break;
+      default:
+        putItems();
+        add(lyingTapes(x0, c.floor), 64, 26);
+        add(camcorder(x0, c.floor), 74, 30);
+        putSpines(3, 0);
     }
-    const itemsW = x0;
-    x0 += 30;
-    if (s.type === 'me') {
-      add(framedPrint(x0, c.floor), 54, 18);
-      add(succulent(x0, c.floor), 26, 30);
-    } else if (s.type === 'project') add(multimeter(x0, c.floor), 38, 30);
-    else if (s.type === 'experience') add(globe(x0, c.floor), 68, 26);
-    else if (s.type === 'vlog') add(camcorder(x0, c.floor), 74, 26);
-    add(s.type === 'vlog' ? lyingTapes(x0, c.floor) : stack(x0, c.floor, [[70, 12, '#1F5A3E'], [64, 10, '#EADFC8'], [68, 13, '#6E1A2D']]), 70, 22);
-    const spines = fillerSpines(x0, c.floor, [
-      [106, 15, i % 2 ? '#1F2E4A' : '#6E1A2D'],
-      [98, 12, '#EADFC8'],
-      [110, 17, '#1E1A18'],
-      [94, 13, i % 2 ? '#B8862E' : '#1F5A3E'],
-      [102, 14, '#6E1A2D'],
-    ]);
-    add({ col: spines.col, ink: spines.ink }, spines.w, 0);
-    add(leaning(x0, c.floor, i % 2 ? '#1F5A3E' : '#1F2E4A'), 26, 0);
     const dx = n(c.x + (c.w - x0) / 2);
     sCol += `<g transform="translate(${dx} 0)"><g class="books">${itemsCol}</g>${cCol}</g>`;
-    sInk += `<g transform="translate(${dx} 0)"><g class="books" data-w="${n(itemsW)}">${itemsInk}</g>${cInk}</g>`;
+    sInk += `<g transform="translate(${dx} 0)"><g class="books" data-x="${n(dx + itemsX)}" data-w="${n(itemsW)}">${itemsInk}</g>${cInk}</g>`;
     // the board under this compartment (or the plinth), with its brass label plate
     const by = c.floor;
     const label = s.label.toUpperCase();
