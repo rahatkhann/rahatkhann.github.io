@@ -63,8 +63,8 @@ export const font = {
 } as const;
 
 export const fontSize = {
-  micro: '10px', // footer, meta
-  label: '11px', // buttons, filters, header corners, kickers
+  micro: '12px', // footer, meta
+  label: '12px', // buttons, filters, header corners, kickers
   bodySm: '14px',
   body: '17px',
   lede: '20px',

@@ -51,6 +51,45 @@ html.is-detail-open .frame--header {
   transition: padding-top var(--dur-shelf) var(--ease-out-expo);
 }
 
+@media (min-width: 720px) {
+.frame--header > .frame__left,
+.frame--header > .frame__center,
+.frame--header > .frame__right {
+  grid-row: 1;
+}
+.frame--header > .frame__left {
+  grid-column: 1;
+}
+.frame--header > .frame__center {
+  grid-column: 2;
+}
+.frame--header > .frame__right {
+  grid-column: 3;
+}
+}
+/* BACK TO ROOM: shelf screens only, beside the RK mark (a row of its own on phones) */
+.frame__back {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  margin-left: calc(44px + var(--space-3));
+  margin-top: calc(var(--logo-fs) * 0.14 - 4px);
+  min-height: 44px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-ink);
+  background: var(--c-paper);
+  border: 1px solid var(--c-ink);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--dur-fade) ease, visibility 0s linear var(--dur-fade), background-color var(--dur-fade) ease, color var(--dur-fade) ease;
+}
+html[data-view='shelf'] .frame__back {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
 /* ---- RK monogram ---- */
 .rk-logo {
   --rk: 44px;
@@ -283,11 +322,28 @@ html.is-detail-open .frame__right {
     justify-content: center;
   }
   .frame__subtitle {
-    font-size: 8px;
-    letter-spacing: 0.1em;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    white-space: normal;
+    line-height: 1.25;
   }
   .frame__copy {
-    font-size: 9px;
+    font-size: 12px;
+  }
+  .frame__foot-left {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-1) var(--space-3);
+  }
+  html[data-view='shelf'] .frame--header {
+    grid-template-areas: 'left center .' 'tabs tabs tabs' 'back back back';
+  }
+  .frame__back {
+    grid-area: back;
+    margin: 0;
+  }
+  html:not([data-view='shelf']) .frame__back {
+    display: none;
   }
   .frame__foot-left {
     order: 2;

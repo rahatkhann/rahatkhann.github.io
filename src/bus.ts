@@ -21,6 +21,8 @@ export interface Events {
   'view:mode': { mode: 'shelf' | 'list' };
   /** Open the accessible "list all" index (footer link). */
   'index:open': Record<string, never>;
+  /** Open the Room guide panel (footer link): every interactive object as a plain button list. */
+  'guide:open': Record<string, never>;
   /** Request navigation (RK logo, header tabs, room objects). The router owns the URL. */
   'nav:go': NavTarget;
   /** Where the app is now (header tabs + RK logo follow this). */

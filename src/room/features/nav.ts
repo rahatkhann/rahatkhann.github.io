@@ -1,20 +1,26 @@
 /**
  * Room feature: navigation. Owner: welcome + navigation workstream.
- * The shelves on the bookcase (whole row = hit area; a book = that shelf with the book selected) and
- * the room ⇄ shelf zoom that the router drives through RoomAPI.
- * TODO (welcome + navigation workstream): the real zoom (≈700ms expo.out, the bookcase row lands on
- * the shelf view's row, then crossfade), book wiggle on hover, Room guide, print-in intro.
+ *  - the shelves on the bookcase (whole row = hit area; a book = that shelf with the book selected)
+ *  - the room ⇄ shelf zoom the router drives through RoomAPI (camera maps the bookcase row onto the
+ *    shelf view's row in ~700ms expo.out, crossfading so the items land where the shelf view has them)
+ *  - book wiggle on row hover (CSS, see nav.css) and the occasional book that slides out (ambient)
+ *  - the Room guide panel (every registered object as a plain button)
  */
 import gsap from 'gsap';
-import { bus } from '../../bus';
-import { motion } from '../../theme/tokens';
-import { reducedMotion, sec } from '../../motion';
+import { bus, type View } from '../../bus';
+import { reducedMotion } from '../../motion';
 import type { ItemType } from '../../types';
 import type { RoomCtx, ZoomImpl } from '../ctx';
+import { baseRect } from '../camera';
+import { listObjects, runObject } from '../objects';
+import './nav.css';
+
+const DUR = 0.7;
 
 export function init(ctx: RoomCtx): ZoomImpl {
+  const { svg, root } = ctx;
   for (const s of ctx.content.site.shelves) {
-    ctx.register({
+    const el = ctx.register({
       id: `shelf-${s.type}`,
       aria: `${s.label} shelf: open it`,
       act: ({ target }) => {
@@ -22,20 +28,131 @@ export function init(ctx: RoomCtx): ZoomImpl {
         bus.emit('nav:go', { to: 'shelf', type: s.type as ItemType, select: book });
       },
     });
-  }
-  // placeholder transitions (crossfades) until the real zoom lands
-  const crossfade = (from: HTMLElement, to: HTMLElement) =>
-    new Promise<void>((res) => {
-      const d = reducedMotion() ? sec(motion.fadeMs) : 0.45;
-      gsap.set(to, { opacity: 0 });
-      gsap.to(from, { opacity: 0, duration: d, ease: 'power1.out' });
-      gsap.to(to, { opacity: 1, duration: d, ease: 'power1.out', onComplete: res });
+    // stagger the wiggle along the row
+    el?.querySelectorAll<SVGElement>('.i [data-book]').forEach((b, i) => {
+      el.querySelectorAll<SVGElement>(`[data-book="${b.dataset.book}"]`).forEach((x) => x.style.setProperty('--wi', String(i)));
     });
-  return {
-    zoomIn: (_type, shelfEl) => crossfade(ctx.root, shelfEl),
-    zoomOut: (_type, shelfEl) => {
-      ctx.root.classList.remove('is-offstage');
-      return crossfade(shelfEl, ctx.root);
-    },
+  }
+
+  /* ---------- zoom ---------- */
+  /** Where the shelf's real items sit in the room (untransformed rect), or null. */
+  const roomItems = (type: ItemType) => {
+    const g = svg.querySelector(`[data-obj="shelf-${type}"] .i .books`);
+    return g ? baseRect(g) : null;
   };
+  /** Where that shelf's items sit in the shelf view (screen rect): in-viewport boxes of its active row. */
+  const shelfItems = (shelfEl: HTMLElement): DOMRect => {
+    const row = shelfEl.querySelector<HTMLElement>('.bc-row.is-active') ?? shelfEl;
+    const vw = window.innerWidth;
+    let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
+    row.querySelectorAll<HTMLElement>('.sh-box, .bl-thumb').forEach((e) => {
+      const q = e.getBoundingClientRect();
+      if (!q.width || q.right < 0 || q.left > vw) return;
+      l = Math.min(l, q.left);
+      r = Math.max(r, q.right);
+      t = Math.min(t, q.top);
+      b = Math.max(b, q.bottom);
+    });
+    if (l === Infinity) {
+      const q = row.getBoundingClientRect();
+      return new DOMRect(vw * 0.3, q.top, vw * 0.4, Math.max(120, q.height * 0.5));
+    }
+    return new DOMRect(l, t, r - l, b - t);
+  };
+  /** The camera pose that lands the room's item strip on the shelf view's strip (scaled by height, feet aligned). */
+  const pose = (from: DOMRect, to: DOMRect) => {
+    const k = Math.max(1, Math.min(14, to.height / from.height));
+    const w = from.width * k, h = from.height * k;
+    return new DOMRect(to.left + to.width / 2 - w / 2, to.bottom - h, w, h);
+  };
+
+  const zoomIn = async (type: ItemType, shelfEl: HTMLElement) => {
+    const from = roomItems(type);
+    const reduced = reducedMotion();
+    gsap.killTweensOf([root, shelfEl]);
+    gsap.set(root, { opacity: 1 });
+    if (!from || reduced) {
+      gsap.set(shelfEl, { opacity: 0 });
+      await Promise.all([gsap.to(root, { opacity: 0, duration: 0.25 }), gsap.to(shelfEl, { opacity: 1, duration: 0.25 })]);
+      return;
+    }
+    const to = pose(from, shelfItems(shelfEl));
+    const move = ctx.camera.map(from, to, { duration: DUR });
+    gsap.to(shelfEl, { opacity: 1, duration: 0.35, delay: 0.3, ease: 'power1.inOut' });
+    gsap.to(root, { opacity: 0, duration: 0.35, delay: 0.38, ease: 'power1.inOut' });
+    await move;
+    await ctx.camera.reset({ duration: 0 }); // the room is invisible now; park the camera
+  };
+
+  const zoomOut = async (type: ItemType, shelfEl: HTMLElement) => {
+    const from = roomItems(type);
+    const reduced = reducedMotion();
+    gsap.killTweensOf([root, shelfEl]);
+    root.classList.remove('is-offstage');
+    if (!from || reduced) {
+      gsap.set(root, { opacity: 0 });
+      await Promise.all([gsap.to(root, { opacity: 1, duration: 0.25 }), gsap.to(shelfEl, { opacity: 0, duration: 0.25 })]);
+      return;
+    }
+    const to = pose(from, shelfItems(shelfEl));
+    gsap.set(root, { opacity: 0 });
+    await ctx.camera.map(from, to, { duration: 0 }); // start zoomed onto the shelf's row
+    gsap.to(shelfEl, { opacity: 0, duration: 0.3, delay: 0.05, ease: 'power1.inOut' });
+    gsap.to(root, { opacity: 1, duration: 0.3, delay: 0.08, ease: 'power1.inOut' });
+    await ctx.camera.reset({ duration: DUR });
+  };
+
+  /* ---------- an occasional book slides out (ambient) ---------- */
+  let next = performance.now() + 12000 + Math.random() * 8000;
+  ctx.ambient.every(2000, () => {
+    if (reducedMotion() || performance.now() < next || ctx.camera.zoomed) return;
+    next = performance.now() + 20000 + Math.random() * 10000;
+    const books = [...svg.querySelectorAll<SVGElement>('[data-obj^="shelf-"] .i [data-book]')];
+    if (!books.length) return;
+    const id = books[Math.floor(Math.random() * books.length)].dataset.book;
+    const pair = [...svg.querySelectorAll<SVGElement>(`[data-book="${id}"]`)];
+    const kf: Keyframe[] = [{ translate: '0 0', scale: '1' }, { translate: '0 7px', scale: '1.05', offset: 0.35 }, { translate: '0 7px', scale: '1.05', offset: 0.7 }, { translate: '0 0', scale: '1' }];
+    pair.forEach((p) => p.animate(kf, { duration: 2600, easing: 'ease-in-out' }));
+  });
+
+  /* ---------- Room guide ---------- */
+  let view: View = 'room';
+  bus.on('nav:state', (s) => (view = s.view));
+  bus.on('guide:open', () => {
+    ctx.panel({
+      id: 'guide',
+      title: 'Room guide',
+      className: 'pn-guide',
+      width: 380,
+      render: (body, close) => {
+        const intro = document.createElement('p');
+        intro.className = 'guide-intro';
+        intro.textContent = 'Everything in the room you can use, as a plain list.';
+        const ul = document.createElement('ul');
+        ul.className = 'guide-list';
+        for (const o of listObjects()) {
+          const li = document.createElement('li');
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'guide-btn';
+          b.textContent = o.label;
+          b.setAttribute('aria-label', o.aria);
+          b.addEventListener('click', () => {
+            close();
+            const go = () => runObject(o.id, 'guide');
+            if (view === 'room') go();
+            else {
+              bus.emit('nav:go', { to: 'room' });
+              window.setTimeout(go, 900);
+            }
+          });
+          li.append(b);
+          ul.append(li);
+        }
+        body.append(intro, ul);
+      },
+    });
+  });
+
+  return { zoomIn, zoomOut };
 }
