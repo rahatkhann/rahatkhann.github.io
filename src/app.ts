@@ -41,7 +41,9 @@ export function start(opts: StartOpts = {}): RouterAPI {
 export function go(t: NavTarget): Promise<void> {
   if (router) return router.navigate(t);
   const path = targetPath(t);
-  if (path && location.pathname !== path) history.pushState({}, '', path);
+  // what the router's own push would record (see NavState in router.ts)
+  const state = t.to === 'item' || t.to === 'shelf' ? { origin: 'home', depth: 1 } : {};
+  if (path && location.pathname !== path) history.pushState(state, '', path);
   return start({ entry: t.to === 'room' }).ready;
 }
 

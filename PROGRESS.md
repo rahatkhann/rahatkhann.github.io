@@ -7,14 +7,24 @@ Keep the art style, palette, fonts and every feature unless the brief says other
 |---|---|
 | 1. Remove X everywhere (links.json, footers, homepage icons, corkboard card, terminal `x`, contact page, twitter meta, README) | done (05ddabb) |
 | 2. Smaller cursor (24px ring + 4px dot, 1px stroke; OPEN disc 48px; tighter follow) | done (e35bda0) |
-| 3. Homepage: Projects → Experience → Vlogs (sections + nav); previews pop up in the side gutter next to the list (no cursor follow) | done (this commit) |
-| 4. Return to where you came from: navigation origin in history state (room object / shelf / homepage + scroll) | next |
-| 5. Motion tokens + smoother animations (camera = one wrapper transform, time-based ambient loops, eased hovers, profiling) | — |
+| 3. Homepage: Projects → Experience → Vlogs (sections + nav); previews pop up in the side gutter next to the list (no cursor follow) | done (d818044) |
+| 4. Return to where you came from: navigation origin in history state (room object / shelf / homepage + scroll) | done (this commit) |
+| 5. Motion tokens + smoother animations (camera = one wrapper transform, time-based ambient loops, eased hovers, profiling) | next |
 | 6. Room layout: 3 options (screenshots at 1440 and 390), pick one, **show the user before finalizing** | — |
 | 7. Room layout final + fixes (scene outline, pirate flag vs antenna, stray strokes under the corkboard, header clearance, HOME/RK alignment, Raspberry Pi, Bangladesh flag, USC pennant) | — |
 | 8. QA: room 1440/390, homepage hovered row, recorded room → drawer → resume → close | — |
 
 **Order note.** Steps 2–5 don't depend on the room layout, so they come before the layout checkpoint (step 6). That way the user's review of the layouts is the only pause.
+
+**Return to origin (step 4).**
+- Every detail history entry carries `{ origin, depth }` (`NavState` in `src/router.ts`). A shelf opened from the homepage carries `{ origin: "home" }`. When the room is left, its entry is stamped with `{ obj }`, the last object used (from `room:act`).
+- Close, Esc and the browser Back all do the same thing: Close and Esc call `history.go(-depth)`. Deep links have no origin: they close to their shelf as before.
+- **Room → detail:** the camera moves in on the object (`room.focusObject`, `--dur-zoom` with ease-in-out-cubic) and the page fades in over the last half of the move.
+- **Detail → room:** the room comes up framed on that object, the page fades out, and the camera eases back to the whole room.
+- **Homepage → detail → close:** back to the homepage at the same scroll position.
+- **Shelf opened from the homepage:** its back button reads "← Back to home", and Esc goes home (the `nav:back` event).
+- `shelf:changed` and canonical-path `replaceState` calls keep the entry state.
+- QA: `node scripts/qa/origin.mjs .cache/qa` records `video/origin-drawer.webm`.
 
 **Homepage (step 3).**
 - Sections are now Projects, then Experience, then Vlogs. The nav already had that order.

@@ -207,6 +207,11 @@ export function listObjects(): { id: string; label: string; aria: string }[] {
     .map((e) => ({ id: e.id, label: e.label, aria: ariaOf(e) }));
 }
 
+/** The registered element of an object (for the camera), or null. */
+export function objectEl(id: string): SVGGraphicsElement | null {
+  return entries.get(id)?.el ?? null;
+}
+
 /** Hide the tag (and drop hover state), e.g. while the camera moves. */
 export function hideTag(): void {
   if (tag) setHot(null, 'hover');

@@ -26,7 +26,9 @@ export interface Events {
   /** Request navigation (RK logo, header tabs, room objects). The router owns the URL. */
   'nav:go': NavTarget;
   /** Where the app is now (header tabs + RK logo follow this). */
-  'nav:state': { view: View; shelf: ItemType | null };
+  'nav:state': { view: View; shelf: ItemType | null; /** Where "back" goes from a shelf (its origin). */ back: 'home' | 'room' };
+  /** "Back" from a shelf (its back button, Esc): to where it was opened from (homepage or room). */
+  'nav:back': Record<string, never>;
   /** The bookcase changed its active shelf by itself (↑/↓, wheel, swipe, dimmed-shelf click). */
   'shelf:changed': { type: ItemType };
   /** The room's SVG is mounted and its objects registered (features can query the DOM now). */

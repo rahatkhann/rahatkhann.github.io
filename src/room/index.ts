@@ -17,7 +17,8 @@ import { sceneSVG } from './scene';
 import { GRAIN_HTML } from './art/defs';
 import { isMobile } from '../motion';
 import { roomState } from './state';
-import { initObjects, registerObject, runObject, setObjectLabel } from './objects';
+import { initObjects, objectEl, registerObject, runObject, setObjectLabel } from './objects';
+import { motion } from '../theme/tokens';
 import { camera, initCamera } from './camera';
 import { openPanel } from './panel';
 import { ambient } from './ambient';
@@ -36,6 +37,10 @@ export interface RoomAPI {
   zoomIn(type: ItemType, shelfEl: HTMLElement): Promise<void>;
   /** Shelf → room: the reverse. */
   zoomOut(type: ItemType, shelfEl: HTMLElement): Promise<void>;
+  /** Camera onto a registered object (room → its detail page; instant = start a return there). */
+  focusObject(id: string, opts?: { instant?: boolean }): Promise<void>;
+  /** Camera back to the whole room. */
+  resetCamera(opts?: { instant?: boolean }): Promise<void>;
 }
 
 export function initRoom(root: HTMLElement): RoomAPI {
@@ -118,5 +123,14 @@ export function initRoom(root: HTMLElement): RoomAPI {
     },
     zoomIn: (type, shelfEl) => zoom.zoomIn(type, shelfEl),
     zoomOut: (type, shelfEl) => zoom.zoomOut(type, shelfEl),
+    focusObject(id, o = {}) {
+      const el = objectEl(id);
+      if (!el) return Promise.resolve();
+      return camera.focus(el, { fill: 0.5, duration: o.instant ? 0 : motion.zoomMs / 1000, ease: motion.gsapInOutCubic });
+    },
+    resetCamera(o = {}) {
+      if (!camera.zoomed) return Promise.resolve();
+      return camera.reset({ duration: o.instant ? 0 : motion.zoomMs / 1000, ease: motion.gsapInOutCubic });
+    },
   };
 }

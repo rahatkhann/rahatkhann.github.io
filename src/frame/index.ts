@@ -36,7 +36,7 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
   const back = el('button', 'btn-outline frame__back', '← Back to room');
   back.type = 'button';
   back.setAttribute('aria-label', 'Back to the room');
-  back.addEventListener('click', () => bus.emit('nav:go', { to: 'room' }));
+  back.addEventListener('click', () => bus.emit('nav:back', {}));
   // in the room: back to the homepage
   const homeBtn = el('a', 'btn-outline frame__back frame__home', '← Home') as HTMLAnchorElement;
   homeBtn.href = '/';
@@ -109,7 +109,9 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
   bus.on('tape:open', () => setOpen(true));
   bus.on('detail:opened', () => setOpen(true)); // deep links open without a tape:open
   bus.on('detail:closed', () => setOpen(false));
-  bus.on('nav:state', ({ view, shelf }) => {
+  bus.on('nav:state', ({ view, shelf, back: backTo }) => {
+    back.textContent = backTo === 'home' ? '← Back to home' : '← Back to room';
+    back.setAttribute('aria-label', backTo === 'home' ? 'Back to the homepage' : 'Back to the room');
     if (view !== 'detail' && open) setOpen(false);
     for (const [type, a] of tabEls) {
       const on = (view === 'shelf' || view === 'detail') && type === shelf;

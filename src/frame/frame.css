@@ -93,6 +93,10 @@ html[data-view='room'] .frame__home {
 .frame__home {
   text-decoration: none;
 }
+/* leaving the room (e.g. an object opens its page): ← HOME goes at once, so it never crosses CLOSE */
+html:not([data-view='room']) .frame__home {
+  transition: none;
+}
 
 /* CLOSE: only on detail pages, beside the mark */
 .frame__close {
