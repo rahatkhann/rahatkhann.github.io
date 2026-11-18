@@ -37,6 +37,10 @@
 .bc-row.is-dim .sh-stage {
   pointer-events: none;
 }
+/* a dimmed neighbour drops no shadow block into the active shelf's title row */
+.bc-row.is-dim .sh-shadow {
+  visibility: hidden;
+}
 /* the shelf line under the items */
 .bc-line {
   position: absolute;

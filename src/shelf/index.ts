@@ -189,8 +189,9 @@ export function initShelf(root: HTMLElement): ShelfAPI {
     root.style.setProperty('--title-top', titleTop.toFixed(1) + 'px');
     root.style.setProperty('--cap-top', capTop.toFixed(1) + 'px');
     // neighbouring shelves never show behind the name or subtitle: fully clear until below the header
-    root.style.setProperty('--fade-top-0', (hb + 4).toFixed(1) + 'px');
-    root.style.setProperty('--fade-top-1', Math.max(hb + 28, titleTop - 2).toFixed(1) + 'px');
+    // (fully clear down to just above the title row: the gap between header and title shows no neighbour)
+    root.style.setProperty('--fade-top-0', Math.max(hb + 4, titleTop - 2).toFixed(1) + 'px');
+    root.style.setProperty('--fade-top-1', Math.max(hb + 28, titleTop + 10).toFixed(1) + 'px');
     root.style.setProperty('--fade-bot-0', (ft - (mobile ? 64 : 44)).toFixed(1) + 'px');
     root.style.setProperty('--fade-bot-1', (ft - 2).toFixed(1) + 'px');
     const listTop = titleTop + headH + g2;
