@@ -13,6 +13,18 @@
   background: var(--c-paper-light);
   color: var(--c-ink);
 }
+/* Content scrolls under the fixed header: fade it out beneath the CLOSE button and logotype. */
+.detail::before {
+  content: '';
+  position: sticky;
+  top: 0;
+  display: block;
+  height: 104px;
+  margin-bottom: -104px;
+  background: linear-gradient(var(--c-paper-light) 60%, color-mix(in srgb, var(--c-paper-light) 0%, transparent));
+  z-index: 5;
+  pointer-events: none;
+}
 .detail__hero {
   min-height: 100vh;
   min-height: 100dvh;
@@ -124,6 +136,7 @@
 }
 .tear {
   position: absolute;
+  z-index: 10; /* above the cover face's own layers (art, badge z3, wear z5) */
   pointer-events: none;
   overflow: visible;
   max-width: none;

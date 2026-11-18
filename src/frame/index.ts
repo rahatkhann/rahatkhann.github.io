@@ -54,6 +54,7 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
     }
   });
   bus.on('tape:open', () => setOpen(true));
+  bus.on('detail:opened', () => setOpen(true)); // deep links open without a tape:open
   bus.on('detail:closed', () => setOpen(false));
 
   // ---- footer ----

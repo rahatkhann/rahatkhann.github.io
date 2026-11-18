@@ -65,9 +65,10 @@
   background: rgb(var(--c-shadow));
   opacity: var(--shade, 0);
   pointer-events: none;
+  z-index: 20; /* above the face's own layers (title, badge, wear) */
 }
 .sh-face--front {
-  --shade: calc(0.55 * (1 - var(--o, 0)));
+  --shade: calc(0.85 * (1 - var(--o, 0)));
   width: var(--W);
   height: var(--H);
   transform: translateZ(calc(var(--D) / 2));

@@ -133,7 +133,7 @@ export function ensureTextures(version: string): Promise<void> {
     for (const f of readdirSync(TEXTURE_DIR)) if (f.startsWith('.v-')) unlinkSync(join(TEXTURE_DIR, f));
     writeFileSync(join(TEXTURE_DIR, 'paper-grain.webp'), await paperGrain());
     writeFileSync(join(TEXTURE_DIR, 'spine-wear.webp'), await wearLayer(192, 1152, { seed: 3, edge: 5, corner: 22, smudge: 1, scuffs: 46, crease: true }));
-    writeFileSync(join(TEXTURE_DIR, 'cover-wear.webp'), await wearLayer(296, 548, { seed: 8, edge: 4, corner: 20, smudge: 0.5, scuffs: 38 }));
+    writeFileSync(join(TEXTURE_DIR, 'cover-wear.webp'), await wearLayer(296, 548, { seed: 8, edge: 4, corner: 20, smudge: 0, scuffs: 38 }));
     writeFileSync(stamp, '');
   })();
   return done;
