@@ -61,6 +61,8 @@ export interface ItemFrontmatter {
   spineColor: TapeColorName;
   accentColor: AccentColorName | string; // token name or hex; second print color
   photo?: string; // file name inside /content/media
+  /** Hand-set framing of the photo: [left, top, width, height] as fractions (0..1) of the image. */
+  photoCrop?: [number, number, number, number];
   alt?: string; // alt text for the cover art
   coverLine?: string; // default: "A RAHAT KHAN BUILD|VLOG|…"
   kicker: string; // e.g. "PROJECT · HARDWARE"
@@ -142,8 +144,12 @@ export interface SiteConfig {
   bio: string[];
   /** bio, rendered (build output). */
   bioHtml?: string[];
+  /** The cropped portrait photo (build output; absent while there's no photo). The About page shows it. */
+  portrait?: { src: string; srcset?: string; w: number; h: number; alt: string };
   /** Portrait photo in /content/media ('' = engraved placeholder). */
   photo: string;
+  /** Hand-set framing of the portrait: [left, top, width, height] as fractions (0..1). Best at 4:5. */
+  photoCrop?: [number, number, number, number];
   photoAlt: string;
   /** Homepage headline (default "Hello, friend. I'm <first name>."). */
   headline?: string;

@@ -12,8 +12,9 @@ meta: ["USC", "Electrical & Computer Engineering", "Los Angeles, CA"]
 description: "I’m an Electrical and Computer Engineering student at USC and a President’s High-Tech Scholar."
 spineColor: cream
 accentColor: burgundy
-photo: portrait.jpg                        # TODO photo: drop portrait.jpg into content/media/ (until then: the engraved bust)
-alt: "Portrait of Rahat Khan"
+photo: portrait.jpg
+photoCrop: [0.263, 0.337, 0.533, 0.5]         # face and shoulders: [left, top, width, height] as fractions of the photo
+alt: "Rahat Khan in a dark suit under the arches of a brick colonnade"
 primaryLink: { label: "Download resume", url: "/resume.pdf" }
 interests:
   - Hardware and embedded systems

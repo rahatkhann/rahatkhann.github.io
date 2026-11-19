@@ -162,6 +162,23 @@
 .dsec__body {
   min-width: 0;
 }
+/* About: the portrait photo, a framed print like the homepage's */
+.about-photo {
+  width: min(280px, 70vw);
+  margin: 0 0 var(--space-5);
+  padding: 9px;
+  background: var(--c-paper-light);
+  border: 1px solid var(--c-ink);
+  box-shadow: 0 1px 0 rgba(26, 20, 18, 0.06), 0 14px 30px -18px rgba(26, 20, 18, 0.45);
+  transform: rotate(-0.6deg);
+}
+.about-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
 .nobr {
   white-space: nowrap;
 }

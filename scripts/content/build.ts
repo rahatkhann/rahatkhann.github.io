@@ -135,7 +135,8 @@ export async function build() {
 
   await generateSiteAssets(items, site);
   await generateIcons();
-  await buildHome(site, links, items, room);
+  const portrait = await buildHome(site, links, items, room);
+  if (!portrait.placeholder) site.portrait = { src: portrait.src, srcset: portrait.srcset, w: portrait.w, h: portrait.h, alt: portrait.alt };
   const out: Content = { site, links, room, notes, items };
   mkdirSync(join(ROOT, 'src/generated'), { recursive: true });
   writeFileSync(join(ROOT, 'src/generated/content.json'), JSON.stringify(out, null, 2));

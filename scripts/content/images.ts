@@ -12,7 +12,7 @@ import { color, tape } from '../../src/theme/tokens.ts';
 import type { Item, Motif } from '../../src/types.ts';
 import { MEDIA_DIR, OUT_DIR, PUBLIC_PREFIX, ROOT, CONTENT_DIR } from './paths.ts';
 import { renderMotif, seedOf } from './motifs.ts';
-import { addFrame, artLayers, hexToRgb, photoGray, photoLayers, print, svgCoverage, WORK_H, WORK_W } from './riso.ts';
+import { addFrame, artLayers, croppedPhoto, hexToRgb, photoGray, photoLayers, print, svgCoverage, WORK_H, WORK_W, type PhotoCrop } from './riso.ts';
 import { ensureTextures } from './textures.ts';
 import { renderItemOg, renderSiteOg } from './og.ts';
 import { SPINE } from '../../src/tape/titleFit.ts';
@@ -99,6 +99,8 @@ async function youtubeThumb(id: string): Promise<string | null> {
 interface Source {
   kind: 'photo' | 'motif';
   file?: string;
+  /** Hand-set framing (item.photoCrop). */
+  crop?: PhotoCrop;
   motif?: Motif;
   sig: string;
 }
@@ -106,7 +108,7 @@ interface Source {
 async function resolveSource(item: ItemWithoutImages): Promise<Source> {
   if (item.photo) {
     const f = join(MEDIA_DIR, item.photo);
-    if (existsSync(f)) return { kind: 'photo', file: f, sig: `photo:${sha(readFileSync(f))}` };
+    if (existsSync(f)) return { kind: 'photo', file: f, crop: item.photoCrop, sig: `photo:${sha(readFileSync(f))}:${item.photoCrop?.join(',') ?? ''}` };
     console.warn(`  ! [${item.id}] photo "${item.photo}" not found in content/media - using the illustration`);
   } else if (item.youtubeId) {
     const f = await youtubeThumb(item.youtubeId);
@@ -137,7 +139,8 @@ async function renderArt(item: ItemWithoutImages, src: Source, artHash: string) 
   const h = WORK_H;
   let layers: { ink: Float32Array; accent: Float32Array };
   if (src.kind === 'photo') {
-    layers = photoLayers(await photoGray(src.file!, w, h), w, h);
+    const img = src.crop ? await croppedPhoto(src.file!, src.crop) : src.file!;
+    layers = photoLayers(await photoGray(img, w, h, src.crop ? 'centre' : 'attention'), w, h);
   } else {
     const art = renderMotif(src.motif!, item.id);
     const [ink, acc] = await Promise.all([svgCoverage(art.ink, w, h), svgCoverage(art.accent, w, h)]);

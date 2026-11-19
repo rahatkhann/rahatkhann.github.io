@@ -36,17 +36,22 @@ Optional extras: `tags` (shown as "Tech used"), `learned` (list), `gallery` (lis
 Put a normal JPG/PNG in `content/media/` and set `photo:`. The build turns it into a two-color risograph print (ink + your `accentColor`) for the cover and the spine. No editing needed.
 
 ### Photos waiting for a file
-These slots are already set. Drop a file with exactly this name into `content/media/` and run `npm run dev` (or `npm run build`). Until then each one shows its engraved illustration, and the build prints a "not found" note.
+`portrait.jpg` is in (the homepage portrait, the photo in About Rahat's bio and its cover). These slots are already set too. Drop a file with exactly this name into `content/media/` and run `npm run dev` (or `npm run build`). Until then each one shows its engraved illustration, and the build prints a "not found" note.
 
 | File | Where it shows |
 |---|---|
-| `portrait.jpg` | the homepage portrait (`site.json → photo`) and the About Rahat cover |
 | `artemis.jpg` | ARTEMIS |
 | `drain-monitor.jpg` | Postoperative Drain-Output Monitor |
 | `traffic-light.jpg` | Arduino Traffic Light Controller |
 | `reflex-game.jpg` | Arduino Reflex LED Game |
 
 Each project photo automatically becomes the cover (on the shelf, the homepage feature card and the top of the detail page), the spine art, the homepage hover preview and phone thumbnail (unless the item sets its own `preview:`), and the link-preview (Open Graph) image. Landscape 3:2 photos crop best. Once a photo is in, the `# TODO photo` note on its `photo:` line can go.
+
+### Framing a photo (`photoCrop`)
+When the subject is small in the frame, set the crop by hand, as fractions of the photo: `[left, top, width, height]`, each 0–1. It's used for the cover, the hover preview and thumbnail, and (in `site.json`) the homepage portrait and the About photo. For a portrait, keep it 4:5 (width × photo width : height × photo height = 4 : 5) with the eyes about a third of the way down.
+```yaml
+photoCrop: [0.263, 0.337, 0.533, 0.5]   # portrait.jpg: face and shoulders, centred on the face
+```
 
 For **vlogs**, just set `youtubeUrl:`. If there's no `photo`, the YouTube thumbnail becomes the cover, and the detail page embeds the video. The embed only loads YouTube after the visitor clicks play.
 

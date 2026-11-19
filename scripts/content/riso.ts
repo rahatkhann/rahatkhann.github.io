@@ -55,10 +55,30 @@ function valueNoise(x: number, y: number, cell: number, seed: number): number {
 /* ---------------- tone sources ---------------- */
 
 /** Grayscale float (1 = white) from an image buffer, cover-cropped to w x h, with auto levels. */
-export async function photoGray(src: Buffer | string, w: number, h: number): Promise<Float32Array> {
+/** A crop as fractions of the (EXIF-rotated) image: [left, top, width, height], each 0..1. */
+export type PhotoCrop = [number, number, number, number];
+
+/**
+ * The photo, EXIF-rotated and cut to `crop` (when given) as an encoded buffer, ready for further sharp
+ * work. Used by the cover pipeline and the homepage portrait, so both frame the same part of the photo.
+ */
+export async function croppedPhoto(file: string, crop?: PhotoCrop | null): Promise<Buffer> {
+  const rotated = await sharp(file).rotate().toBuffer();
+  if (!crop) return rotated;
+  if (crop.length !== 4 || crop.some((v) => typeof v !== 'number' || v < 0 || v > 1) || crop[0] + crop[2] > 1.0001 || crop[1] + crop[3] > 1.0001)
+    throw new Error(`photoCrop for ${file} must be [left, top, width, height] as fractions 0..1 that stay inside the image`);
+  const m = await sharp(rotated).metadata();
+  const W = m.width ?? 0, H = m.height ?? 0;
+  const left = Math.round(crop[0] * W), top = Math.round(crop[1] * H);
+  const width = Math.min(W - left, Math.round(crop[2] * W)), height = Math.min(H - top, Math.round(crop[3] * H));
+  return sharp(rotated).extract({ left, top, width, height }).toBuffer();
+}
+
+/** `position`: 'attention' finds the subject in an uncropped photo; a hand-set crop is already framed, so 'centre'. */
+export async function photoGray(src: Buffer | string, w: number, h: number, position: 'attention' | 'centre' = 'attention'): Promise<Float32Array> {
   const { data } = await sharp(src)
     .rotate()
-    .resize(w, h, { fit: 'cover', position: 'attention' })
+    .resize(w, h, { fit: 'cover', position })
     .greyscale()
     .normalise({ lower: 2, upper: 98 })
     .blur(3.2) // keeps dots clean: no per-pixel noise in the screen

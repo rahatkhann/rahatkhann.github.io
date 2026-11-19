@@ -3,7 +3,8 @@
   "nameAlt": "",
   "subtitle": "Electrical & Computer Engineering · USC",
   "photo": "portrait.jpg",
-  "photoAlt": "Portrait of Rahat Khan",
+  "photoCrop": [0.263, 0.337, 0.533, 0.5],
+  "photoAlt": "Rahat Khan in a dark suit under the arches of a brick colonnade",
   "headline": "Hello, friend. I’m Rahat.",
   "bio": [
     "I’m an Electrical and Computer Engineering student at USC and a President’s High-Tech Scholar. I love building things that sense the real world and do something useful with it, and I’m happiest somewhere between a breadboard and a terminal.",

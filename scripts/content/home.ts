@@ -11,6 +11,7 @@ import { shelfRoute } from '../../src/routes.ts';
 import { defs } from '../../src/room/art/defs.ts';
 import { INK, L, PAPER, R, SPOT, fill, hatch, ink, mix, n, poly } from '../../src/room/art/kit.ts';
 import { MEDIA_DIR, OUT_DIR, PUBLIC_PREFIX, ROOT } from './paths.ts';
+import { croppedPhoto } from './riso.ts';
 
 const HOME_DIR = join(OUT_DIR, 'home');
 const url = (...p: string[]) => `${PUBLIC_PREFIX}/home/${p.join('/')}`;
@@ -73,13 +74,26 @@ function stillOf(item: Item): Still {
   const tryFile = (f: string | undefined) => (f && existsSync(f) ? f : null);
   const pv = item.preview && !VIDEO.has(extname(item.preview).toLowerCase()) ? tryFile(join(MEDIA_DIR, item.preview)) : null;
   const photo = item.photo ? tryFile(join(MEDIA_DIR, item.photo)) : null;
+  const croppedFile = photo && item.photoCrop ? join(ROOT, '.cache', 'crops', `${item.id}-${sha(readFileSync(photo), item.photoCrop.join(','))}.png`) : null;
   const yt = item.youtubeId ? tryFile(join(MEDIA_DIR, 'youtube', `${item.youtubeId}.jpg`)) : null;
   const cover = join(OUT_DIR, 'covers', `${item.id}-400.webp`);
-  const file = pv ?? photo ?? yt ?? cover;
+  const file = pv ?? (croppedFile && existsSync(croppedFile) ? croppedFile : photo) ?? yt ?? cover;
   return { file, sig: sha(readFileSync(file)) };
 }
 
+/** Cut a row's photo to its photoCrop (once; cached by content + crop) so previews and thumbs frame it the same. */
+async function prepareCrop(item: Item): Promise<void> {
+  if (!item.photo || !item.photoCrop) return;
+  const f = join(MEDIA_DIR, item.photo);
+  if (!existsSync(f)) return;
+  const file = join(ROOT, '.cache', 'crops', `${item.id}-${sha(readFileSync(f), item.photoCrop.join(','))}.png`);
+  if (existsSync(file)) return;
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, await sharp(await croppedPhoto(f, item.photoCrop)).png().toBuffer());
+}
+
 async function previewOf(item: Item): Promise<PreviewMedia | null> {
+  await prepareCrop(item);
   mkdirSync(out('previews'), { recursive: true });
   if (item.preview) {
     const f = join(MEDIA_DIR, item.preview);
@@ -212,14 +226,16 @@ async function portraitOf(site: SiteConfig): Promise<HomeData['portrait']> {
   if (site.photo) {
     const f = join(MEDIA_DIR, site.photo);
     if (existsSync(f)) {
-      const meta = await sharp(f).rotate().metadata();
+      // the hand-set crop (site.json photoCrop) frames face and shoulders; without one the whole photo
+      const img = await croppedPhoto(f, site.photoCrop);
+      const meta = await sharp(img).metadata();
       const ratio = (meta.height ?? 5) / (meta.width ?? 4);
       const ws = [360, 720];
-      const hash = sha(VERSION, readFileSync(f));
+      const hash = sha(VERSION, readFileSync(f), site.photoCrop?.join(',') ?? '');
       for (const w of ws) {
         const file = out(`portrait-${w}.webp`);
         if (!fresh(`portrait:${w}`, hash, file)) {
-          await sharp(f).rotate().resize(w).webp({ quality: 80 }).toFile(file);
+          await sharp(img).resize(w).webp({ quality: 80 }).toFile(file);
           stamp(`portrait:${w}`, hash);
         }
       }
@@ -264,7 +280,7 @@ async function row(item: Item): Promise<HomeRow> {
   };
 }
 
-export async function buildHome(site: SiteConfig, links: Links, items: Item[], room: RoomConfig): Promise<void> {
+export async function buildHome(site: SiteConfig, links: Links, items: Item[], room: RoomConfig): Promise<HomeData['portrait']> {
   mkdirSync(HOME_DIR, { recursive: true });
   writeFileSync(out('door.svg'), doorAjar());
   writeFileSync(out('portrait.svg'), portraitPlaceholder());
@@ -301,5 +317,7 @@ export async function buildHome(site: SiteConfig, links: Links, items: Item[], r
   writeFileSync(join(gen, 'room-defaults.json'), JSON.stringify(defaults));
   mkdirSync(dirname(CACHE), { recursive: true });
   writeFileSync(CACHE, JSON.stringify(cache, null, 1));
+  const result = data.portrait;
   console.log(`home: ${data.experience.length} experience, ${data.featured.length}+${data.projects.length} projects, ${data.vlogs.length} vlogs → src/generated/home.json`);
+  return result;
 }

@@ -93,7 +93,14 @@ function sections(item: Item): string {
   if (item.type === 'vlog') out.push(embed(item));
   switch (item.layout) {
     case 'about':
-      out.push(section('Bio', `<div class="prose">${(content.site.bioHtml ?? []).map((p) => `<p>${p}</p>`).join('')}</div>`));
+      {
+        // the real photo (cropped to face and shoulders), framed like the homepage print, above the bio
+        const pt = content.site.portrait;
+        const photo = pt
+          ? `<figure class="about-photo"><img src="${esc(pt.src)}"${pt.srcset ? ` srcset="${esc(pt.srcset)}" sizes="(min-width: 720px) 280px, 70vw"` : ''} width="${pt.w}" height="${pt.h}" alt="${esc(pt.alt)}" loading="lazy" decoding="async"></figure>`
+          : '';
+        out.push(section('Bio', `${photo}<div class="prose">${(content.site.bioHtml ?? []).map((p) => `<p>${p}</p>`).join('')}</div>`));
+      }
       if (content.site.currently) out.push(section('Currently', `<p class="detail__plain">${esc(content.site.currently)}</p>`));
       out.push(list("What I'm into", item.interests ?? []));
       if (item.lookingFor) out.push(section("What I'm looking for", `<p class="detail__plain">${esc(item.lookingFor)}</p>`));
