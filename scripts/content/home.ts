@@ -254,6 +254,7 @@ async function row(item: Item): Promise<HomeRow> {
     role: clean(item.role) || clean(item.summary),
     when,
     context: clean(item.context),
+    ...(item.placeholder ? { placeholder: true } : {}),
     tags: item.tags ?? [],
     links: [item.primaryLink, ...(item.secondaryLinks ?? [])].filter((l): l is NonNullable<typeof l> => !!l?.url),
     cover: item.cover,

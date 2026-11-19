@@ -124,7 +124,7 @@ export function initShelf(root: HTMLElement): ShelfAPI {
         const li = h('li');
         const a = h('a', 'bc-index__link') as HTMLAnchorElement;
         a.href = it.route;
-        a.append(h('span', 'bc-index__name', it.title), h('span', 'bc-index__sub t-kicker', `${TYPE_LABEL[it.type]} / ${it.subtitle}`), h('span', 'bc-index__year t-micro', it.year));
+        a.append(h('span', 'bc-index__name', it.title), h('span', 'bc-index__sub t-kicker', `${TYPE_LABEL[it.type]} / ${it.summary}`), h('span', 'bc-index__year t-micro', it.year));
         a.addEventListener('click', (e) => {
           if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
           e.preventDefault();
@@ -166,7 +166,7 @@ export function initShelf(root: HTMLElement): ShelfAPI {
     const key = [vw, vh, Math.round(hb), Math.round(ft), headH, mobile, reducedMotion()].join('|');
     if (!force && key === lastKey) return; // nothing moved: keep the slots (no rebuild, no image reloads)
     lastKey = key;
-    const capH = mobile ? 74 : 80; // title + subtitle + year under the selected item
+    const capH = mobile ? 92 : 98; // title + a two-line summary + year under the selected item
     const lift = tapeGeom.selectedLiftPx;
     const sc = tapeGeom.selectedScale;
     const g1 = mobile ? 16 : 26; // header → title row

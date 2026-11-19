@@ -1,7 +1,5 @@
 {
   "provider": "web3forms",
-  "key": "TODO-web3forms-access-key",
-  "featured": [
-    { "name": "TODO", "message": "TODO: notes you choose to show publicly go here.", "date": "2026-11-17" }
-  ]
+  "key": "",
+  "featured": []
 }

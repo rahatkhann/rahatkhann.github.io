@@ -162,6 +162,9 @@
 .dsec__body {
   min-width: 0;
 }
+.nobr {
+  white-space: nowrap;
+}
 .detail__plain {
   margin: 0;
   font-size: var(--fs-lede);
@@ -239,6 +242,28 @@
   font-size: var(--fs-label);
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
+}
+/* resume skills: label over a dotted run of items, hairline between groups */
+.skills {
+  margin: 0;
+}
+.skills__row {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--d-hair);
+}
+.skills__row:first-child {
+  padding-top: 0;
+}
+.skills dt {
+  color: var(--c-ink-muted);
+  margin-bottom: var(--space-1);
+}
+.skills dd {
+  margin: 0;
+  line-height: 1.5;
+}
+.skills__dot {
+  color: var(--c-accent);
 }
 .gallery {
   display: grid;

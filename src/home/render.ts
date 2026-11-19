@@ -77,13 +77,16 @@ export function renderHome(d: HomeData): string {
   ];
   const navHTML = nav.map(([l, h, internal]) => `<li><a class="hm-nav__link" href="${esc(h)}"${internal ? ' data-internal' : ''}>${l}</a></li>`).join('');
   const p = d.portrait;
-  const vlog = latestVlog(d.vlogs);
-  const icons: [keyof typeof ICONS, string, string, string][] = [
+  const vlog = latestVlog(d.vlogs.filter((v) => !v.placeholder));
+  // the calendar icon appears only once links.json has a booking link
+  const icons = ([
     ['email', 'Email', d.links.email, 'Email Rahat'],
     ['linkedin', 'LinkedIn', d.links.linkedin, 'LinkedIn (opens in a new tab)'],
     ['github', 'GitHub', d.links.github, 'GitHub (opens in a new tab)'],
+    ['instagram', 'Instagram', d.links.instagram, 'Instagram (opens in a new tab)'],
     ['calendar', 'Book a call', d.links.booking, 'Book a call on Google Calendar (opens in a new tab)'],
-  ];
+  ] as [keyof typeof ICONS, string, string, string][]).filter(([, , href]) => !!href);
+  const realVlogs = d.vlogs.filter((v) => !v.placeholder);
 
   return `<header class="hm-head">
     <div class="hm-wrap hm-head__in">
@@ -105,7 +108,7 @@ export function renderHome(d: HomeData): string {
       </figure>
       <div class="hm-intro">
         <p class="hm-kicker t-kicker"><span class="hm-dot" aria-hidden="true"></span><span data-greet>Hello, friend</span></p>
-        <h1 id="hm-hello" class="hm-h1">Hello, friend. I’m ${esc(firstName(d.name))}.</h1>
+        <h1 id="hm-hello" class="hm-h1">${esc(d.headline || `Hello, friend. I’m ${firstName(d.name)}.`)}</h1>
         <div class="hm-bio">${d.bio.map((b) => `<p>${b}</p>`).join('')}</div>
         <dl class="hm-info">${d.info.map((r) => `<div class="hm-info__row"><dt>${esc(r.label)}</dt><dd>${r.html}</dd></div>`).join('')}</dl>
       </div>
@@ -140,7 +143,7 @@ export function renderHome(d: HomeData): string {
 
     <section class="hm-wrap hm-sec" id="vlogs" aria-labelledby="hm-vlog-h">
       ${secHead('hm-vlog-h', 'Vlogs', d.shelves.vlog, 'Watch on the shelf')}
-      ${table('hm-vlog', ['Title', 'About', 'Date'], d.vlogs.map((r) => rowHTML(r, [r.title, r.line, r.when])), 'Vlogs')}
+      ${realVlogs.length ? table('hm-vlog', ['Title', 'About', 'Date'], realVlogs.map((r) => rowHTML(r, [r.title, r.line, r.when])), 'Vlogs') : '<p class="hm-empty">First vlogs coming soon. Stay tuned.</p>'}
     </section>
 
     <section class="hm-wrap hm-widgets" aria-label="Little things">
@@ -154,7 +157,7 @@ export function renderHome(d: HomeData): string {
       </div>
       <div class="hm-widget">
         <p class="hm-label t-kicker"><span class="hm-dot" aria-hidden="true"></span>Latest vlog</p>
-        ${vlog ? `<a class="hm-widget__title" href="${esc(vlog.route)}" data-internal>${esc(vlog.title)}</a><p class="hm-widget__meta">${esc(vlog.when)}</p>` : '<p class="hm-widget__meta">Soon.</p>'}
+        ${vlog ? `<a class="hm-widget__title" href="${esc(vlog.route)}" data-internal>${esc(vlog.title)}</a><p class="hm-widget__meta">${esc(vlog.when)}</p>` : '<p class="hm-widget__meta">Coming soon.</p>'}
       </div>
       <div class="hm-widget">
         <p class="hm-label t-kicker"><span class="hm-dot" aria-hidden="true"></span>Currently</p>
@@ -165,7 +168,7 @@ export function renderHome(d: HomeData): string {
 
   <footer class="hm-foot" id="contact" aria-labelledby="hm-hi">
     <div class="hm-wrap">
-      <h2 id="hm-hi" class="hm-h2 hm-foot__hi">Say hi.</h2>
+      <h2 id="hm-hi" class="hm-h2 hm-foot__hi">${esc(d.sayHiHeading || 'Say hi.')}</h2>
       <p class="hm-foot__line">${d.sayHi}</p>
       <ul class="hm-icons">${icons
         .map(([k, tip, href, aria]) => `<li><a class="hm-iconlink" href="${esc(href)}"${ext(href)} aria-label="${esc(aria)}" data-tip="${esc(tip)}">${ICONS[k]}</a></li>`)

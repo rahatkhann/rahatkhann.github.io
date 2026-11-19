@@ -55,10 +55,10 @@ function initTv(ctx: RoomCtx) {
   const fx = svg.querySelector<SVGGElement>('.tv-fx');
   if (!live || !glass || !dot || !pic || !roll || !fx) return;
 
-  // the channel list: 'vlogs' expands to one channel per vlog
+  // the channel list: 'vlogs' expands to one channel per vlog that has a video (until then: static + test pattern)
   const channels: Channel[] = [];
   for (const c of ctx.content.room.tv.channels) {
-    if (c === 'vlogs') for (const item of ctx.content.items.filter((i) => i.type === 'vlog')) channels.push({ kind: 'vlog', item });
+    if (c === 'vlogs') for (const item of ctx.content.items.filter((i) => i.type === 'vlog' && i.youtubeUrl && !i.placeholder)) channels.push({ kind: 'vlog', item });
     else channels.push({ kind: c });
   }
   if (!channels.length) channels.push({ kind: 'static' });
@@ -107,18 +107,27 @@ function initTv(ctx: RoomCtx) {
       const title = c.item.title.toUpperCase();
       pic.innerHTML =
         `<image href="${c.item.cover.src}" x="${X}" y="${Y}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>` +
-        `<rect x="${X}" y="${Y + 78}" width="${W}" height="30" fill="${INK}" fill-opacity=".12"/>` +
+        `<rect x="${X}" y="${Y + 72}" width="${W}" height="36" fill="${INK}" fill-opacity=".12"/>` +
         tag +
-        `<rect x="${X + 4}" y="${Y + 86}" width="${W - 8}" height="17" fill="${PAPER}" stroke="${INK}" stroke-width=".7"/>` +
-        `<rect x="${X + 4}" y="${Y + 86}" width="3" height="17" fill="${SPOT.burgundy}"/>` +
-        `<text x="${X + 10}" y="${Y + 92.4}" class="t-cap tv-t" font-size="4.6" style="fill:${SPOT.burgundy}">NOW SHOWING</text>` +
-        `<text x="${X + 10}" y="${Y + 99.8}" class="t-cap tv-t tv-title" font-size="6.4" style="letter-spacing:.06em">${title.replace(/&/g, '&amp;')}</text>`;
+        `<rect x="${X + 4}" y="${Y + 80}" width="${W - 8}" height="24" fill="${PAPER}" stroke="${INK}" stroke-width=".7"/>` +
+        `<rect x="${X + 4}" y="${Y + 80}" width="3" height="24" fill="${SPOT.burgundy}"/>` +
+        `<text x="${X + 10}" y="${Y + 86.4}" class="t-cap tv-t" font-size="4.6" style="fill:${SPOT.burgundy}">NOW SHOWING</text>` +
+        `<text x="${X + 10}" y="${Y + 93.8}" class="t-cap tv-t tv-title" font-size="6.4" style="letter-spacing:.06em"></text>` +
+        `<text x="${X + 10}" y="${Y + 100.6}" class="tv-t tv-sum" font-size="4.6"></text>`;
       const t = pic.querySelector<SVGTextElement>('.tv-title')!;
+      const sum = pic.querySelector<SVGTextElement>('.tv-sum')!;
+      t.textContent = title;
+      sum.textContent = c.item.summary;
       requestAnimationFrame(() => {
-        // squeeze long titles to the caption plate
+        // squeeze long titles to the caption plate; the summary line is trimmed with an ellipsis instead
         if (t.getComputedTextLength() > W - 17) {
           t.setAttribute('textLength', String(W - 17));
           t.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+        }
+        let words = c.item.summary.split(/\s+/);
+        while (words.length > 1 && sum.getComputedTextLength() > W - 17) {
+          words = words.slice(0, -1);
+          sum.textContent = `${words.join(' ').replace(/[,.:;]$/, '')}…`;
         }
       });
     } else if (c.kind === 'static') {

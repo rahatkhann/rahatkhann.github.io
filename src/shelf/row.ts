@@ -340,7 +340,7 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
     const it = items[idx];
     const m = h('div', 'sh-meta__item');
     m.append(h('h3', 'sh-title', it.title));
-    m.append(h('p', 'sh-sub t-kicker', `${TYPE_LABEL[it.type]} / ${it.subtitle}`));
+    m.append(h('p', 'sh-sub t-kicker', `${TYPE_LABEL[it.type]} / ${it.summary}`));
     m.append(h('p', 'sh-year t-micro', it.year));
     const old = metaEls;
     metaEls = [m];
@@ -490,7 +490,7 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
     const a = h('a', 'bl-row') as HTMLAnchorElement;
     a.href = it.route;
     a.dataset.i = String(i);
-    a.setAttribute('aria-label', `${it.title} — ${TYPE_LABEL[it.type]}, ${it.subtitle}, ${it.year}`);
+    a.setAttribute('aria-label', `${it.title} — ${TYPE_LABEL[it.type]}, ${it.summary}, ${it.year}`);
     const ar = coverAspect(it);
     const thumb = h('span', 'bl-thumb');
     thumb.style.width = `${LIST_THUMB_W}px`;
@@ -503,7 +503,7 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
     thumb.append(inner);
     thumbs.push(thumb);
     const main = h('span', 'bl-main');
-    main.append(h('span', 'bl-title', it.title), h('span', 'bl-sub t-kicker', `${TYPE_LABEL[it.type]} / ${it.subtitle}`));
+    main.append(h('span', 'bl-title', it.title), h('span', 'bl-sub t-kicker', `${TYPE_LABEL[it.type]} / ${it.summary}`));
     const tags = h('span', 'bl-tags t-micro', it.tags.join(' · '));
     const year = h('span', 'bl-year t-micro', it.year);
     const arrow = h('span', 'bl-arrow');

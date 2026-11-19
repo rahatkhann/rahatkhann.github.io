@@ -9,13 +9,13 @@ summary: "Education, experience, projects and skills on one page."
 year: "2026"
 kicker: "Me · Resume"
 meta: ["B.S. Electrical & Computer Engineering", "USC", "Expected May 2028"]
-description: "B.S. in Electrical and Computer Engineering at USC, expected May 2028. GPA 3.81 and a President's High-Tech Scholar."
+description: "B.S. in Electrical and Computer Engineering at USC, expected May 2028. GPA 3.81 and a President’s High-Tech Scholar."
 spineColor: ochre
 accentColor: vermilion
 alt: "Engraved illustration of a printed document"
 primaryLink: { label: "Download resume", url: "/resume.pdf" }
 timeline:                                  # grouped by `group`, newest first within each group
-  - { group: Education, years: "Expected May 2028", title: "B.S. Electrical and Computer Engineering", org: "University of Southern California (USC)", note: "GPA 3.81 · President's High-Tech Scholar" }
+  - { group: Education, years: "Expected May 2028", title: "B.S. Electrical and Computer Engineering", org: "University of Southern California (USC)", note: "GPA 3.81 · President’s High-Tech Scholar" }
   - { group: Experience, years: "Fall 2026 – Present", title: "Design Team Engineer", org: "USC MEDesign" }
   - { group: Experience, years: "Fall 2026 – Present", title: "Design Team Engineer", org: "USC MAKERS" }
   - { group: Experience, years: "May 2023 – October 2025", title: "Lead Instructor", org: "Code Ninjas" }

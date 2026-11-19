@@ -6,6 +6,7 @@ export interface Split {
 
 export function splitLines(el: HTMLElement): Split {
   const text = (el.textContent ?? '').trim();
+  const html = el.innerHTML; // restored as-is (keeps e.g. the no-break spans)
   const words = text.split(/\s+/);
   el.textContent = '';
   const spans = words.map((w, i) => {
@@ -33,6 +34,7 @@ export function splitLines(el: HTMLElement): Split {
     const inner = document.createElement('span');
     inner.className = 'ln__in';
     inner.textContent = g.join(' ');
+    inner.style.whiteSpace = 'nowrap'; // each line was measured to fit: never re-wrap inside a word
     mask.append(inner);
     el.append(mask);
     return inner;
@@ -40,7 +42,7 @@ export function splitLines(el: HTMLElement): Split {
   return {
     lines,
     restore() {
-      el.textContent = text;
+      el.innerHTML = html;
     },
   };
 }

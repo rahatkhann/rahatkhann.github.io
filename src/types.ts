@@ -261,6 +261,8 @@ export interface HomeRow {
   role: string;
   when: string; // "2024 – Present" or the year
   context: string;
+  /** A stand-in (the "Coming Soon" vlog): not listed as a row. */
+  placeholder?: boolean;
   tags: string[];
   links: LinkRef[];
   cover: ImageSet;

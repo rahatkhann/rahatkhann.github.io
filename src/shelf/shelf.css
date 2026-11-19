@@ -319,6 +319,12 @@
 }
 .sh-sub {
   margin: var(--space-2) 0 0;
+  /* the summary: two lines at most (the caption height in index.ts allows for two) */
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 .sh-year {
   margin: var(--space-1) 0 0;
@@ -533,9 +539,11 @@
   }
   .bc-desc {
     margin: 0;
-    white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     max-width: calc(100vw - var(--layout-frame-pad-mobile) * 2 - 150px);
   }
   .bc-head__right {
@@ -551,6 +559,12 @@
   }
   .sh-meta {
     width: calc(100% - var(--space-9));
+  }
+  .sh-title {
+    font-size: 24px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .bl {
     padding-inline: var(--layout-frame-pad-mobile);

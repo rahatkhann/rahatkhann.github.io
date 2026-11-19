@@ -20,6 +20,9 @@ export interface DetailView {
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
+/** Keep hyphenated words whole (the big title would otherwise break "Aim-" / "Assist"). */
+const nobr = (html: string) => html.replace(/([^\s<>]+-[^\s<>]+)/g, '<span class="nobr">$1</span>');
+
 const isExternal = (url: string) => /^https?:\/\//i.test(url);
 const linkAttrs = (url: string) => (isExternal(url) ? ' target="_blank" rel="noopener noreferrer"' : '');
 
@@ -35,7 +38,7 @@ function imgTag(set: ImageSet, alt: string, sizes: string, lazy = true): string 
 function primary(item: Item): { label: string; url: string } | null {
   const { links } = content;
   if (item.layout === 'resume') return { label: 'Download resume', url: links.resumePdf };
-  if (item.layout === 'contact') return { label: 'Book a meeting', url: links.booking };
+  if (item.layout === 'contact') return { label: 'Email me', url: links.email };
   if (item.type === 'vlog') {
     const url = item.youtubeUrl ?? item.primaryLink?.url;
     return url ? { label: 'Watch the vlog', url } : null;
@@ -60,29 +63,53 @@ function list(label: string, entries: string[], cls = ''): string {
   return section(label, `<ul class="rule-list">${entries.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>`, cls);
 }
 
+/** The Markdown body as editorial sections: each `## Heading` becomes a section labelled with it. */
+function bodySections(html: string): string {
+  if (!html.trim()) return '';
+  const parts = html.split(/<h2[^>]*>([\s\S]*?)<\/h2>/);
+  const out: string[] = [];
+  const lead = parts[0].trim();
+  if (lead) out.push(section('Notes', `<div class="prose">${lead}</div>`));
+  for (let i = 1; i < parts.length; i += 2) {
+    const label = parts[i].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').trim();
+    const inner = (parts[i + 1] ?? '').trim();
+    if (inner) out.push(section(label, `<div class="prose">${inner}</div>`));
+  }
+  return out.join('');
+}
+
+function timeline(entries: NonNullable<Item['timeline']>): string {
+  return `<ol class="timeline">${entries
+    .map(
+      (t) =>
+        `<li><span class="t-micro timeline__years">${esc(t.years)}</span><span class="timeline__title">${esc(t.title)}</span>${t.org ? `<span class="timeline__org">${esc(t.org)}</span>` : ''}${t.note ? `<span class="timeline__note">${esc(t.note)}</span>` : ''}</li>`,
+    )
+    .join('')}</ol>`;
+}
+
 function sections(item: Item): string {
   const out: string[] = [];
-  const body = item.bodyHtml ? section('Notes', `<div class="prose">${item.bodyHtml}</div>`) : '';
+  const body = bodySections(item.bodyHtml);
   if (item.type === 'vlog') out.push(embed(item));
   switch (item.layout) {
     case 'about':
       out.push(section('Bio', `<div class="prose">${(content.site.bioHtml ?? []).map((p) => `<p>${p}</p>`).join('')}</div>`));
       if (content.site.currently) out.push(section('Currently', `<p class="detail__plain">${esc(content.site.currently)}</p>`));
-      out.push(list('Interests', item.interests ?? []));
+      out.push(list("What I'm into", item.interests ?? []));
       if (item.lookingFor) out.push(section("What I'm looking for", `<p class="detail__plain">${esc(item.lookingFor)}</p>`));
       out.push(body);
       break;
     case 'resume':
-      if (item.timeline?.length)
+      if (item.timeline?.length) {
+        // one section per group (Education, Experience, Projects), in the order they first appear
+        const groups = [...new Set(item.timeline.map((t) => t.group || 'Timeline'))];
+        for (const g of groups) out.push(section(g, timeline(item.timeline.filter((t) => (t.group || 'Timeline') === g))));
+      }
+      if (item.skills?.length)
         out.push(
           section(
-            'Timeline',
-            `<ol class="timeline">${item.timeline
-              .map(
-                (t) =>
-                  `<li><span class="t-micro timeline__years">${esc(t.years)}</span><span class="timeline__title">${esc(t.title)}</span><span class="timeline__org">${esc(t.org)}</span>${t.note ? `<span class="timeline__note">${esc(t.note)}</span>` : ''}</li>`,
-              )
-              .join('')}</ol>`,
+            'Skills',
+            `<dl class="skills">${item.skills.map((k) => `<div class="skills__row"><dt class="t-micro">${esc(k.label)}</dt><dd>${k.items.map(esc).join('<span class="skills__dot" aria-hidden="true"> · </span>')}</dd></div>`).join('')}</dl>`,
           ),
         );
       out.push(body);
@@ -110,9 +137,17 @@ function sections(item: Item): string {
   return out.join('');
 }
 
+/** Bookcase order: shelf by shelf (site.json shelves), then each shelf's own order. */
+const shelfOrder = (): Item[] => {
+  const rank = new Map(content.site.shelves.map((s, i) => [s.type, i]));
+  return [...items].sort((a, b) => (rank.get(a.type) ?? 9) - (rank.get(b.type) ?? 9) || a.order - b.order || a.id.localeCompare(b.id));
+};
+
+/** The next tape: along its own shelf, then on to the next shelf (wrapping round the bookcase). */
 export function nextItem(item: Item): Item {
-  const i = items.findIndex((x) => x.id === item.id);
-  return items[(i + 1) % items.length];
+  const list = shelfOrder();
+  const i = list.findIndex((x) => x.id === item.id);
+  return list[(i + 1) % list.length];
 }
 
 export function renderDetail(item: Item): DetailView {
@@ -127,7 +162,9 @@ export function renderDetail(item: Item): DetailView {
           ['Email', links.email.replace(/^mailto:/, ''), links.email],
           ['LinkedIn', 'LinkedIn', links.linkedin],
           ['GitHub', 'GitHub', links.github],
+          ['Instagram', 'Instagram', links.instagram],
         ]
+          .filter(([, , url]) => !!url)
           .map(([l, text, url]) => `<li><a href="${esc(url)}"${linkAttrs(url)} aria-label="${esc(l)}">${esc(text)}</a></li>`)
           .join('')}</ul>`
       : '';
@@ -140,13 +177,14 @@ export function renderDetail(item: Item): DetailView {
   <div class="detail__hero">
     <div class="detail__text">
       <p class="t-kicker detail__kicker">${esc(item.kicker)}</p>
-      <h1 class="detail__title" tabindex="-1">${esc(item.title)}</h1>
+      <h1 class="detail__title" tabindex="-1">${nobr(esc(item.title))}</h1>
       ${item.meta?.length ? `<p class="t-micro detail__meta">${esc(item.meta.join(' / '))}</p>` : ''}
       <p class="detail__desc">${esc(item.description)}</p>
       ${item.credit ? `<p class="detail__credit">${esc(item.credit)}</p>` : ''}
       ${contactLinks ? `<div class="detail__extra">${contactLinks}</div>` : ''}
       <div class="detail__actions">
         ${p ? `<a class="btn-outline btn-outline--accent" href="${esc(p.url)}"${linkAttrs(p.url)}>${esc(p.label)}</a>` : ''}
+        ${item.layout === 'contact' && links.booking ? `<a class="btn-outline" href="${esc(links.booking)}"${linkAttrs(links.booking)}>Book a meeting</a>` : ''}
         ${secondary ? `<ul class="detail__links">${secondary}</ul>` : ''}
       </div>
     </div>

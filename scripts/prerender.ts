@@ -37,7 +37,7 @@ interface Page {
   jsonLd?: object;
 }
 
-const homeDesc = trim(site.seoDescription || plainMd(site.bio.join(' ')));
+const homeDesc = trim(site.seoDescription || plainMd(site.bio.join(' ')), 260);
 const pages: Page[] = [
   {
     path: '/',
@@ -54,7 +54,7 @@ const pages: Page[] = [
       jobTitle: 'Student, Electrical & Computer Engineering',
       alumniOf: { '@type': 'CollegeOrUniversity', name: 'University of Southern California' },
       address: site.location,
-      sameAs: [links.github, links.linkedin].filter((u) => u && !/TODO/.test(u)),
+      sameAs: [links.github, links.linkedin, links.instagram].filter((u) => u && !/TODO/.test(u)),
     },
   },
   {
@@ -105,14 +105,16 @@ function metaBlock(p: Page): string {
 
 function noscript(p: Page): string {
   const shelvesList = site.shelves.map((s) => `<li><a href="${esc(shelfRoute(s.type))}">${esc(s.label)}</a></li>`).join('');
-  const list = items.map((i) => `<li><a href="${esc(i.route)}">${esc(i.title)}</a> — ${esc(i.subtitle)}</li>`).join('');
+  const list = items.map((i) => `<li><a href="${esc(i.route)}">${esc(i.title)}</a> — ${esc(i.summary)}</li>`).join('');
   const ext = [
     ['GitHub', links.github],
     ['LinkedIn', links.linkedin],
+    ['Instagram', links.instagram],
     ['Email', links.email],
     ['Book a call', links.booking],
     ['Resume (PDF)', links.resumePdf],
   ]
+    .filter(([, u]) => !!u)
     .map(([l, u]) => `<a href="${esc(u)}">${l}</a>`)
     .join(' · ');
   return `<noscript>

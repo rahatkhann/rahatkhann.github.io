@@ -114,11 +114,13 @@ export function init(ctx: RoomCtx): void {
     },
   });
   reg({ id: 'corkboard-linkedin', el: '[data-ctl="corkboard-linkedin"]', label: 'LinkedIn', aria: 'LinkedIn card: open my LinkedIn in a new tab', act: () => openUrl(links.linkedin) });
+  if (links.instagram)
+    reg({ id: 'corkboard-instagram', el: '[data-ctl="corkboard-instagram"]', label: 'Instagram', aria: 'Instagram card: open my Instagram in a new tab', act: () => openUrl(links.instagram) });
 
   /* =====================================================================
-   * Wall calendar (real date) → booking page
+   * Wall calendar (real date) → booking page. Without a booking link it's decor (still showing the date).
    * ===================================================================== */
-  reg({ id: 'calendar', aria: 'Wall calendar: book a meeting (opens the booking page)', act: () => openUrl(links.booking) });
+  if (links.booking) reg({ id: 'calendar', aria: 'Wall calendar: book a meeting (opens the booking page)', act: () => openUrl(links.booking) });
   let calDay = new Date().getDate();
   const redrawCalendar = () => {
     const host = one('[data-obj="calendar"]');

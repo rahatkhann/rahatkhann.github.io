@@ -59,12 +59,25 @@ export function corkboard(): string {
     hatch(frame, 'h45', 'fill-rule="evenodd"') +
     ink(frame, 1.3, 'fill-rule="evenodd"') +
     card(1392, 240, 62, 40, -4, `<text x="1392" y="238" class="t-cap" font-size="9" text-anchor="middle">LINKEDIN</text>${scribble(1392, 245, 40, 2)}`, PAPER, 'corkboard-linkedin') +
-    card(1460, 256, 46, 56, 3, `${fill(R(1442, 234, 36, 32), SPOT.burgundyTint)}${hatch(R(1442, 234, 36, 32), 'h45d')}${ink(R(1442, 234, 36, 32), 0.6)}`) +
+    // the Instagram polaroid: a hatched photo with a little ink camera, lettered underneath
+    card(
+      1460,
+      258,
+      56,
+      58,
+      3,
+      `${fill(R(1440, 235, 40, 31), SPOT.burgundyTint)}${hatch(R(1440, 235, 40, 31), 'h45d', 'opacity=".55"')}${ink(R(1440, 235, 40, 31), 0.6)}` +
+        `${fill('M1452.5 243.5h15a3 3 0 0 1 3 3v9a3 3 0 0 1 -3 3h-15a3 3 0 0 1 -3 -3v-9a3 3 0 0 1 3 -3Z', PAPER)}${ink('M1452.5 243.5h15a3 3 0 0 1 3 3v9a3 3 0 0 1 -3 3h-15a3 3 0 0 1 -3 -3v-9a3 3 0 0 1 3 -3Z', 0.8)}` +
+        `<circle cx="1460" cy="251" r="3.6" fill="none" stroke="${INK}" stroke-width=".8"/><circle cx="1466.3" cy="246.6" r=".7" fill="${INK}"/>` +
+        `<text x="1460" y="279" class="t-cap" font-size="6.6" text-anchor="middle">INSTAGRAM</text>`,
+      PAPER,
+      'corkboard-instagram',
+    ) +
     card(1518, 236, 40, 44, -6, scribble(1518, 230, 28, 3), SPOT.ochreLight) +
     card(1410, 310, 78, 30, 2, `${ink(`M1384 298v24`, 0.6, 'stroke-dasharray="2 2"')}<text x="1416" y="313" class="t-cap" font-size="6" text-anchor="middle">MATCH DAY</text>${ink(L(1396, 318, 1440, 318), 0.5)}`) +
     card(1500, 312, 52, 34, -3, `${scribble(1500, 306, 34, 4)}${scribble(1500, 316, 26, 5)}`, PAPER) +
     pin(1392, 222, SPOT.vermilion) +
-    pin(1460, 230, SPOT.burgundy) +
+    pin(1460, 232, SPOT.burgundy) +
     pin(1518, 216, SPOT.burgundy) +
     pin(1410, 296, SPOT.ochre) +
     pin(1500, 297, SPOT.vermilion) +

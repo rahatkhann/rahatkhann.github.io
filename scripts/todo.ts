@@ -4,10 +4,12 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+/** How-to docs mention "TODO" while explaining it; they are not content. */
+const DOCS = ['README.md', 'NOTES-SETUP.md'];
 const walk = (d: string): string[] =>
   readdirSync(d).flatMap((f) => {
     const p = join(d, f);
-    return statSync(p).isDirectory() ? (f === 'media' ? [] : walk(p)) : /\.(md|json)$/.test(f) && f !== 'README.md' ? [p] : [];
+    return statSync(p).isDirectory() ? (f === 'media' ? [] : walk(p)) : /\.(md|json)$/.test(f) && !DOCS.includes(f) ? [p] : [];
   });
 
 let total = 0;

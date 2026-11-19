@@ -133,12 +133,14 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
   copy.append(el('span', 'frame__copy-rest', '. All rights reserved.'));
   const nav = el('nav', 'frame__links t-micro');
   nav.setAttribute('aria-label', 'Elsewhere');
-  const entries: [string, string, string, boolean][] = [
+  // BOOK appears only once links.json has a booking link
+  const entries = ([
     ['GH', 'GitHub (opens in a new tab)', links.github, true],
     ['IN', 'LinkedIn (opens in a new tab)', links.linkedin, true],
+    ['IG', 'Instagram (opens in a new tab)', links.instagram, true],
     ['MAIL', 'Email Rahat Khan', links.email, false],
     ['BOOK', 'Book a call (opens in a new tab)', links.booking, true],
-  ];
+  ] as [string, string, string, boolean][]).filter(([, , href]) => !!href);
   entries.forEach(([label, aria, href, blank], i) => {
     if (i) nav.append(el('span', 'frame__sep', '/'));
     const a = el('a', 'frame__link', label);

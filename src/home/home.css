@@ -397,7 +397,7 @@ html.is-loading * {
 
 /* ---------- tables (rows link to the detail page; ./preview.ts adds the hover preview) ---------- */
 .hm-table {
-  --cols: minmax(0, 1.05fr) minmax(0, 1.45fr) minmax(130px, 0.7fr);
+  --cols: minmax(0, 1.05fr) minmax(0, 1.45fr) minmax(130px, max-content); /* "When" never wraps a date range */
 }
 .hm-thead,
 .hm-row {
@@ -743,6 +743,12 @@ html.is-loading * {
   opacity: 0;
   transform: translate(-50%, 4px);
   transition: opacity var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out-quint);
+}
+/* touch screens never hover: no tooltip box (the last one would widen the page) */
+@media (hover: none) {
+  .hm-iconlink::after {
+    display: none;
+  }
 }
 .hm-iconlink:hover::after,
 .hm-iconlink:focus-visible::after {
