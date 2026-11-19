@@ -178,7 +178,7 @@ export function renderDetail(item: Item): DetailView {
     <div class="detail__text">
       <p class="t-kicker detail__kicker">${esc(item.kicker)}</p>
       <h1 class="detail__title" tabindex="-1">${nobr(esc(item.title))}</h1>
-      ${item.meta?.length ? `<p class="t-micro detail__meta">${esc(item.meta.join(' / '))}</p>` : ''}
+      ${item.meta?.length ? `<p class="t-micro detail__meta">${nobr(esc(item.meta.join(' / ')))}</p>` : ''}
       <p class="detail__desc">${esc(item.description)}</p>
       ${item.credit ? `<p class="detail__credit">${esc(item.credit)}</p>` : ''}
       ${contactLinks ? `<div class="detail__extra">${contactLinks}</div>` : ''}

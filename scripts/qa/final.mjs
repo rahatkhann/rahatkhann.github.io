@@ -85,9 +85,9 @@ const log = async (p, label) => console.log(label.padEnd(30), await st(p));
   await p.waitForTimeout(900);
   console.log('menu → vlogs: menu open?', await p.evaluate(() => document.querySelector('.hm-head').classList.contains('is-open')), 'scrollY', await p.evaluate(() => Math.round(scrollY)));
   await p.screenshot({ path: `${out}/v-390-vlogs.png` });
-  await p.tap('#hm-vlog .hm-row >> nth=1');
+  await p.tap('#hm-exp .hm-row >> nth=1'); // (vlogs are empty until the first real one)
   await p.waitForTimeout(1800);
-  await log(p, 'phone: vlog row → detail');
+  await log(p, 'phone: experience row → detail');
   await p.screenshot({ path: `${out}/v-390-detail.png` });
   await ctx.close();
 }

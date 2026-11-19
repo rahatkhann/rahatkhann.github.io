@@ -34,15 +34,20 @@ await state('detail from home');
 await p.screenshot({ path: `${out}/detail.png` });
 await p.keyboard.press('Escape');
 await p.waitForTimeout(1500);
-await state('shelf (Esc)');
+// a detail opened from the homepage closes back to the homepage (return to origin)
+await state('home (Esc, back to origin)');
+await p.screenshot({ path: `${out}/home-after-esc.png` });
+await p.goForward(); await p.waitForTimeout(1500);
+await state('forward → detail');
+// the shelf, and the RK logo home from it
+await p.goto(base + '/shelf/projects', { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
+await state('shelf (deep link)');
 await p.screenshot({ path: `${out}/shelf.png` });
 await p.click('.frame--header .rk-logo');
 await p.waitForTimeout(900);
 await state('home (RK)');
 await p.goBack(); await p.waitForTimeout(1500);
 await state('back → shelf');
-await p.goBack(); await p.waitForTimeout(1500);
-await state('back → detail');
 // deep link to /room: print-in, no door
 await p.goto(base + '/room', { waitUntil: 'networkidle' }); await p.waitForTimeout(2200);
 await state('deep /room');

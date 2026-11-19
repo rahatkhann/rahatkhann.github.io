@@ -1,6 +1,65 @@
 # Progress
 
-> **Resume here (paused 2026-11-18).** All briefs so far are done and committed; nothing pushed, no remote yet. **Next:** fill in the real content (`npm run todo` lists 211 TODO lines). The user may paste a resume, project list and experience for Claude to turn into `content/items/*.md`, `site.json` and `links.json`. Then, optionally, deploy (see "Deploy"). The latest brief, "Small room tweaks", is done (see below). Before that: "Room refinement, part 2". Dev: `npm run dev`; QA: `node scripts/qa/room.mjs http://localhost:5173 .cache/qa/r2 <tag>` (screenshots at 1440/1920/390 + a centring/overlap/cord/rug report).
+> **Resume here (2026-11-19).** All briefs so far are done and committed; nothing pushed, no remote yet. The real content is in: `npm run todo` lists only the five photo slots. **Next:** the user drops the photos into `content/media/` (see content/README "Photos waiting for a file"), optionally sets `links.json → booking` and the corkboard notes key (`content/NOTES-SETUP.md`), then deploys (see "Deploy"). Dev: `npm run dev`. QA (against `npm run build` + `npx vite preview --port 4173`): `node scripts/qa/content.mjs http://localhost:4173` (every page at 1440/390 + text audit), `terminal.mjs` (Room guide + terminal transcript), `room.mjs` (room at 1440/1920/390 + overlaps), `final.mjs` and `flow.mjs` (navigation). In Git Bash, pass route filters with `MSYS_NO_PATHCONV=1` (otherwise `/projects/x` becomes a Windows path).
+
+## Done: "Real content + final room placement" (brief received 2026-11-19)
+Use only the facts given; no phone number; no El Camino; focus on USC. Commit after each step; never push.
+
+| Step | Status |
+|---|---|
+| 1. Content: 4 projects, 3 experience, About / Resume / Get in Touch, Coming Soon vlog, links, site text; schema (`summary`, `spineTitle`, `placeholder`, resume groups + skills, `links.instagram`, `headline`, `sayHiHeading`, room `note`); real resume PDF; content/README | done (b906c0e) |
+| 2. UI: Instagram everywhere X was; BOOK hidden while `booking` is empty; summaries in rows / captions / lists / TV; editorial `##` sections; vlogs empty state | done (3451867) |
+| 3. Room guide notes in Rahat's voice + decor list; 1–2 word hover tags; terminal with the real content | done (a2824fc) |
+| 4. Room placement (pirate flag, Bangladesh flag, backpack) | done (2569281) |
+| 5. QA on the production build | done (this commit) |
+
+**Content model.**
+- Three levels of text per item:
+  - `summary`: one line under ~90 chars, for homepage rows, shelf captions (clamped to two lines), list views, the index and the TV caption;
+  - `description`: the top of the detail page;
+  - the Markdown body: each `## Heading` becomes its own editorial section (label left, prose right).
+- `subtitle` is legacy: it defaults to `summary`.
+- `spineTitle` is the short text on spines, covers and the room bookcase (ARTEMIS, DRAIN MONITOR, TRAFFIC CONTROL, REFLEX, MEDESIGN, MAKERS, CODE NINJAS). `title` is the full name.
+- `placeholder: true` (`coming-soon.md`): the build drops it as soon as any other item of its type exists.
+- The TV only makes channels for vlogs with a `youtubeUrl`; until then it shows static and the test pattern.
+- Resume: `timeline[].group` gives one section per group (Education, Experience, Projects); `skills: [{ label, items }]`.
+- Links: `instagram` is new. An empty `booking` hides the footer's BOOK, the homepage calendar icon, the contact page's "Book a meeting", the terminal's `book` (it doesn't exist at all) and the wall calendar's action (the calendar is decor and still shows the date). The build also treats a `TODO` booking URL as empty.
+- Photos: `photo: <name>.jpg` is already set on About and the four projects, and `site.json → photo` is `portrait.jpg`. A missing file falls back to the engraved art with a build warning. Dropping the file in makes it the cover, spine art, hover preview / phone thumb and OG image.
+
+**UI details.**
+- The corkboard's photo card is now an INSTAGRAM polaroid (`data-ctl="corkboard-instagram"`).
+- The homepage icon row is Email, LinkedIn, GitHub, Instagram. The Instagram icon is drawn in the same 1.4 stroke line style.
+- Detail titles and meta keep hyphenated words whole (`.nobr`). `split.ts` now restores the title's HTML, not plain text.
+- Next tape follows the bookcase order (shelf by shelf).
+- Shelf caption height is 98 (desktop) / 92 (phone). Phone shelf descriptions wrap to two lines instead of an ellipsis.
+- OG cards wrap the summary to two lines.
+- Fixes found in QA: the phone homepage was 5px too wide (the last icon's hidden tooltip; tooltips are now off on touch); the homepage "When" column no longer wraps date ranges.
+- `notes.json`: the placeholder key and sample note are cleared. The board says notes aren't set up yet and offers email.
+
+**Room guide + tags.**
+- `room.json` objects carry a `note` (one sentence in Rahat's voice). Code-only controls (knobs, TV power and channel, the LinkedIn and Instagram cards, the calendar with a booking link) pass `note` to `registerObject`.
+- The guide lists tag + note, then "Also in the room" for unregistered decor (chair, radio, rug, and the calendar while there's no booking link).
+- Hover tags are 1–2 words: the clock shows the time (a click shows the date), "Light: on", "Lamp: on", "Weather: Live", "View: Skyline", "TV: off", "Power on", "Next channel", "Watch vlog", "Now playing", "Resume" / "Open resume", "Jersey" / "Flip back", "Scope: sine".
+
+**Terminal.**
+- `about`, `projects`, `experience` and `vlogs` print the real info before opening the page.
+- `contact`: email, LinkedIn, GitHub, Instagram (+ meeting with a booking link).
+- New `instagram` (aliases `ig`, `insta`); `email` / `mail` are aliases of `contact`.
+- `whoami` (you + me), and `neofetch` with Degree, Into, Seeking and "Fuel: chai".
+
+**Placement (scene units, measured with `scripts/qa/measure.mjs`).**
+- Pirate flag: x 86.1, the shade's centre (the cord is at 88). 96 above (shade bottom 263 → flag 359) and 96.1 below (flag 446.4 → desk-lamp head 542.5).
+- Bangladesh flag: x 1418.4, with 36.2 to the jersey and 36.1 to the TV body (the antenna is above the TV). The cloth's centre is 507.6, equal to the shirt's.
+- Backpack: x 1274 (gap 1176–1370, centre 1273), base on the floor line 840, 85 units clear of the bowl. Happy's `pack` spot and the ball collision follow `toScene`.
+
+**QA (2026-11-19, production build).**
+- `content.mjs`, at 1440 and 390, on the homepage, 4 shelves and 11 detail pages: no TODO, X, phone number, El Camino or BOOK; no horizontal scroll; no console errors.
+- `terminal.mjs`: transcript checked.
+- `room.mjs`, at 1440, 1920 and 390: no overlaps, no console errors, the bookcase on the name.
+- `final.mjs` and `flow.mjs` pass. Both were updated for the empty vlogs and for return-to-origin: Esc on a detail opened from home goes home.
+- Every homepage link resolves, and `/resume.pdf` returns 200.
+- Not done: no request was made to GitHub, LinkedIn or Instagram themselves (the hrefs match links.json).
+- Screenshots: `.cache/qa/final-content/` (`home-1440.png`, `home-390.png`, `projects-*-1440/390.png`, …), `.cache/qa/r3/room-final-*.png`, `.cache/qa/final-terminal/`.
 
 ## Done: "Small room tweaks" (brief received 2026-11-18)
 Keep everything else as is; commit when done; never push.
@@ -264,7 +323,7 @@ The site opens on a readable portfolio homepage at "/". The illustrated room mov
   - A deep link served the homepage document now hides #home before the app starts.
 
 **Open / later**
-- Real content for every TODO (`npm run todo`): portrait, bio, info rows, `org`/`role`/`start`/`end`, `context`, previews.
+- Real content: done 2026-11-19 (only the photo slots are left).
 - `vite preview` answers `/room` with the homepage document (no directory index without a trailing slash). GitHub Pages serves `room/index.html`, and the boot handles both.
 - On phones the room header gains a row for "← Home" (about 50px less room). The RK logo also goes home, so the button could move into the name row later.
 - Font budget: pinning Newsreader's `opsz` axis (backlog below) would take the homepage to about 160KB.
