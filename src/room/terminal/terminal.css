@@ -24,6 +24,9 @@
 .tm__dim {
   color: var(--c-ink-muted);
 }
+.tm__strong {
+  font-weight: 600;
+}
 .tm__err {
   color: var(--c-accent);
 }

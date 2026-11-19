@@ -13,7 +13,7 @@ import { motion } from '../../theme/tokens';
 import type { ItemType } from '../../types';
 import type { RoomCtx, ZoomImpl } from '../ctx';
 import { baseRect } from '../camera';
-import { listObjects, runObject } from '../objects';
+import { listDecor, listObjects, runObject } from '../objects';
 import './nav.css';
 
 const DUR = motion.zoomMs / 1000;
@@ -130,7 +130,7 @@ export function init(ctx: RoomCtx): ZoomImpl {
       render: (body, close) => {
         const intro = document.createElement('p');
         intro.className = 'guide-intro';
-        intro.textContent = 'Everything in the room you can use, as a plain list.';
+        intro.textContent = 'Everything in my room you can use, as a plain list.';
         const ul = document.createElement('ul');
         ul.className = 'guide-list';
         for (const o of listObjects()) {
@@ -138,8 +138,17 @@ export function init(ctx: RoomCtx): ZoomImpl {
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'guide-btn';
-          b.textContent = o.label;
-          b.setAttribute('aria-label', o.aria);
+          const name = document.createElement('span');
+          name.className = 'guide-btn__name';
+          name.textContent = o.label;
+          b.append(name);
+          if (o.note) {
+            const note = document.createElement('span');
+            note.className = 'guide-btn__note';
+            note.textContent = o.note;
+            b.append(note);
+          }
+          b.setAttribute('aria-label', o.note ? `${o.aria}. ${o.note}` : o.aria);
           b.addEventListener('click', () => {
             close();
             const go = () => runObject(o.id, 'guide');
@@ -152,7 +161,32 @@ export function init(ctx: RoomCtx): ZoomImpl {
           li.append(b);
           ul.append(li);
         }
-        body.append(intro, ul);
+        const scroll = document.createElement('div');
+        scroll.className = 'guide-scroll';
+        scroll.append(ul);
+        body.append(intro, scroll);
+        // decor: in the room, nothing to click, but still worth a line
+        const decor = listDecor();
+        if (decor.length) {
+          const h = document.createElement('p');
+          h.className = 'guide-sub t-micro';
+          h.textContent = 'Also in the room';
+          const dl = document.createElement('ul');
+          dl.className = 'guide-list guide-list--decor';
+          for (const d of decor) {
+            const li = document.createElement('li');
+            li.className = 'guide-decor';
+            const name = document.createElement('span');
+            name.className = 'guide-btn__name';
+            name.textContent = d.label;
+            const note = document.createElement('span');
+            note.className = 'guide-btn__note';
+            note.textContent = d.note;
+            li.append(name, note);
+            dl.append(li);
+          }
+          scroll.append(h, dl);
+        }
       },
     });
   });

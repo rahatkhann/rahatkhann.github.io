@@ -71,8 +71,39 @@ html.is-intro-hold .frame--footer {
   padding: 0;
   display: grid;
   gap: 6px;
-  max-height: 60vh;
+}
+.pn-guide .guide-scroll {
+  max-height: 62vh;
   overflow: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+.pn-guide .guide-btn__name {
+  display: block;
+}
+.pn-guide .guide-btn__note {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 400;
+  font-style: italic;
+  line-height: 1.35;
+  color: var(--c-ink-muted);
+}
+.pn-guide .guide-btn:hover .guide-btn__note {
+  color: inherit;
+}
+.pn-guide .guide-sub {
+  margin: 16px 0 8px;
+  color: var(--c-ink-muted);
+}
+.pn-guide .guide-decor {
+  padding: 8px 12px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px dashed var(--c-rule);
 }
 .pn-guide .guide-btn {
   width: 100%;

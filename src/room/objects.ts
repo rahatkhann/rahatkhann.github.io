@@ -41,6 +41,8 @@ export interface RoomObjectSpec {
   cursor?: 'open' | 'default';
   /** Show the object in the Room guide (default true). */
   guide?: boolean;
+  /** One sentence for the Room guide. Default: room.json objects[id].note. */
+  note?: string;
 }
 
 interface Entry extends RoomObjectSpec {
@@ -209,11 +211,18 @@ export function runObject(id: string, source: ActSource = 'guide'): boolean {
 }
 
 /** Everything registered, in scene order (for the Room guide). */
-export function listObjects(): { id: string; label: string; aria: string }[] {
+export function listObjects(): { id: string; label: string; aria: string; note: string }[] {
   return [...entries.values()]
     .filter((e) => e.guide !== false)
     .sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
-    .map((e) => ({ id: e.id, label: e.label, aria: ariaOf(e) }));
+    .map((e) => ({ id: e.id, label: e.label, aria: ariaOf(e), note: e.note ?? content.room.objects[e.id]?.note ?? '' }));
+}
+
+/** Objects that are in the room (room.json, on) but only decor: nothing to click. For the Room guide. */
+export function listDecor(): { id: string; label: string; note: string }[] {
+  return Object.entries(content.room.objects)
+    .filter(([id, o]) => o.on && o.note && !entries.has(id))
+    .map(([id, o]) => ({ id, label: o.label, note: o.note! }));
 }
 
 /** The registered element of an object (for the camera), or null. */

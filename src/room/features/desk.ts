@@ -113,14 +113,14 @@ export function init(ctx: RoomCtx): void {
       }
     },
   });
-  reg({ id: 'corkboard-linkedin', el: '[data-ctl="corkboard-linkedin"]', label: 'LinkedIn', aria: 'LinkedIn card: open my LinkedIn in a new tab', act: () => openUrl(links.linkedin) });
+  reg({ id: 'corkboard-linkedin', el: '[data-ctl="corkboard-linkedin"]', label: 'LinkedIn', note: 'My LinkedIn, pinned where I can’t lose it.', aria: 'LinkedIn card: open my LinkedIn in a new tab', act: () => openUrl(links.linkedin) });
   if (links.instagram)
-    reg({ id: 'corkboard-instagram', el: '[data-ctl="corkboard-instagram"]', label: 'Instagram', aria: 'Instagram card: open my Instagram in a new tab', act: () => openUrl(links.instagram) });
+    reg({ id: 'corkboard-instagram', el: '[data-ctl="corkboard-instagram"]', label: 'Instagram', note: 'A polaroid that opens my Instagram.', aria: 'Instagram card: open my Instagram in a new tab', act: () => openUrl(links.instagram) });
 
   /* =====================================================================
    * Wall calendar (real date) → booking page. Without a booking link it's decor (still showing the date).
    * ===================================================================== */
-  if (links.booking) reg({ id: 'calendar', aria: 'Wall calendar: book a meeting (opens the booking page)', act: () => openUrl(links.booking) });
+  if (links.booking) reg({ id: 'calendar', note: 'Pick a time and let’s talk. Click to book.', aria: 'Wall calendar: book a meeting (opens the booking page)', act: () => openUrl(links.booking) });
   let calDay = new Date().getDate();
   const redrawCalendar = () => {
     const host = one('[data-obj="calendar"]');
@@ -155,17 +155,17 @@ export function init(ctx: RoomCtx): void {
     rot(hands.s, s * 6);
     rot(hands.m, (m + s / 60) * 6);
     rot(hands.h, (h + m / 60) * 30);
-    ctx.setLabel('clock', `Clock: ${timeText()}`);
+    ctx.setLabel('clock', timeText());
   };
   if (hands.s.length) {
     tickClock();
     ambient.every(1000, tickClock);
     reg({
       id: 'clock',
-      label: `Clock: ${timeText()}`,
+      label: timeText(),
       aria: () => `Wall clock: it is ${timeText(true)}`,
       act: () => {
-        ctx.setLabel('clock', timeText(true));
+        ctx.setLabel('clock', new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
         if (animated()) gsap.fromTo(hands.s, { opacity: 0.3 }, { opacity: 1, duration: 0.4 });
       },
     });
@@ -190,11 +190,11 @@ export function init(ctx: RoomCtx): void {
         closed.forEach((e) => e.removeAttribute('display'));
         if (anim && animated()) gsap.fromTo(closed, { y: 6, opacity: 0 }, { y: 0, opacity: 1, duration: 0.22, ease: 'power3.out' });
       }
-      ctx.setLabel('drawer', open ? 'Open the resume' : 'Open the drawer');
+      ctx.setLabel('drawer', open ? 'Open resume' : 'Resume');
     };
     reg({
       id: 'drawer',
-      label: 'Open the drawer',
+      label: 'Resume',
       aria: () => (isOpen ? 'Desk drawer, open: open the resume' : 'Desk drawer: slide it open'),
       act: () => {
         if (!isOpen) return setDrawer(true);
@@ -227,12 +227,12 @@ export function init(ctx: RoomCtx): void {
     if (traces.length && animated()) loop(gsap.fromTo(traces, { x: 0 }, { x: -16, duration: 1.1, ease: 'none', repeat: -1 }));
     reg({
       id: 'scope',
-      label: 'Oscilloscope: sine',
+      label: 'Scope: sine',
       aria: () => `Oscilloscope: showing a ${WAVES[w][0]} wave. Activate to change the waveform`,
       act: () => {
         w = (w + 1) % WAVES.length;
         traces.forEach((t) => t.setAttribute('d', WAVES[w][1]));
-        ctx.setLabel('scope', `Oscilloscope: ${WAVES[w][0]}`);
+        ctx.setLabel('scope', `Scope: ${WAVES[w][0]}`);
       },
     });
   }
@@ -475,12 +475,12 @@ export function init(ctx: RoomCtx): void {
       back = b;
       fronts.forEach((e) => (b ? e.setAttribute('display', 'none') : e.removeAttribute('display')));
       backs.forEach((e) => (b ? e.removeAttribute('display') : e.setAttribute('display', 'none')));
-      ctx.setLabel('jersey', b ? 'Flip it back' : 'Flip the jersey');
+      ctx.setLabel('jersey', b ? 'Flip back' : 'Jersey');
     };
     if (hang.length && animated()) loop(gsap.fromTo(hang, { rotation: -1.1 }, { rotation: 1.1, svgOrigin: '1290 404', duration: 3.4, ease: 'sine.inOut', repeat: -1, yoyo: true }));
     reg({
       id: 'jersey',
-      label: 'Flip the jersey',
+      label: 'Jersey',
       aria: () => (back ? 'Jersey, showing the back: flip it to the front' : 'Jersey: flip it to see the back'),
       act: () => {
         const next = !back;

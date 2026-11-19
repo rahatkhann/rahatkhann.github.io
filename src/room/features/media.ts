@@ -259,9 +259,9 @@ function initTv(ctx: RoomCtx) {
     const c = cur();
     rot(pw, s.tvOn ? 90 : 0);
     rot(ch, idx() * 45);
-    ctx.setLabel('tv', !s.tvOn ? 'TV: turn on' : c.kind === 'vlog' ? `Watch: ${c.item.title}` : 'Open vlogs');
-    ctx.setLabel('tv-power', s.tvOn ? 'TV power: turn off' : 'TV power: turn on');
-    ctx.setLabel('tv-channel', 'Channel: next');
+    ctx.setLabel('tv', !s.tvOn ? 'TV: off' : c.kind === 'vlog' ? 'Watch vlog' : 'Vlogs TV');
+    ctx.setLabel('tv-power', s.tvOn ? 'Power off' : 'Power on');
+    ctx.setLabel('tv-channel', 'Next channel');
     const tv = svg.querySelector('[data-obj="tv"]');
     tv?.setAttribute('aria-label', !s.tvOn ? 'Vlogs TV: turn on' : c.kind === 'vlog' ? `Vlogs TV, on, ${c.item.title}: open this vlog` : 'Vlogs TV, on: open the vlogs shelf');
     svg.querySelector('[data-ctl="tv-power"]')?.setAttribute('aria-label', s.tvOn ? 'TV power: turn off' : 'TV power: turn on');
@@ -282,6 +282,7 @@ function initTv(ctx: RoomCtx) {
     id: 'tv-power',
     el: '[data-ctl="tv-power"]',
     label: 'TV power',
+    note: 'On and off. It’s an old set: give it a second to warm up.',
     aria: 'TV power',
     act: () => ctx.state.set({ tvOn: !ctx.state.get().tvOn }),
   });
@@ -289,6 +290,7 @@ function initTv(ctx: RoomCtx) {
     id: 'tv-channel',
     el: '[data-ctl="tv-channel"]',
     label: 'Channel',
+    note: 'Flip to the next channel.',
     aria: 'TV channel',
     act: () => {
       const s = ctx.state.get();
@@ -353,7 +355,7 @@ function initTurntable(ctx: RoomCtx) {
         record?.setAttribute('transform', `rotate(${n(angle)})`);
       });
     }
-    ctx.setLabel('turntable', playing ? 'Music: playing' : 'Music');
+    ctx.setLabel('turntable', playing ? 'Now playing' : 'Music');
   };
 
   ctx.state.on('musicPlaying', (s) => {

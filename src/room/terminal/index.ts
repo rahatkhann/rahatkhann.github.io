@@ -1,7 +1,7 @@
 /**
  * The laptop's mini terminal (lazy-loaded the first time the laptop is used).
  * A paper-and-ink command line: help, about, projects, experience, vlogs, resume, contact, github,
- * linkedin, x, book, clear, exit, weather, scenery, lights, music, tv + a few easter eggs.
+ * linkedin, instagram, book (only with a booking link), clear, exit, weather, scenery, lights, music, tv + a few easter eggs.
  * Everything it changes in the room goes through the room state store; navigation goes through the bus.
  * Output is an aria-live log; the whole thing is keyboard-only friendly (history, tab completion, Esc).
  */
@@ -26,7 +26,8 @@ const COMMANDS: Record<string, { help: string; args?: readonly string[] }> = {
   contact: { help: 'ways to reach me' },
   github: { help: 'open GitHub' },
   linkedin: { help: 'open LinkedIn' },
-  book: { help: 'book a meeting' },
+  instagram: { help: 'open Instagram' },
+  book: { help: 'book a meeting' }, // only while links.json has a booking link (see openTerminal)
   weather: { help: 'weather <clear|rain|snow|fog|storm|cloudy|live>', args: WEATHERS },
   scenery: { help: 'scenery <palms|mountains|city|beach|desert>', args: SCENERIES },
   lights: { help: 'lights <on|off>', args: ['on', 'off'] },
@@ -45,7 +46,9 @@ const COMMANDS: Record<string, { help: string; args?: readonly string[] }> = {
   chai: { help: '' },
 };
 const HIDDEN = new Set(['whoami', 'sudo', 'soccer', 'led', 'neofetch', 'chai']);
-const ALIASES: Record<string, string> = { quit: 'exit', q: 'exit', cls: 'clear', ball: 'soccer', football: 'soccer', tea: 'chai', kitten: 'cat', kitty: 'cat', calendar: 'book', meeting: 'book', cv: 'resume', '?': 'help' };
+/** Commands that don't exist at all right now (their link is empty): not listed, not completed, not found. */
+const HIDDEN_LINKS = new Set<string>();
+const ALIASES: Record<string, string> = { quit: 'exit', q: 'exit', cls: 'clear', ball: 'soccer', football: 'soccer', tea: 'chai', kitten: 'cat', kitty: 'cat', calendar: 'book', meeting: 'book', cv: 'resume', ig: 'instagram', insta: 'instagram', email: 'contact', mail: 'contact', '?': 'help' };
 
 const BALL = String.raw`      _.--._
     .'\  ||  /'.
@@ -77,6 +80,9 @@ const startedAt = Date.now();
 
 export function openTerminal(ctx: RoomCtx, anchor: Element, onClose: () => void): void {
   const { content } = ctx;
+  // `book` exists only while there's a booking link; same for any other link that's empty
+  if (!content.links.booking) HIDDEN_LINKS.add('book');
+  if (!content.links.instagram) HIDDEN_LINKS.add('instagram');
   const timers: number[] = [];
   const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
 
@@ -126,10 +132,8 @@ export function openTerminal(ctx: RoomCtx, anchor: Element, onClose: () => void)
         line(`opening ${what}…`, 'tm__dim');
         window.open(url, '_blank', 'noopener,noreferrer');
       };
-      const go = (target: NavTarget, what: string, items?: string[]) => {
-        line(`${what}${items?.length ? `: ${items.length} on the shelf` : ''}`, 'tm__dim');
-        items?.slice(0, 4).forEach((t) => line(`  · ${t}`));
-        line('opening…', 'tm__dim');
+      const go = (target: NavTarget, what: string) => {
+        line(`opening ${what}…`, 'tm__dim');
         later(async () => {
           close();
           await ctx.camera.reset({ duration: 0.35 });
@@ -141,8 +145,12 @@ export function openTerminal(ctx: RoomCtx, anchor: Element, onClose: () => void)
         const n = content.room.kitten?.name;
         return n && n.toUpperCase() !== 'TODO' ? n : 'the kitten';
       };
-      const titles = (type: string) => content.items.filter((i) => i.type === type).map((i) => i.title);
-      const aboutId = content.items.find((i) => i.type === 'me' && i.layout === 'about')?.id;
+      const ofType = (type: string) => content.items.filter((i) => i.type === type && !i.placeholder);
+      const aboutItem = content.items.find((i) => i.type === 'me' && i.layout === 'about');
+      const aboutId = aboutItem?.id;
+      /** A site.json info row's value as plain text ("Studying", "Looking for", …). */
+      const infoText = (label: string) => (content.site.info.find((r) => r.label === label)?.value ?? '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+      const into = (aboutItem?.interests ?? []).join(', ');
 
       const need = (cmd: string, arg: string | undefined, allowed: readonly string[]): string | null => {
         if (arg && allowed.includes(arg)) return arg;
@@ -153,23 +161,51 @@ export function openTerminal(ctx: RoomCtx, anchor: Element, onClose: () => void)
       const handlers: Record<string, (arg: string | undefined, rest: string) => void> = {
         help: () => {
           line('Commands:');
-          for (const [name, c] of Object.entries(COMMANDS)) if (!HIDDEN.has(name)) line(`  ${name.padEnd(11)} ${c.help.replace('{kitten}', kittenName())}`);
+          for (const [name, c] of Object.entries(COMMANDS)) if (!HIDDEN.has(name) && !HIDDEN_LINKS.has(name)) line(`  ${name.padEnd(11)} ${c.help.replace('{kitten}', kittenName())}`);
           line("  Up/Down = history · Tab = complete · Esc = close", 'tm__dim');
         },
-        about: () => go(aboutId ? { to: 'item', id: aboutId } : { to: 'shelf', type: 'me' }, 'about'),
-        projects: () => go({ to: 'shelf', type: 'project' }, 'projects', titles('project')),
-        experience: () => go({ to: 'shelf', type: 'experience' }, 'experience', titles('experience')),
-        vlogs: () => go({ to: 'shelf', type: 'vlog' }, 'vlogs', titles('vlog')),
+        about: () => {
+          line(`${content.site.name}`, 'tm__strong');
+          if (infoText('Studying')) line(`  ${infoText('Studying')}`);
+          if (aboutItem?.description) line(`  ${aboutItem.description}`);
+          if (into) line(`  into: ${into}`);
+          if (infoText('Looking for')) line(`  looking for: ${infoText('Looking for')}`);
+          go(aboutId ? { to: 'item', id: aboutId } : { to: 'shelf', type: 'me' }, 'the about page');
+        },
+        projects: () => {
+          for (const p of ofType('project')) {
+            line(`  · ${p.title}  (${p.year})`);
+            line(`    ${p.summary}`, 'tm__dim');
+          }
+          go({ to: 'shelf', type: 'project' }, 'the projects shelf');
+        },
+        experience: () => {
+          for (const e of ofType('experience')) {
+            const when = e.start ? `${e.start} – ${e.end || 'Present'}` : e.year;
+            line(`  · ${e.role ? `${e.role} @ ` : ''}${e.org || e.title}  (${when})`);
+            line(`    ${e.summary}`, 'tm__dim');
+          }
+          go({ to: 'shelf', type: 'experience' }, 'the experience shelf');
+        },
+        vlogs: () => {
+          const v = ofType('vlog');
+          if (!v.length) line('  first vlogs coming soon. stay tuned.', 'tm__dim');
+          else v.forEach((x) => line(`  · ${x.title}  (${x.year})`));
+          go({ to: 'shelf', type: 'vlog' }, 'the vlogs shelf');
+        },
         resume: () => open(content.links.resumePdf, 'the resume (PDF)'),
         contact: () => {
           const l = content.links;
-          html(`email     ${link(l.email.replace(/^mailto:/, ''), l.email)}`);
-          html(`github    ${link(l.github, l.github)}`);
-          html(`linkedin  ${link(l.linkedin, l.linkedin)}`);
-          html(`meeting   ${link('book a time', l.booking)}`);
+          line('email is the best way to reach me. I usually reply within a day or two.', 'tm__dim');
+          html(`email      ${link(l.email.replace(/^mailto:/, ''), l.email)}`);
+          html(`linkedin   ${link(l.linkedin.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''), l.linkedin)}`);
+          html(`github     ${link(l.github.replace(/^https?:\/\/(www\.)?/, ''), l.github)}`);
+          if (l.instagram) html(`instagram  ${link(l.instagram.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''), l.instagram)}`);
+          if (l.booking) html(`meeting    ${link('book a time', l.booking)}`);
         },
         github: () => open(content.links.github, 'GitHub'),
         linkedin: () => open(content.links.linkedin, 'LinkedIn'),
+        instagram: () => open(content.links.instagram, 'Instagram'),
         book: () => open(content.links.booking, 'the booking page'),
         clear: () => {
           log.textContent = '';
@@ -226,7 +262,10 @@ export function openTerminal(ctx: RoomCtx, anchor: Element, onClose: () => void)
           ctx.state.set({ tvOn: a === 'on' });
           line(`tv → ${a}`);
         },
-        whoami: () => line('a guest in my room. Welcome. Feet off the rug, please.'),
+        whoami: () => {
+          line('you: a guest in my room. Welcome. Feet off the rug, please.');
+          line(`me:  ${content.site.name}, ${content.site.subtitle.replace(' · ', ' @ ')}. President’s High-Tech Scholar, happiest somewhere between a breadboard and a terminal.`, 'tm__dim');
+        },
         sudo: () => {
           line('[sudo] password for visitor: ••••••••', 'tm__dim');
           later(() => line('visitor is not in the sudoers file. This incident will be reported to the plant. (Thanks for asking nicely.)', 'tm__err'), reducedMotion() ? 0 : 500);
@@ -257,10 +296,14 @@ export function openTerminal(ctx: RoomCtx, anchor: Element, onClose: () => void)
           const mins = Math.max(1, Math.round((Date.now() - startedAt) / 60000));
           const rows: [string, string][] = [
             ['OS', 'Paper 1.0 (riso edition)'],
-            ['Host', `${s.name}'s room`],
+            ['Host', `${s.name}’s room`],
             ['Role', s.subtitle],
+            ['Degree', infoText('Studying')],
             ['Location', s.location],
             ['Currently', s.currently],
+            ['Into', into],
+            ['Seeking', infoText('Looking for')],
+            ['Fuel', 'chai'],
             ['Shell', 'rsh 0.1'],
             ['Theme', 'burgundy + ochre on cream'],
             ['Uptime', `${mins} min of you being here`],
@@ -276,7 +319,7 @@ export function openTerminal(ctx: RoomCtx, anchor: Element, onClose: () => void)
           head.className = 'tm__fetch-head';
           head.textContent = 'rahat@room';
           info.append(head);
-          for (const [k, v] of rows) {
+          for (const [k, v] of rows.filter(([, val]) => !!val)) {
             const r = document.createElement('div');
             const kk = document.createElement('b');
             kk.textContent = `${k}: `;
@@ -301,7 +344,7 @@ export function openTerminal(ctx: RoomCtx, anchor: Element, onClose: () => void)
         if (history[history.length - 1] !== text) history.push(text);
         const [c0, ...rest] = text.split(/\s+/);
         const name = ALIASES[c0.toLowerCase()] ?? c0.toLowerCase();
-        const fn = handlers[name];
+        const fn = HIDDEN_LINKS.has(name) ? undefined : handlers[name];
         if (!fn) {
           line(`command not found: ${c0}. Type 'help' for the list.`, 'tm__err');
           return;
@@ -323,7 +366,7 @@ export function openTerminal(ctx: RoomCtx, anchor: Element, onClose: () => void)
         const lead = v.length - v.trimStart().length;
         if (lead) return;
         if (parts.length === 1) {
-          const names = Object.keys(COMMANDS).filter((n) => !HIDDEN.has(n) && n.startsWith(parts[0].toLowerCase()));
+          const names = Object.keys(COMMANDS).filter((n) => !HIDDEN.has(n) && !HIDDEN_LINKS.has(n) && n.startsWith(parts[0].toLowerCase()));
           if (!names.length) return;
           if (names.length === 1) input.value = names[0] + (COMMANDS[names[0]].args ? ' ' : '');
           else {

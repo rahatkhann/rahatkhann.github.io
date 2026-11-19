@@ -23,6 +23,9 @@ const WEATHER_CYCLE: (Weather | 'live')[] = ['clear', 'cloudy', 'rain', 'storm',
 const WEATHER_NAME: Record<Weather | 'live', string> = { clear: 'Clear', cloudy: 'Cloudy', rain: 'Rain', storm: 'Thunderstorm', snow: 'Snow', fog: 'Fog', live: 'Live (LA)' };
 const SCENERY_CYCLE: Scenery[] = ['palms', 'mountains', 'city', 'beach', 'desert'];
 const SCENERY_NAME: Record<Scenery, string> = { palms: 'LA Palms', mountains: 'Mountains', city: 'City Skyline', beach: 'Beach', desert: 'Desert' };
+/** Hover tags stay at two words: "Weather: Live", "View: Skyline". */
+const TAG_WEATHER: Partial<Record<Weather | 'live', string>> = { live: 'Live', storm: 'Storm' };
+const TAG_SCENERY: Partial<Record<Scenery, string>> = { palms: 'Palms', city: 'Skyline' };
 
 /** WMO weather code (Open-Meteo `weather_code`) → one of our six. */
 export function wmoToWeather(code: number): Weather {
@@ -58,17 +61,19 @@ function weatherAndScenery(ctx: RoomCtx, sky: SVGGElement): void {
   const nextWeather = () => WEATHER_CYCLE[(WEATHER_CYCLE.indexOf(state.get().weatherMode) + 1) % WEATHER_CYCLE.length];
   const nextScenery = () => SCENERY_CYCLE[(SCENERY_CYCLE.indexOf(state.get().scenery) + 1) % SCENERY_CYCLE.length];
   const weatherText = () => `Weather: ${WEATHER_NAME[state.get().weatherMode]}`;
+  const weatherTag = () => `Weather: ${TAG_WEATHER[state.get().weatherMode] ?? WEATHER_NAME[state.get().weatherMode]}`;
   const weatherAria = () => {
     const s = state.get();
     return s.weatherMode === 'live' ? `Weather: live from Los Angeles, now ${WEATHER_NAME[s.weather].toLowerCase()}. Change weather` : `${weatherText()}. Change weather`;
   };
   const sceneryText = () => `Scenery: ${SCENERY_NAME[state.get().scenery]}`;
+  const sceneryTag = () => `View: ${TAG_SCENERY[state.get().scenery] ?? SCENERY_NAME[state.get().scenery]}`;
   const cycleWeather = () => state.set({ weatherMode: nextWeather() });
   const cycleScenery = () => state.set({ scenery: nextScenery() });
 
-  register({ id: 'window', label: weatherText(), aria: weatherAria, act: cycleWeather });
-  register({ id: 'weather-knob', el: '[data-ctl="weather-knob"]', label: weatherText(), aria: weatherAria, act: cycleWeather });
-  register({ id: 'scenery-knob', el: '[data-ctl="scenery-knob"]', label: sceneryText(), aria: () => `${sceneryText()}. Change scenery`, act: cycleScenery });
+  register({ id: 'window', label: weatherTag(), aria: weatherAria, act: cycleWeather });
+  register({ id: 'weather-knob', el: '[data-ctl="weather-knob"]', label: weatherTag(), note: 'Sunshine, rain, snow, fog or a storm: your pick (or live LA weather).', aria: weatherAria, act: cycleWeather });
+  register({ id: 'scenery-knob', el: '[data-ctl="scenery-knob"]', label: sceneryTag(), note: 'Swap the view: palms, mountains, city, beach or desert.', aria: () => `${sceneryText()}. Change scenery`, act: cycleScenery });
 
   const wPointer = svg.querySelector<SVGElement>('[data-ctl="weather-knob"] .knob-pointer');
   const sPointer = svg.querySelector<SVGElement>('[data-ctl="scenery-knob"] .knob-pointer');
@@ -151,9 +156,9 @@ function weatherAndScenery(ctx: RoomCtx, sky: SVGGElement): void {
     sky.dataset.scenery = s.scenery;
     turn(wPointer, WEATHER_CYCLE.indexOf(s.weatherMode), WEATHER_CYCLE.length, 300);
     turn(sPointer, SCENERY_CYCLE.indexOf(s.scenery), SCENERY_CYCLE.length, 240);
-    setLabel('window', weatherText());
-    setLabel('weather-knob', weatherText());
-    setLabel('scenery-knob', sceneryText());
+    setLabel('window', weatherTag());
+    setLabel('weather-knob', weatherTag());
+    setLabel('scenery-knob', sceneryTag());
   };
   paint();
   startAnims();
@@ -381,8 +386,8 @@ function lights(ctx: RoomCtx): void {
     `</g>`;
   svg.querySelector('.scene')?.insertAdjacentHTML('beforeend', html);
 
-  const mainText = () => `Main light: ${state.get().mainLight ? 'on' : 'off'}`;
-  const lampText = () => `Desk lamp: ${state.get().deskLamp ? 'on' : 'off'}`;
+  const mainText = () => `Light: ${state.get().mainLight ? 'on' : 'off'}`;
+  const lampText = () => `Lamp: ${state.get().deskLamp ? 'on' : 'off'}`;
   register({ id: 'pendant', label: mainText(), aria: () => `Main light is ${state.get().mainLight ? 'on' : 'off'}. Turn it ${state.get().mainLight ? 'off' : 'on'}`, act: () => state.set({ mainLight: !state.get().mainLight }) });
   register({ id: 'lamp', label: lampText(), aria: () => `Desk lamp is ${state.get().deskLamp ? 'on' : 'off'}. Turn it ${state.get().deskLamp ? 'off' : 'on'}`, act: () => state.set({ deskLamp: !state.get().deskLamp }) });
   const paint = () => {

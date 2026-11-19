@@ -1,43 +1,66 @@
 {
   "objects": {
-    "shelf-me": { "on": true, "label": "Me" },
-    "shelf-project": { "on": true, "label": "Projects" },
-    "shelf-experience": { "on": true, "label": "Experience" },
-    "shelf-vlog": { "on": true, "label": "Vlogs" },
-    "pendant": { "on": true, "label": "Main light" },
-    "window": { "on": true, "label": "Weather" },
-    "curtain": { "on": true, "label": "Curtains" },
-    "clock": { "on": true, "label": "Clock" },
-    "lamp": { "on": true, "label": "Desk lamp" },
-    "laptop": { "on": true, "label": "Terminal" },
-    "envelope": { "on": true, "label": "Email me" },
-    "drawer": { "on": true, "label": "Resume" },
-    "rpi": { "on": true, "label": "Raspberry Pi" },
-    "iron": { "on": true, "label": "Soldering iron" },
-    "mug": { "on": true, "label": "Chai" },
-    "scope": { "on": true, "label": "Oscilloscope" },
-    "chair": { "on": true, "label": "Chair" },
-    "calendar": { "on": true, "label": "Book a meeting" },
-    "corkboard": { "on": true, "label": "Pin a note" },
-    "flag": { "on": true, "label": "My crew" },
-    "bdflag": { "on": true, "label": "Bangladesh" },
-    "pennant": { "on": true, "label": "USC" },
-    "jersey": { "on": true, "label": "Flip the jersey" },
-    "tv": { "on": true, "label": "Vlogs TV" },
-    "turntable": { "on": true, "label": "Music" },
-    "frame": { "on": true, "label": "About Rahat" },
-    "globe": { "on": true, "label": "Spin the globe" },
-    "multimeter": { "on": true, "label": "Multimeter" },
-    "radio": { "on": true, "label": "Radio" },
-    "plant": { "on": true, "label": "Water the plant" },
-    "ball": { "on": true, "label": "Kick the ball" },
-    "rug": { "on": true, "label": "Rug" },
-    "kitten": { "on": true, "label": "Kitten" },
-    "backpack": { "on": true, "label": "Backpack" }
+    "shelf-me": { "on": true, "label": "Me", "note": "Everything about me, on one shelf. Pull it down." },
+    "shelf-project": { "on": true, "label": "Projects", "note": "Things I’ve designed, wired, soldered and coded." },
+    "shelf-experience": { "on": true, "label": "Experience", "note": "Teams I’ve built with and people I’ve taught." },
+    "shelf-vlog": { "on": true, "label": "Vlogs", "note": "Where my tapes live. The first ones are on the way." },
+    "pendant": { "on": true, "label": "Main light", "note": "The big light. Click it for late-night mood lighting." },
+    "window": { "on": true, "label": "Weather", "note": "My little window on LA. Click to change the weather." },
+    "curtain": { "on": true, "label": "Curtains", "note": "Open for daylight, closed for focus mode." },
+    "clock": { "on": true, "label": "Clock", "note": "Always on your local time. Click for today’s date." },
+    "lamp": { "on": true, "label": "Desk lamp", "note": "On duty for every late-night build. Click to flip it." },
+    "laptop": { "on": true, "label": "Terminal", "note": "A real little terminal. Type help and poke around." },
+    "envelope": { "on": true, "label": "Email me", "note": "The best way to reach me. Click to write an email." },
+    "drawer": { "on": true, "label": "Resume", "note": "My resume lives in here. Slide it open." },
+    "rpi": { "on": true, "label": "Raspberry Pi", "note": "The same kind of brain that runs ARTEMIS. Click to boot it." },
+    "iron": { "on": true, "label": "Soldering iron", "note": "Careful, it’s hot. Click for a puff of solder smoke." },
+    "mug": { "on": true, "label": "Chai", "note": "Fuel for late-night debugging. Click to refill." },
+    "scope": { "on": true, "label": "Oscilloscope", "note": "Click to cycle through the waveforms." },
+    "chair": { "on": true, "label": "Chair", "note": "Where the debugging happens. Just here to be comfy." },
+    "calendar": { "on": true, "label": "Calendar", "note": "Always on today’s date, so I never lose track of the semester." },
+    "corkboard": { "on": true, "label": "Corkboard", "note": "Pin a note for me, or just admire the cork." },
+    "flag": { "on": true, "label": "My crew", "note": "A Jolly Roger for a One Piece fan. Click to send a gust through it." },
+    "bdflag": { "on": true, "label": "Bangladesh", "note": "The flag of Bangladesh, always on my wall." },
+    "pennant": { "on": true, "label": "USC", "note": "Fight On! Cardinal and gold for USC." },
+    "jersey": { "on": true, "label": "Jersey", "note": "Number 10, KHAN on the back. Click to flip it." },
+    "tv": { "on": true, "label": "Vlogs TV", "note": "My vlog TV. Turn it on and flip through the channels." },
+    "turntable": { "on": true, "label": "Music", "note": "Put a record on. Lo-fi for working, chai in hand." },
+    "frame": { "on": true, "label": "About Rahat", "note": "A little portrait of me. Click for the About page." },
+    "globe": { "on": true, "label": "Globe", "note": "Give it a spin, or drag it with a mouse." },
+    "multimeter": { "on": true, "label": "Multimeter", "note": "Click to take a reading. Every bench needs one." },
+    "radio": { "on": true, "label": "Radio", "note": "An old radio on the shelf. Mostly here for the vibes." },
+    "plant": { "on": true, "label": "Plant", "note": "Water it. It’s doing its best." },
+    "ball": { "on": true, "label": "Soccer ball", "note": "Kick it, flick it, watch it roll." },
+    "rug": { "on": true, "label": "Rug", "note": "Happy’s favourite nap spot. Please wipe your feet." },
+    "kitten": { "on": true, "label": "Kitten", "note": "That’s Happy. Click to pet, or to wake a sleepy kitten." },
+    "backpack": { "on": true, "label": "Backpack", "note": "My everyday bag. Open it to see where I’ve worked." }
   },
-  "kitten": { "name": "Happy", "color": "smoky" },
-  "jersey": { "body": "#C8102E", "trim": "#FFFFFF", "name": "KHAN", "number": "10" },
-  "window": { "weather": "clear", "scenery": "palms", "live": { "lat": 34.05, "lon": -118.24 } },
-  "tv": { "channels": ["vlogs", "static", "test"] },
-  "music": { "embed": null }
+  "kitten": {
+    "name": "Happy",
+    "color": "smoky"
+  },
+  "jersey": {
+    "body": "#C8102E",
+    "trim": "#FFFFFF",
+    "name": "KHAN",
+    "number": "10"
+  },
+  "window": {
+    "weather": "clear",
+    "scenery": "palms",
+    "live": {
+      "lat": 34.05,
+      "lon": -118.24
+    }
+  },
+  "tv": {
+    "channels": [
+      "vlogs",
+      "static",
+      "test"
+    ]
+  },
+  "music": {
+    "embed": null
+  }
 }
