@@ -41,7 +41,7 @@ function mini(it: Item, x: number, floor: number): { svg: string; w: number; col
   let inkL = '';
   // vertical title, fitted like the real spines (fs in spine widths)
   const title = (avail: number, maxFs: number, cy: number, colr = fg) => {
-    const t = spineTitle(it.title, avail, maxFs);
+    const t = spineTitle(it.spineTitle || it.title, avail, maxFs);
     return `<text class="t-serif" font-size="${n(t.fs * D)}" fill="${colr}" text-anchor="middle" dominant-baseline="central" transform="translate(${n(cx)} ${n(cy)}) rotate(90)">${t.text}</text>`;
   };
   switch (it.object) {

@@ -57,7 +57,7 @@ export function readRoom(): RoomConfig {
   for (const [id, label] of Object.entries(ROOM_OBJECTS)) {
     const v = raw.objects?.[id];
     const legacyLabel = raw.labels?.[id];
-    if (v && typeof v === 'object') objects[id] = { on: v.on !== false, label: String(v.label ?? legacyLabel ?? label) };
+    if (v && typeof v === 'object') objects[id] = { on: v.on !== false, label: String(v.label ?? legacyLabel ?? label), ...(v.note ? { note: String(v.note) } : {}) };
     else objects[id] = { on: v !== false, label: String(legacyLabel ?? label) };
   }
   for (const id of Object.keys(raw.objects ?? {})) if (!(id in ROOM_OBJECTS)) console.warn(`room.json: unknown object "${id}" (ignored). Known: ${Object.keys(ROOM_OBJECTS).join(', ')}`);

@@ -2,35 +2,37 @@
   "name": "Rahat Khan",
   "nameAlt": "",
   "subtitle": "Electrical & Computer Engineering · USC",
-  "photo": "",
-  "photoAlt": "TODO: Portrait of Rahat Khan",
+  "photo": "portrait.jpg",
+  "photoAlt": "Portrait of Rahat Khan",
+  "headline": "Hello, friend. I’m Rahat.",
   "bio": [
-    "TODO: First paragraph. Who you are in one or two sentences, e.g. I study Electrical & Computer Engineering at [USC](https://www.usc.edu) and like building things that blink.",
-    "TODO: Second paragraph. What you're building or curious about right now, with a link to a [project](/projects/project-01).",
-    "TODO: Optional third paragraph. Something human: what you do when you're not at a desk."
+    "I’m an Electrical and Computer Engineering student at USC and a President’s High-Tech Scholar. I love building things that sense the real world and do something useful with it, and I’m happiest somewhere between a breadboard and a terminal.",
+    "Long term, I’m aiming for GPU and hardware development, with a real soft spot for bioelectronics. I also love teaching, and I’ve spent years helping kids write their first lines of code.",
+    "Outside of engineering, you’ll find me playing soccer, drinking way too much chai, or catching up on One Piece."
   ],
   "info": [
     {
       "label": "Studying",
-      "value": "TODO: Electrical & Computer Engineering, USC"
+      "value": "B.S. Electrical and Computer Engineering, USC · Expected May 2028"
     },
     {
       "label": "Based in",
-      "value": "TODO: Los Angeles, CA"
+      "value": "Los Angeles, CA"
     },
     {
       "label": "Looking for",
-      "value": "TODO: Summer 2027 internships in hardware / embedded"
+      "value": "Summer 2027 internships in hardware, embedded systems, or GPU design, and undergraduate research"
     },
     {
       "label": "Elsewhere",
-      "value": "[GitHub](links:github) · [LinkedIn](links:linkedin)"
+      "value": "[GitHub](links:github) · [LinkedIn](links:linkedin) · [Instagram](links:instagram)"
     }
   ],
-  "location": "TODO",
-  "currently": "TODO: Currently — one line about what you're working on.",
-  "sayHi": "TODO: One short sentence inviting people to reach out, e.g. I'm always happy to talk about hardware, side projects, or a good coffee spot.",
-  "seoDescription": "TODO: Rahat Khan — Electrical & Computer Engineering at USC. Projects, vlogs, and experience, shelved like a collection.",
+  "location": "Los Angeles, CA",
+  "currently": "Wiring up a load cell for the drain monitor and tuning ARTEMIS’s ballistics model.",
+  "sayHiHeading": "Say hi",
+  "sayHi": "Whether it’s an internship, a research opportunity, a project idea, or just a good chai recommendation, my inbox is open. Email is the best way to reach me, and I usually reply within a day or two.",
+  "seoDescription": "Rahat Khan is an Electrical and Computer Engineering student at USC who builds hardware: sensors, circuits, microcontrollers, and the code that ties them together. Projects, experience, and an interactive room.",
   "url": "https://rahatkhan.github.io",
   "year": 2026,
   "startShelf": "project",
@@ -39,25 +41,25 @@
       "type": "me",
       "label": "Me",
       "format": "mixed",
-      "description": "TODO: One short line about this shelf."
+      "description": "Who I am, what I’m about, and how to reach me."
     },
     {
       "type": "project",
       "label": "Projects",
       "format": "hardcover",
-      "description": "TODO: One short line about this shelf."
+      "description": "Things I’ve designed, wired, soldered and coded."
     },
     {
       "type": "experience",
       "label": "Experience",
       "format": "journal",
-      "description": "TODO: One short line about this shelf."
+      "description": "Teams I’ve built with and people I’ve taught."
     },
     {
       "type": "vlog",
       "label": "Vlogs",
       "format": "vhs",
-      "description": "TODO: One short line about this shelf."
+      "description": "Life, builds and everything in between. First tapes coming soon."
     }
   ]
 }

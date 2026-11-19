@@ -65,7 +65,10 @@ function resolveGeom(object: ObjectFormat, id: string): ObjectGeom {
 }
 
 function validate(fm: Partial<ItemFrontmatter>, file: string): asserts fm is ItemFrontmatter {
-  const req = ['id', 'type', 'title', 'subtitle', 'year', 'spineColor', 'accentColor', 'kicker', 'description', 'order'] as const;
+  // summary is the one-liner; older files used subtitle for it
+  if (!fm.summary && fm.subtitle) fm.summary = fm.subtitle;
+  if (!fm.subtitle && fm.summary) fm.subtitle = fm.summary;
+  const req = ['id', 'type', 'title', 'summary', 'year', 'spineColor', 'accentColor', 'kicker', 'description', 'order'] as const;
   for (const k of req) if (fm[k] === undefined || fm[k] === '') throw new Error(`${file}: missing required field "${k}"`);
   if (!TYPES.includes(fm.type!)) throw new Error(`${file}: type must be one of ${TYPES.join(', ')}`);
   if (!/^[a-z0-9-]+$/.test(fm.id!)) throw new Error(`${file}: id must be lowercase letters, digits and dashes`);
@@ -78,6 +81,9 @@ export async function build() {
   for (const s of site.shelves) if (!TYPES.includes(s.type)) throw new Error(`site.json shelves: unknown type "${s.type}"`);
   if (!site.shelves.some((s) => s.type === site.startShelf)) site.startShelf = site.shelves[0].type;
   const links: Links = JSON.parse(readFileSync(join(CONTENT_DIR, 'links.json'), 'utf8'));
+  links.instagram ??= '';
+  links.booking = (links.booking ?? '').trim();
+  if (/TODO/.test(links.booking)) links.booking = ''; // a placeholder booking link stays hidden
   // homepage fields (older site.json files: bio was one string)
   if (typeof (site.bio as unknown) === 'string') site.bio = [site.bio as unknown as string];
   site.bio ??= [];
@@ -93,8 +99,14 @@ export async function build() {
   const items: Item[] = [];
   const seen = new Set<string>();
 
-  for (const file of files) {
-    const { data, content: body } = matter(readFileSync(join(dir, file), 'utf8'));
+  const parsed = files.map((file) => ({ file, ...matter(readFileSync(join(dir, file), 'utf8')) }));
+  // a placeholder (e.g. the "Coming Soon" vlog) steps aside as soon as a real item of its type exists
+  const hasReal = new Set(parsed.filter((p) => !p.data.placeholder).map((p) => p.data.type));
+  for (const { file, data, content: body } of parsed) {
+    if (data.placeholder && hasReal.has(data.type)) {
+      console.log(`  · ${file}: placeholder hidden (a real ${data.type} exists)`);
+      continue;
+    }
     const fm = { tags: [], meta: [], ...data, year: String(data.year ?? '') } as Partial<ItemFrontmatter>;
     validate(fm, file);
     if (seen.has(fm.id)) throw new Error(`${file}: duplicate id "${fm.id}"`);

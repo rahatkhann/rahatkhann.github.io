@@ -37,6 +37,8 @@ export interface GalleryImage {
 }
 
 export interface TimelineEntry {
+  /** Resume: the section this entry sits in ("Education", "Experience", "Projects"). Optional. */
+  group?: string;
   years: string;
   title: string;
   org: string;
@@ -47,8 +49,13 @@ export interface TimelineEntry {
 export interface ItemFrontmatter {
   id: string; // url slug, unique
   type: ItemType;
-  title: string; // title case; spines/covers render it in caps
-  subtitle: string; // short tag under the selected tape
+  title: string; // title case; the detail page, homepage and shelf caption show it
+  /** Short spine/cover text (1–2 words, shown in caps). Default: title. */
+  spineTitle?: string;
+  /** One short line (under ~90 chars): homepage rows, shelf captions, list views, the TV caption. */
+  summary: string;
+  /** Legacy one-liner; defaults to summary. */
+  subtitle: string;
   year: string;
   tags: string[];
   spineColor: TapeColorName;
@@ -64,6 +71,8 @@ export interface ItemFrontmatter {
   secondaryLinks?: LinkRef[];
   youtubeUrl?: string;
   order: number;
+  /** A stand-in (e.g. the "Coming Soon" vlog): dropped by the build once any real item of its type exists. */
+  placeholder?: boolean;
   /** Homepage: one of the (max 3) featured projects. Also the initially selected tape on its shelf (first wins). */
   featured?: boolean;
   /** Homepage hover preview: an image, GIF or short muted MP4/WebM in /content/media. Falls back to photo, then cover. */
@@ -82,6 +91,8 @@ export interface ItemFrontmatter {
   gallery?: GalleryImage[];
   learned?: string[];
   timeline?: TimelineEntry[]; // resume tape
+  /** Resume: skill groups, e.g. { label: "Languages", items: ["C++", "Python"] }. */
+  skills?: { label: string; items: string[] }[];
   interests?: string[]; // about tape
   lookingFor?: string; // about tape
 }
@@ -134,6 +145,10 @@ export interface SiteConfig {
   /** Portrait photo in /content/media ('' = engraved placeholder). */
   photo: string;
   photoAlt: string;
+  /** Homepage headline (default "Hello, friend. I'm <first name>."). */
+  headline?: string;
+  /** Homepage footer heading (default "Say hi."). */
+  sayHiHeading?: string;
   /** Homepage info table (hairline rows). Values allow inline Markdown links. */
   info: { label: string; value: string }[];
   location: string;
@@ -151,6 +166,8 @@ export interface Links {
   github: string;
   email: string; // mailto:…
   linkedin: string;
+  instagram: string;
+  /** Google Calendar booking page. Empty = every BOOK / calendar link is hidden until it is set. */
   booking: string;
   resumePdf: string;
 }
@@ -163,6 +180,8 @@ export type TvChannel = 'vlogs' | 'static' | 'test';
 export interface RoomObjectConfig {
   on: boolean;
   label: string;
+  /** One sentence for the Room guide. */
+  note?: string;
 }
 export interface RoomConfig {
   /** Every interactive/decor object by id (see content/README.md for the list). */
@@ -254,6 +273,8 @@ export interface HomeRow {
 export interface HomeData {
   name: string;
   nameAlt: string;
+  headline: string;
+  sayHiHeading: string;
   year: number;
   portrait: { src: string; srcset?: string; w: number; h: number; alt: string; placeholder: boolean };
   /** Pre-rendered inline HTML (links already resolved). */

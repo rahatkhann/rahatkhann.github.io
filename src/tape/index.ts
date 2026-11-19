@@ -71,7 +71,7 @@ function artImg(item: Item, opts: CoverOpts, sizes: string): HTMLImageElement {
 }
 
 function titleLines(item: Item, fit: CoverFit, cls: string): HTMLElement {
-  const t = coverTitle(item.title, fit);
+  const t = coverTitle(item.spineTitle || item.title, fit);
   const title = el('span', cls);
   title.style.setProperty('--fs', String(t.fs));
   for (const line of t.lines) title.append(el('span', 'obj-tl', line));
@@ -79,7 +79,7 @@ function titleLines(item: Item, fit: CoverFit, cls: string): HTMLElement {
 }
 
 function verticalTitle(item: Item, avail: number, maxFs: number, cls: string): HTMLElement {
-  const t = spineTitle(item.title, avail, maxFs);
+  const t = spineTitle(item.spineTitle || item.title, avail, maxFs);
   const title = el('span', cls, t.text);
   title.style.setProperty('--fs', String(t.fs));
   return title;
@@ -117,7 +117,7 @@ function vhsSpine(item: Item): HTMLElement {
   img.draggable = false;
   art.append(img);
 
-  const t = spineTitle(item.title);
+  const t = spineTitle(item.spineTitle || item.title);
   const titleBox = el('span', 'tape-spine__titlebox');
   const title = el('span', 'tape-spine__title', t.text);
   title.style.setProperty('--fs', String(t.fs));
@@ -206,7 +206,7 @@ function vhsCover(item: Item, opts: CoverOpts): HTMLElement {
   const root = el('div', `tape-cover tape-cover--${opts.size}`);
   root.style.setProperty('--accent', item.accentHex);
 
-  const t = coverTitle(item.title);
+  const t = coverTitle(item.spineTitle || item.title);
   const title = el('span', 'tape-cover__title');
   title.style.setProperty('--fs', String(t.fs));
   for (const line of t.lines) title.append(el('span', 'tape-cover__tl', line));

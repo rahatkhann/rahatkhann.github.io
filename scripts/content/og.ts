@@ -51,7 +51,7 @@ async function grainTile(): Promise<Buffer | null> {
 /** Full cover (art + live-text equivalents) drawn as SVG at width W, positioned at (ox, oy). Art is composited separately. */
 function coverSvg(fonts: Fonts, item: Item, ox: number, oy: number, W: number): { svg: string; art: { left: number; top: number; width: number; height: number } } {
   const ink = color.ink;
-  const t = coverTitle(item.title);
+  const t = coverTitle(item.spineTitle || item.title);
   const artTop = COVER.artTop * W;
   const artL = COVER.pad * W;
   const artW = COVER.innerW * W;
@@ -109,7 +109,23 @@ export async function renderItemOg(item: Item, artFile: string, outFile: string,
     const baseline = lastBase - (t.lines.length - 1 - i) * lineH;
     s += `<path d="${textPath(fonts.display, line, { x: L - fs * 0.02, y: baseline, size: fs, tracking: TITLE_TRACK }).d}" fill="${color.ink}"/>`;
   });
-  s += `<path d="${textPath(fonts.sans, item.subtitle.toUpperCase(), { x: L, y: 520, size: 18, tracking: 0.1 }).d}" fill="${color.inkMuted}"/>`;
+  // the one-line summary, wrapped to the column (two lines at most)
+  const sumOpts = { size: 15, tracking: 0.08 };
+  const fits = (str: string) => textPath(fonts.sans, str, { x: 0, y: 0, ...sumOpts }).width <= colW;
+  const sumLines: string[] = [];
+  for (const word of item.summary.toUpperCase().split(/\s+/)) {
+    const cur = sumLines[sumLines.length - 1];
+    if (cur !== undefined && fits(`${cur} ${word}`)) sumLines[sumLines.length - 1] = `${cur} ${word}`;
+    else sumLines.push(word);
+  }
+  if (sumLines.length > 2) {
+    let last = sumLines[1];
+    while (last.includes(' ') && !fits(`${last}…`)) last = last.slice(0, last.lastIndexOf(' '));
+    sumLines.splice(1, sumLines.length, `${last}…`);
+  }
+  sumLines.forEach((ln, i) => {
+    s += `<path d="${textPath(fonts.sans, ln, { x: L, y: (sumLines.length > 1 ? 508 : 522) + i * 24, ...sumOpts }).d}" fill="${color.inkMuted}"/>`;
+  });
   s += `<rect x="${L}" y="560" width="${colW}" height="1.5" fill="${color.ink}"/>`;
   const host = siteUrl.replace(/^https?:\/\//, '').toUpperCase();
   s += `<path d="${textPath(fonts.sans, 'THE RAHAT KHAN COLLECTION', { x: L, y: 592, size: 14, tracking: 0.16 }).d}" fill="${color.ink}"/>`;
@@ -155,7 +171,7 @@ export async function renderSiteOg(items: Item[], site: SiteConfig, publicDir: s
     const x = x0 + i * (sw + gap);
     const y = top + (i % 3) * -14;
     s += `<rect x="${n1(x)}" y="${n1(y)}" width="${sw}" height="${n1(sh)}" rx="3" fill="${it.spineHex}"/>`;
-    const st = spineTitle(it.title);
+    const st = spineTitle(it.spineTitle || it.title);
     const fs = st.fs * sw;
     const artBottom = y + (SPINE.artTop + SPINE.artH) * sw;
     s += `<rect x="${n1(x + SPINE.artTop * sw)}" y="${n1(artBottom + sw * 0.05)}" width="${n1(sw * (1 - SPINE.artTop * 2))}" height="1.2" fill="${it.onSpineHex}" fill-opacity="0.55"/>`;

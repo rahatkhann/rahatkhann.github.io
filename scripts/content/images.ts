@@ -223,7 +223,7 @@ export async function processItemImages(item: ItemWithoutImages): Promise<Result
 
   const ogFile = outPath('og', `${id}.png`);
   const site = JSON.parse(readFileSync(join(CONTENT_DIR, 'site.json'), 'utf8'));
-  const ogHash = sha(artHash, item.title, item.kicker, item.subtitle, item.coverLineText, item.badge, item.year, site.url ?? '');
+  const ogHash = sha(artHash, item.title, item.spineTitle ?? '', item.kicker, item.summary, item.coverLineText, item.badge, item.year, site.url ?? '');
   if (!fresh(`og:${id}`, ogHash, [ogFile])) {
     mkdirSync(dirname(ogFile), { recursive: true });
     await renderItemOg(item as Item, coverFiles[2], ogFile, site.url ?? '');
