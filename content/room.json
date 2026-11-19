@@ -26,8 +26,7 @@
     "tv": { "on": true, "label": "Vlogs TV", "note": "My vlog TV. Turn it on and flip through the channels." },
     "turntable": { "on": true, "label": "Music", "note": "Put a record on. Lo-fi for working, chai in hand." },
     "frame": { "on": true, "label": "About Rahat", "note": "A little portrait of me. Click for the About page." },
-    "globe": { "on": true, "label": "Globe", "note": "Give it a spin, or drag it with a mouse." },
-    "multimeter": { "on": true, "label": "Multimeter", "note": "Click to take a reading. Every bench needs one." },
+    "photos": { "on": true, "label": "Photo", "note": "Family photos. Click to flip through the album." },
     "radio": { "on": true, "label": "Radio", "note": "An old radio on the shelf. Mostly here for the vibes." },
     "plant": { "on": true, "label": "Plant", "note": "Water it. It’s doing its best." },
     "ball": { "on": true, "label": "Soccer ball", "note": "Kick it, flick it, watch it roll." },
@@ -35,6 +34,11 @@
     "kitten": { "on": true, "label": "Kitten", "note": "That’s Happy. Click to pet, or to wake a sleepy kitten." },
     "backpack": { "on": true, "label": "Backpack", "note": "My everyday bag. Open it to see where I’ve worked." }
   },
+  "album": [
+    { "file": "room/family-1.jpg", "caption": "Family", "alt": "Family on a leather sofa: a woman in an ochre sari, a young boy holding up two balloons, and an older man in a grey sweater." },
+    { "file": "room/family-2.jpg", "caption": "The cousins", "alt": "The cousins grouped together in a living room, smiling at the camera in front of a small bookcase." },
+    { "file": "room/family-3.jpg", "caption": "A night to remember", "alt": "A family at night in front of a floodlit field, two in dark suits and one wearing a gold paper crown, all smiling." }
+  ],
   "kitten": {
     "name": "Happy",
     "color": "smoky"

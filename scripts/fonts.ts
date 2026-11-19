@@ -31,8 +31,10 @@ const faces: Face[] = [
   { family: 'Instrument Serif', pkg: '@fontsource/instrument-serif', file: 'instrument-serif-latin-400-normal.woff2', out: 'instrument-serif-400.woff2', style: 'normal', weight: '400' },
   { family: 'Newsreader Variable', pkg: '@fontsource-variable/newsreader', file: 'newsreader-latin-opsz-normal.woff2', out: 'newsreader-var.woff2', style: 'normal', weight: '200 800' },
   { family: 'Newsreader Variable', pkg: '@fontsource-variable/newsreader', file: 'newsreader-latin-opsz-italic.woff2', out: 'newsreader-var-italic.woff2', style: 'italic', weight: '200 800' },
-  // the homepage's handwritten notes only (lowercase + arrows, ~12KB)
+  // the homepage's handwritten notes + the kitten's bowl only (lowercase + arrows, ~14KB)
   { family: 'Caveat', pkg: '@fontsource/caveat', file: 'caveat-latin-500-normal.woff2', out: 'caveat-500.woff2', style: 'normal', weight: '500', text: ' abcdefghijklmnopqrstuvwxyz.,!?:;()-’←→↑↓' }, // notes are lowercase
+  // the album captions (any case, digits, punctuation): its own family, so only the open album downloads it
+  { family: 'Caveat Album', pkg: '@fontsource/caveat', file: 'caveat-latin-500-normal.woff2', out: 'caveat-album-500.woff2', style: 'normal', weight: '500', text: ` abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,!?:;()&'"-–—’‘“”…` },
   { family: 'Instrument Sans Variable', pkg: '@fontsource-variable/instrument-sans', file: 'instrument-sans-latin-wdth-normal.woff2', out: 'instrument-sans-var.woff2', style: 'normal', weight: '400 700', stretch: '75% 100%' },
 ];
 

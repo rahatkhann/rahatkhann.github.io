@@ -18,6 +18,7 @@ import { bus } from '../../bus';
 import { reducedMotion } from '../../motion';
 import { FLOOR_Y } from '../art/base';
 import { INK, PAPER, SPOT } from '../art/kit';
+import { NOOKS } from '../art/bookcase';
 import { KIT_PIVOT, kittenArt, type KittenColor } from '../art/kitten';
 import { layout, toScene } from '../layout';
 import type { RoomCtx } from '../ctx';
@@ -33,7 +34,7 @@ const pick = <T>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
-type Surface = 'floor' | 'chair' | 'desk' | 'sill' | 'console' | 'tv';
+type Surface = 'floor' | 'chair' | 'desk' | 'sill' | 'console' | 'tv' | 'shelf';
 type Pose = 'stand' | 'sit' | 'loaf' | 'sleep' | 'stretch';
 type Anim = 'none' | 'breathe' | 'groom' | 'blink' | 'watch' | 'bat' | 'eat' | 'type' | 'purr' | 'paw';
 interface Spot {
@@ -70,6 +71,10 @@ function waypoints(): Record<string, Spot> {
     sillL: { x: sill[0] - 66, y: sill[1], depth: FLOOR_Y - 2, surface: 'sill' },
     console: { x: cons[0] - 26, y: cons[1], depth: FLOOR_Y + 12, surface: 'console' },
     tv: { x: tvTop[0], y: tvTop[1], depth: FLOOR_Y + 12, surface: 'tv' },
+    // the empty nooks beside the photo frames on the two lower bookcase shelves (only while the frames
+    // are there): at the bookcase's depth, the kitten's whole body stays inside the nook
+    ...(NOOKS.vlog ? { shelfV: { x: NOOKS.vlog.x, y: NOOKS.vlog.floor, depth: FLOOR_Y + 6, surface: 'shelf' as const } } : {}),
+    ...(NOOKS.experience ? { shelfE: { x: NOOKS.experience.x, y: NOOKS.experience.floor, depth: FLOOR_Y + 6, surface: 'shelf' as const } } : {}),
   };
 }
 const EDGES: [string, string, 'walk' | 'jump'][] = [
@@ -90,6 +95,9 @@ const EDGES: [string, string, 'walk' | 'jump'][] = [
   ['deskR', 'floorM', 'jump'],
   ['tvF', 'console', 'jump'],
   ['console', 'tv', 'jump'],
+  // up onto the bookcase: the bottom shelf from the rug, then the one above (only with the nooks)
+  ['rug', 'shelfV', 'jump'],
+  ['shelfV', 'shelfE', 'jump'],
 ];
 
 type Task =
@@ -162,6 +170,7 @@ export function init(ctx: RoomCtx): void {
   /* ---------- graph ---------- */
   const adj = new Map<string, { to: string; jump: boolean }[]>();
   for (const [a, b, kind] of EDGES) {
+    if (!W[a] || !W[b]) continue;
     adj.set(a, [...(adj.get(a) ?? []), { to: b, jump: kind === 'jump' }]);
     adj.set(b, [...(adj.get(b) ?? []), { to: a, jump: kind === 'jump' }]);
   }
@@ -254,6 +263,20 @@ export function init(ctx: RoomCtx): void {
       ],
     },
     { name: 'loaf', w: () => 1.8 * Math.sqrt(sleepy()), plan: () => [...travel(pick(['rug', 'floorL', 'tv', 'chair', 'pack'])), act('loaf', 'blink', rnd(10, 24))] },
+    {
+      // now and then: up onto a bookcase shelf to sit (or loaf) beside a family photo, then back down
+      name: 'shelf',
+      w: () => (W.shelfV ? 0.55 : 0),
+      plan: () => {
+        const spot = W.shelfE && Math.random() < 0.5 ? 'shelfE' : 'shelfV';
+        return [
+          ...travel(spot),
+          act(Math.random() < 0.6 ? 'sit' : 'loaf', 'blink', rnd(8, 18)),
+          // back down (planned from the shelf, not from where the kitten is now)
+          ...route(spot, 'rug').map((e) => ({ kind: 'move' as const, to: W[e.to], jump: e.jump, node: e.to })),
+        ];
+      },
+    },
     { name: 'wander', w: () => 1, plan: () => [...travel(pick(['floorL', 'floorM', 'floorR', 'tvF', 'rug'])), act('sit', 'blink', rnd(5, 8))] },
   ];
   let lastName = '';

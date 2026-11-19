@@ -11,6 +11,7 @@ import { ROOT, CONTENT_DIR } from './paths.ts';
 import { generateIcons } from './icons.ts';
 import { readNotes, readRoom } from './room.ts';
 import { buildHome, inlineMd } from './home.ts';
+import { buildAlbum } from './album.ts';
 
 const TYPES = ['project', 'vlog', 'experience', 'me'];
 const TAPE_NAMES = Object.keys(tape);
@@ -93,6 +94,7 @@ export async function build() {
   site.sayHi ??= '';
   site.bioHtml = site.bio.map((b) => inlineMd(b, links));
   const room = readRoom();
+  room.album = await buildAlbum(room.album);
   const notes = readNotes();
   const dir = join(CONTENT_DIR, 'items');
   const files = readdirSync(dir).filter((f) => f.endsWith('.md'));

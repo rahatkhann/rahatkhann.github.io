@@ -132,11 +132,18 @@ A shelf loops infinitely only when it has enough items to fill the screen; other
 
 - **Wall:** `pendant` (main light), `flag` (my crew, under the pendant), `window` (weather), `curtain`, `clock`, `pennant` (USC), `calendar` (today's date; books a meeting once `links.json → booking` is set), `corkboard` (pin a note), `jersey`, `bdflag` (Bangladesh, beside the jersey).
 - **Desk:** `lamp`, `iron`, `rpi` (Raspberry Pi), `laptop` (terminal), `envelope` (email me), `mug` (chai), `scope`, `drawer` (resume), `chair`.
-- **Bookcase:** `shelf-me`, `shelf-project`, `shelf-experience`, `shelf-vlog`, plus `frame` (about), `globe`, `multimeter`, `radio`.
+- **Bookcase:** `shelf-me`, `shelf-project`, `shelf-experience`, `shelf-vlog`, plus `frame` (about), `photos` (the three family photo frames), `radio`.
 - **Media cabinet:** `tv`, `turntable`.
 - **Floor:** `plant` (on its wall shelf), `ball`, `rug`, `backpack` (opens the Experience shelf), `kitten`.
 
 Other blocks:
+- `album`: the family photos in the frames on the bookcase (up to three, one each on PROJECTS, EXPERIENCE and VLOGS). Each is `{ "file", "caption", "alt" }`; `file` is a path inside `content/media/`.
+  ```json
+  "album": [
+    { "file": "room/family-1.jpg", "caption": "Family", "alt": "What the photo shows, for screen readers" }
+  ]
+  ```
+  The build prints a small duotone copy (ink, ochre and cream, with grain) for each frame, and a web-sized full-colour copy that only loads when someone opens the album. Clicking a frame opens the album page: the original photo, the `caption` handwritten underneath, arrows (or swipe) between photos. Replace a file and rebuild to change a photo; edit `caption`/`alt` to change the words. `"photos": { "on": false }` takes the frames away (the shelves get their old fillers back).
 - `jersey`: `body` and `trim` colours, `name` and `number` on the back.
 - `window`: default `weather` (or `live`), `scenery`, and the coordinates for live weather.
 - `tv.channels`: which TV channels are on.

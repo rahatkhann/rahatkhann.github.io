@@ -2,7 +2,7 @@
 // Accepts the older room.json shape too ({objects: {id: true|false}, labels: {id: text}}).
 import { readFileSync, existsSync, readdirSync, mkdirSync, copyFileSync } from 'node:fs';
 import { join, extname } from 'node:path';
-import type { NotesConfig, RoomConfig, RoomObjectConfig, Scenery, Track, TvChannel, Weather } from '../../src/types.ts';
+import type { AlbumPhoto, NotesConfig, RoomConfig, RoomObjectConfig, Scenery, Track, TvChannel, Weather } from '../../src/types.ts';
 import { CONTENT_DIR, ROOT } from './paths.ts';
 
 /** Every object in the room, with its default hover tag. Order = the Room guide order. */
@@ -33,8 +33,7 @@ export const ROOM_OBJECTS: Record<string, string> = {
   tv: 'Vlogs TV',
   turntable: 'Music',
   frame: 'About Rahat',
-  globe: 'Globe',
-  multimeter: 'Multimeter',
+  photos: 'Photo',
   radio: 'Radio',
   plant: 'Plant',
   ball: 'Soccer ball',
@@ -74,11 +73,26 @@ export function readRoom(): RoomConfig {
     window: { weather, scenery, live: { lat: Number(w.live?.lat ?? 34.05), lon: Number(w.live?.lon ?? -118.24) } },
     tv: { channels: channels.length ? channels : CHANNELS },
     music: { tracks: readMusic(), embed: raw.music?.embed || null },
+    album: readAlbum(raw.album),
     kitten: {
       name: String(raw.kitten?.name ?? 'TODO').trim(),
       color: KITTEN_COLORS.includes(raw.kitten?.color) ? raw.kitten.color : 'orange',
     },
   };
+}
+
+/** The family album (room.json → album): file, caption, alt. Missing → the three defaults. */
+const ALBUM_DEFAULT: AlbumPhoto[] = [
+  { file: 'room/family-1.jpg', caption: 'Family', alt: 'Family on a leather sofa: a woman in an ochre sari, a young boy holding up two balloons, and an older man in a grey sweater.' },
+  { file: 'room/family-2.jpg', caption: 'The cousins', alt: 'The cousins grouped together in a living room, smiling at the camera in front of a small bookcase.' },
+  { file: 'room/family-3.jpg', caption: 'A night to remember', alt: 'A family at night in front of a floodlit field, two in dark suits and one wearing a gold paper crown, all smiling.' },
+];
+function readAlbum(raw: unknown): AlbumPhoto[] {
+  if (!Array.isArray(raw)) return ALBUM_DEFAULT;
+  return raw
+    .filter((p) => p && typeof p.file === 'string')
+    .slice(0, 3) // three frames on the bookcase
+    .map((p, i) => ({ file: String(p.file), caption: String(p.caption ?? ALBUM_DEFAULT[i]?.caption ?? ''), alt: String(p.alt ?? p.caption ?? '') }));
 }
 
 /** content/music/playlist.json lists tracks; the audio files next to it are copied to public/generated/music. */

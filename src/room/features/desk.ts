@@ -4,7 +4,7 @@
  * Everything here is registered through the shared core (ctx.register), so hover lift, tag labels,
  * focus rings, the touch two-tap and the Room guide come for free. Rules followed throughout:
  *  - never animate the transform of a registered element: only inner groups (.jersey-shirt,
- *    .flag-cloth, .globe-spin, .mm-needle, .drawer-open/.drawer-closed, .leaves, .ball-roll…)
+ *    .flag-cloth, .drawer-open/.drawer-closed, .leaves, .ball-roll…)
  *  - loops go through ctx.ambient (they pause off stage and never run under reduced motion)
  *  - under reduced motion, actions jump to their end state
  * The terminal and the note form are separate chunks, loaded on first use.
@@ -367,99 +367,6 @@ export function init(ctx: RoomCtx): void {
   {
     const code = all('.code');
     if (code.length && animated()) loop(gsap.fromTo(code, { y: 0 }, { y: -90, duration: 9, ease: 'none', repeat: -1 }));
-  }
-
-  /* =====================================================================
-   * Globe: click or drag to spin
-   * ===================================================================== */
-  {
-    const spins = all('[data-obj="globe"] .globe-spin');
-    const g = { v: 0 };
-    const apply = () => gsap.set(spins, { x: ((g.v % 60) + 60) % 60 });
-    let spin: gsap.core.Tween | null = null;
-    let dragMoved = false;
-    const el = reg({
-      id: 'globe',
-      aria: 'Globe: spin it (click, or drag with a mouse)',
-      act: () => {
-        if (dragMoved) {
-          dragMoved = false;
-          return;
-        }
-        spin?.kill();
-        if (!animated()) {
-          g.v += rnd(10, 50);
-          apply();
-          return;
-        }
-        spin = gsap.to(g, { v: `+=${rnd(150, 260)}`, duration: 2.4, ease: 'power3.out', onUpdate: apply });
-      },
-    });
-    if (el) {
-      let x0 = 0, v0 = 0, active = false, last = 0, vel = 0;
-      const k = () => 60 / ((el.getBoundingClientRect().width || 60) * 0.88); // scene units per px of drag
-      el.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'touch' || !animated()) return;
-        spin?.kill();
-        active = true;
-        dragMoved = false;
-        x0 = e.clientX;
-        v0 = g.v;
-        last = e.clientX;
-        vel = 0;
-        el.setPointerCapture(e.pointerId);
-        el.classList.add('is-dragging');
-      });
-      el.addEventListener('pointermove', (e) => {
-        if (!active) return;
-        if (Math.abs(e.clientX - x0) > 4) dragMoved = true;
-        g.v = v0 + (e.clientX - x0) * k();
-        vel = (e.clientX - last) * k();
-        last = e.clientX;
-        apply();
-      });
-      const end = () => {
-        if (!active) return;
-        active = false;
-        el.classList.remove('is-dragging');
-        if (dragMoved) spin = gsap.to(g, { v: `+=${vel * 22}`, duration: 1.4, ease: 'power3.out', onUpdate: apply });
-        // a drag's trailing click is swallowed by dragMoved; clear it if no click follows
-        window.setTimeout(() => (dragMoved = false), 60);
-      };
-      el.addEventListener('pointerup', end);
-      el.addEventListener('pointercancel', end);
-    }
-  }
-
-  /* =====================================================================
-   * Multimeter: wiggling needle + random reading
-   * ===================================================================== */
-  {
-    const needles = all('[data-obj="multimeter"] .mm-needle');
-    const displays = all('[data-obj="multimeter"] .mm-display');
-    const show = (v: number) => displays.forEach((d) => (d.textContent = v.toFixed(2)));
-    reg({
-      id: 'multimeter',
-      aria: 'Multimeter: take a reading',
-      act: () => {
-        const reading = rnd(0.1, 9.9);
-        const to = -50 + (reading / 9.9) * 100; // needle angle follows the reading
-        if (!animated()) {
-          gsap.set(needles, { rotation: to });
-          return show(reading);
-        }
-        const c = { v: parseFloat(displays[0]?.textContent || '8.88') };
-        gsap
-          .timeline()
-          .to(needles, { rotation: to + 35, duration: 0.12, ease: 'power2.out' })
-          .to(needles, { rotation: to - 22, duration: 0.14 })
-          .to(needles, { rotation: to + 8, duration: 0.12 })
-          .to(needles, { rotation: to, duration: 0.2 }, '>');
-        gsap.to(c, { v: reading, duration: 0.55, ease: 'steps(7)', onUpdate: () => show(c.v) });
-      },
-    });
-    const ms = needles;
-    ms.forEach((n) => gsap.set(n, { svgOrigin: n.getAttribute('style')?.match(/transform-origin:\s*([\d.]+)px\s+([\d.]+)px/)?.slice(1, 3).join(' ') ?? '0 0' }));
   }
 
   /* =====================================================================

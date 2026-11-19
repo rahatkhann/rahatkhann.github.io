@@ -70,7 +70,7 @@ export function sceneSVG(c: Content): string {
     on('pennant') ? placed('pennant', pennant()) : '',
     on('plant') ? wallShelf(layout.plantShelf.x, layout.plantShelf.y, layout.plantShelf.w) + placed('plant', plant()) : '',
     on('jersey') ? placed('jersey', jersey(c.room.jersey)) : '',
-    bookcase(shelves, c.items, on),
+    bookcase(shelves, c.items, on, c.room.album ?? []),
     on('rug') ? rug(layout.rug.cx, layout.rug.half, layout.rug.yb, layout.rug.yf) : '',
     desk(layout.desk.x, layout.desk.w),
     on('drawer') ? `<g transform="translate(${layout.desk.x - 18} 0)">${drawer()}</g>` : '',

@@ -9,10 +9,3 @@
   fill-opacity: 0;
   stroke: none;
 }
-/* the globe can be dragged with a mouse */
-.room-svg [data-obj="globe"] {
-  touch-action: manipulation;
-}
-.room-svg [data-obj="globe"].is-dragging {
-  cursor: grabbing;
-}

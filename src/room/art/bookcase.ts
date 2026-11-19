@@ -2,9 +2,9 @@
  * The bookcase: the same four shelves as the shelf view, top to bottom (site.json order),
  * each holding small versions of the real items (formats, spine colours, titles) plus a few fillers.
  */
-import { E, INK, L, PAPER, R, SPOT, fill, hatch, ink, mix, muted, n, obj, poly, solid } from './kit';
+import { E, INK, L, PAPER, R, SPOT, fill, hatch, ink, mix, muted, n, obj, poly, solid, type Pattern } from './kit';
 import { spineTitle } from '../../tape/titleFit';
-import type { Item, ShelfConfig } from '../../types';
+import type { AlbumPhoto, Item, ShelfConfig } from '../../types';
 import { layout } from '../layout';
 
 export const BC = {
@@ -92,8 +92,8 @@ function stack(x: number, floor: number, books: [number, number, string][]): { c
 }
 
 /* ---------------- fillers ---------------- */
-/** A piece of a shelf arrangement. `own` = it is its own interactive object (globe, frame, …). */
-type Piece = { col: string; ink: string; w: number; own?: string };
+/** A piece of a shelf arrangement. `own` = it is its own interactive object (frame, photo frames, …). */
+type Piece = { col: string; ink: string; w: number; own?: string; /** a paper knockout under an own object (its colour layer multiplies) */ under?: string };
 
 function framedPrint(x: number, floor: number): Piece {
   const f = R(x, floor - 70, 54, 64);
@@ -120,41 +120,82 @@ function succulent(x: number, floor: number): Piece {
   }
   return { col: fill(pot, SPOT.ochre), ink: hatch(pot, 'h45') + ink(pot, 1) + hatch(leaves, 'stip') + ink(leaves, 0.8), w: 26 };
 }
-/** Multimeter: the needle (.mm-needle) and the display (.mm-display) are animatable. */
-function multimeter(x: number, floor: number): Piece {
-  const body = R(x, floor - 64, 38, 64);
-  const col = fill(body, SPOT.ochre) + fill(R(x + 5, floor - 58, 28, 13), PAPER);
-  const inkL =
-    hatch(R(x + 30, floor - 64, 8, 64), 'h45') +
-    ink(body, 1.1) +
-    ink(R(x + 5, floor - 58, 28, 13), 0.8) +
-    `<text x="${x + 19}" y="${floor - 48}" class="t-serif mm-display" font-size="9" text-anchor="middle">8.88</text>` +
-    `<circle cx="${x + 19}" cy="${floor - 28}" r="9" fill="${PAPER}" stroke="${INK}" stroke-width="1"/>` +
-    `<g class="mm-needle" style="transform-origin:${x + 19}px ${floor - 28}px"><path d="M${x + 19} ${floor - 28}l5 -6" class="k" stroke-width="1"/></g>` +
-    `<circle cx="${x + 9}" cy="${floor - 9}" r="2.6" fill="${INK}"/><circle cx="${x + 29}" cy="${floor - 9}" r="2.6" fill="${SPOT.burgundy}"/>`;
-  return { col, ink: inkL, w: 38, own: 'multimeter' };
-}
+/* ---------------- family photo frames ---------------- */
+/** The duotone prints for the frames (room.json → album, generated at build time), set by `bookcase()`. */
+let PRINTS: { id: string; print: string; alt: string }[] = [];
+/** Where the kitten may sit on a shelf (an empty nook beside a frame): id → centre x + shelf floor y. */
+export const NOOKS: Record<string, { x: number; floor: number }> = {};
+
+const PHOTO_W = 52, PHOTO_H = 39; // the opening: 4:3, like the photos
+type FrameStyle = { border: number; mat: number; tilt: number; frame: string; matCol?: string; hatchFrame: Pattern; line: number };
+/** One thin brass frame, one dark wood frame, one cream frame with a burgundy mat. */
+const FRAME_STYLES: FrameStyle[] = [
+  { border: 4, mat: 0, tilt: -2.5, frame: mix(SPOT.ochre, PAPER, 0.3), hatchFrame: 'h45', line: 0.9 },
+  { border: 7, mat: 0, tilt: 2.2, frame: mix('#4A2E1C', PAPER, 0.12), hatchFrame: 'h45d', line: 1.1 },
+  { border: 5, mat: 5, tilt: -1.8, frame: mix(SPOT.ochreLight, PAPER, 0.35), matCol: SPOT.burgundy, hatchFrame: 'hv', line: 1 },
+];
 /**
- * Globe: the land masses + meridians sit in .globe-spin (clipped to the sphere), drawn twice one
- * diameter apart so translating .globe-spin by +2r loops seamlessly (a spin).
+ * A small standing photo frame on an easel back: the photo (a duotone print) in its opening, the frame
+ * a little different each time, tilted a few degrees on its foot. `i` = album index (0..2).
  */
-function globe(x: number, floor: number): Piece {
-  const cx = x + 34, cy = floor - 54, r = 30;
-  const landAt = (ox: number) => `M${cx - 18 + ox} ${cy - 14}q10 -10 20 -2t14 12q-6 10 -18 6t-16 -16ZM${cx + 2 + ox} ${cy + 8}q8 2 10 12t-8 6q-6 -8 -2 -18Z`;
-  const land = landAt(0) + landAt(-2 * r);
-  const clip = `<clipPath id="globe-clip"><path d="${E(cx, cy, r, r)}"/></clipPath>`;
-  const col = fill(E(cx, cy, r, r), SPOT.ochreTint) + `<g clip-path="url(#globe-clip)"><g class="globe-spin">${fill(land, SPOT.burgundyTint)}</g></g>`;
-  const inkL =
-    `<g clip-path="url(#globe-clip)"><g class="globe-spin">${ink(land, 0.7)}${ink(E(cx, cy, r * 0.45, r) + E(cx - 2 * r, cy, r * 0.45, r), 0.5)}</g></g>` +
-    hatch(`M${cx} ${cy - r}a${r} ${r} 0 0 1 0 ${2 * r}a${r * 0.4} ${r} 0 0 0 0 ${-2 * r}Z`, 'h45') +
-    ink(E(cx, cy, r, r), 1.2) +
-    ink(`M${cx - r} ${cy}h${2 * r}M${cx - r * 0.87} ${cy - 15}h${r * 1.74}M${cx - r * 0.87} ${cy + 15}h${r * 1.74}`, 0.5) +
-    ink(`M${cx - r - 5} ${cy + 8}A${r + 5} ${r + 5} 0 0 1 ${cx + r + 3} ${cy - 14}`, 1.3) + // meridian ring
-    ink(L(cx, cy + r, cx, floor - 6), 1.4) +
-    ink(`M${cx - 14} ${floor}q14 -10 28 0Z`, 1.2) +
-    hatch(`M${cx - 14} ${floor}q14 -10 28 0Z`, 'h45d');
-  return { col: clip + col, ink: inkL, w: 68, own: 'globe' };
+function photoFrame(i: number): Step {
+  return (x, floor) => {
+    const st = FRAME_STYLES[i % FRAME_STYLES.length];
+    const inset = st.border + st.mat;
+    const fw = PHOTO_W + inset * 2, fh = PHOTO_H + inset * 2;
+    const lift = 6; // stands on its easel, a little above the shelf
+    const fx = x, fy = floor - lift - fh, cx = fx + fw / 2, by = floor - lift;
+    const id = `photo-${i + 1}`;
+    const pr = PRINTS[i];
+    const outer = R(fx, fy, fw, fh);
+    const matR = R(fx + st.border, fy + st.border, fw - st.border * 2, fh - st.border * 2);
+    const photo = R(fx + inset, fy + inset, PHOTO_W, PHOTO_H);
+    const t = `transform="rotate(${st.tilt} ${n(cx)} ${n(by)})"`;
+    // the easel strut: only the bit that shows, from under the frame's bottom edge down to the shelf
+    // (the rest is behind the frame), angled back and off to one side
+    const sx = cx + (st.tilt < 0 ? -1 : 1) * fw * 0.18;
+    const kick = st.tilt < 0 ? -7 : 7;
+    const strut = `M${n(sx - 1.6)} ${n(by - 0.5)}L${n(sx + kick - 1.6)} ${floor}h3.2L${n(sx + 1.6)} ${n(by - 0.5)}Z`;
+    const col =
+      fill(strut, mix(SPOT.ochreTint, INK, 0.25)) +
+      `<g ${t}>` +
+      fill(outer, st.frame) +
+      (st.matCol ? fill(matR, st.matCol) : '') +
+      (pr ? `<image class="photo-print" href="${pr.print}" x="${n(fx + inset)}" y="${n(fy + inset)}" width="${PHOTO_W}" height="${PHOTO_H}" preserveAspectRatio="xMidYMid slice"/>` : fill(photo, SPOT.ochreTint)) +
+      `</g>`;
+    const inkL =
+      ink(strut, 0.7) +
+      hatch(R(fx + 2, floor - 2.5, fw - 4, 2.5), 'h45d', 'opacity=".6"') + // contact shadow
+      `<g ${t}>` +
+      // hatching on the frame (and mat) only: the rings, never the photo
+      hatch(outer + (st.mat ? matR : photo), st.hatchFrame, 'fill-rule="evenodd" opacity=".55"') +
+      (st.mat ? hatch(matR + photo, 'h45', 'fill-rule="evenodd" opacity=".35"') : '') +
+      ink(outer, 1.2) +
+      (st.mat ? ink(matR, 0.6) : '') +
+      (st.border >= 6 ? ink(R(fx + 2.2, fy + 2.2, fw - 4.4, fh - 4.4), 0.45) : '') + // the wood frame's bevel line
+      ink(photo, st.line) +
+      // a glint on the glass (inline style: the .k class would otherwise ink it dark)
+      `<path d="M${n(fx + inset + 4)} ${n(fy + inset + 11)}l8 -8M${n(fx + inset + 8)} ${n(fy + inset + 12)}l5 -5" fill="none" stroke-linecap="round" stroke-width=".7" style="stroke:${PAPER};stroke-opacity:.55"/>` +
+      `</g>`;
+    // knockout under the (tilted) frame: the colour layer multiplies, so without it the bookcase's
+    // back-panel hatching would print through the photo
+    const a = (st.tilt * Math.PI) / 180;
+    const rotP = (px: number, py: number) => {
+      const dx = px - cx, dy = py - by;
+      return `${n(cx + dx * Math.cos(a) - dy * Math.sin(a))} ${n(by + dx * Math.sin(a) + dy * Math.cos(a))}`;
+    };
+    const under = `M${rotP(fx, fy)}L${rotP(fx + fw, fy)}L${rotP(fx + fw, fy + fh)}L${rotP(fx, fy + fh)}Z`;
+    return { col, ink: inkL, w: fw + 4, own: id, under };
+  };
 }
+/** An empty nook (the kitten's seat beside a frame): draws nothing, remembers where it is. */
+function nook(id: string, w = 66): Step { // the kitten is ≤ 64 wide at the bookcase depth
+  return (x, floor) => {
+    if (x || floor) NOOKS[id] = { x: x + w / 2, floor }; // (the (0, 0) call only measures)
+    return { col: '', ink: '', w };
+  };
+}
+
 function camcorder(x: number, floor: number): Piece {
   const body = R(x, floor - 34, 54, 34);
   const lens = R(x + 54, floor - 28, 16, 20);
@@ -258,12 +299,23 @@ const sp = (count: number, seed: number): Step => (x, f) => spines(x, f, count, 
  * the items), then the rest of the row topped up with spines. Each shelf has its own arrangement so
  * the bookcase never looks stamped.
  */
-const ARRANGE: Record<string, { left: Step[]; right: Step[] }> = {
+/**
+ * The family photo frames are spread over three shelves: the brass one where the multimeter stood
+ * (PROJECTS), the wood one where the globe stood (EXPERIENCE) and the cream one on VLOGS. The two lower
+ * ones each have an empty nook beside them where Happy may sit (NOOKS). Without photos: plain fillers.
+ */
+const arrange = (photos: boolean): Record<string, { left: Step[]; right: Step[] }> => ({
   me: { left: [sp(3, 11), framedPrint, sp(4, 13)], right: [succulent, sp(5, 12), (x, f) => leaning(x, f, '#1F2E4A'), (x, f) => books3(x, f, 1)] },
-  project: { left: [multimeter, sp(5, 21), (x, f) => books3(x, f, 0)], right: [sp(6, 22), (x, f) => leaning(x, f, '#1F5A3E'), sp(3, 23)] },
-  experience: { left: [sp(4, 31), globe, (x, f) => books3(x, f, 1)], right: [sp(6, 32), (x, f) => leaning(x, f, '#6E1A2D'), sp(4, 33)] },
-  vlog: { left: [(x, f) => tapes(x, f, 3), lyingTapes], right: [camcorder, radio, sp(4, 41)] },
-};
+  // (a couple of spines first, so the frames stand clear of the centred label plates, which grow on phones)
+  // the frames zigzag down the bookcase: ME (the portrait) left, PROJECTS right, EXPERIENCE left, VLOGS right
+  project: photos
+    ? { left: [sp(5, 21), (x, f) => books3(x, f, 0)], right: [sp(3, 24), photoFrame(0), (x, f) => leaning(x, f, '#1F5A3E'), sp(3, 23)] }
+    : { left: [sp(5, 21), (x, f) => books3(x, f, 0)], right: [sp(6, 22), (x, f) => leaning(x, f, '#1F5A3E'), sp(3, 23)] },
+  experience: { left: photos ? [sp(3, 34), photoFrame(1), nook('experience', 60)] : [sp(4, 31), (x, f) => books3(x, f, 1)], right: [sp(6, 32), (x, f) => leaning(x, f, '#6E1A2D'), sp(4, 33)] },
+  vlog: photos
+    ? { left: [(x, f) => tapes(x, f, 3), radio], right: [sp(2, 44), photoFrame(2), nook('vlog')] }
+    : { left: [(x, f) => tapes(x, f, 3), lyingTapes], right: [camcorder, radio, sp(4, 41)] },
+});
 const GAP = 16;
 const EDGE = 16; // keep clear of the inner sides
 
@@ -277,8 +329,13 @@ function fitSpines(room: number, seed: number): ((x: number, f: number) => Piece
   return best ? (x, f) => spines(x, f, best, seed) : null;
 }
 
-export function bookcase(shelves: ShelfConfig[], items: Item[], isOn: (id: string) => boolean = () => true): string {
+export function bookcase(shelves: ShelfConfig[], items: Item[], isOn: (id: string) => boolean = () => true, album: AlbumPhoto[] = []): string {
   const { x, w, top, inX, inW, inTop, inBottom } = BC;
+  // the photo frames: only those with a generated print, and only while room.json has "photos" on
+  PRINTS = isOn('photos') ? album.filter((p) => p.print && p.id).map((p) => ({ id: p.id!, print: p.print!, alt: p.alt })) : [];
+  for (const k of Object.keys(NOOKS)) delete NOOKS[k];
+  const ARRANGE = arrange(PRINTS.length > 0);
+  const ownOn = (own: string) => (own.startsWith('photo-') ? PRINTS.some((p) => p.id === own) : isOn(own));
   const wood = SPOT.ochreTint;
   const cornice = R(x - 14, top, w + 28, 12) + R(x - 6, top + 12, w + 12, 14);
   const posts = R(x, top + 26, 20, inBottom - top - 26) + R(x + w - 20, top + 26, 20, inBottom - top - 26);
@@ -317,7 +374,7 @@ export function bookcase(shelves: ShelfConfig[], items: Item[], isOn: (id: strin
     // decor + spines outwards on both sides, then top up each side with spines
     let own = '';
     const place = (p: Piece) => {
-      if (p.own) own += obj(p.own, p.col, p.ink);
+      if (p.own) own += obj(p.own, p.col, p.ink, '', p.under ?? '');
       else {
         sCol += p.col;
         sInk += p.ink;
@@ -325,7 +382,7 @@ export function bookcase(shelves: ShelfConfig[], items: Item[], isOn: (id: strin
     };
     const usable = (step: Step) => {
       const p = step(0, 0);
-      return !p.own || isOn(p.own);
+      return !p.own || ownOn(p.own);
     };
     const arr = k === 1 ? ARRANGE[s.type] ?? { left: [], right: [] } : { left: [], right: [] };
     let r = itemsX + itemsW * k + GAP;

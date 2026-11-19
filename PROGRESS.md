@@ -1,6 +1,43 @@
 # Progress
 
-> **Resume here (2026-11-19).** All briefs so far are done and committed; nothing pushed, no remote yet. The real content is in: `npm run todo` lists only the four project photo slots (the portrait is in). **Next:** the user drops the project photos into `content/media/` (see content/README "Photos waiting for a file"), optionally sets `links.json → booking` and the corkboard notes key (`content/NOTES-SETUP.md`), then deploys (see "Deploy"). Dev: `npm run dev`. QA (against `npm run build` + `npx vite preview --port 4173`): `node scripts/qa/content.mjs http://localhost:4173` (every page at 1440/390 + text audit), `terminal.mjs` (Room guide + terminal transcript), `room.mjs` (room at 1440/1920/390 + overlaps), `final.mjs` and `flow.mjs` (navigation). In Git Bash, pass route filters with `MSYS_NO_PATHCONV=1` (otherwise `/projects/x` becomes a Windows path).
+> **Resume here (2026-11-19).** All briefs so far are done and committed; nothing pushed, no remote yet. The real content is in: `npm run todo` lists only the four project photo slots (the portrait is in). **Next:** the user drops the project photos into `content/media/` (see content/README "Photos waiting for a file"), optionally sets `links.json → booking` and the corkboard notes key (`content/NOTES-SETUP.md`), then deploys (see "Deploy"). Dev: `npm run dev`. QA (against `npm run build` + `npx vite preview --port 4173`): `node scripts/qa/content.mjs http://localhost:4173` (every page at 1440/390 + text audit), `terminal.mjs` (Room guide + terminal transcript), `room.mjs` (room at 1440/1920/390 + overlaps), `album.mjs` (photo frames + album + kitten nooks), `final.mjs` and `flow.mjs` (navigation). In Git Bash, pass route filters with `MSYS_NO_PATHCONV=1` (otherwise `/projects/x` becomes a Windows path).
+
+## Done: "Family photo frames on the bookcase" (brief received 2026-11-19)
+Commit when done; never push.
+- **Removed:** the globe (EXPERIENCE) and the multimeter (PROJECTS). This covers their art, interactions (desk.ts), the drag CSS, room.json entries, Room guide entries and the README.
+- **Album data.** `room.json → album`: up to three `{ file, caption, alt }` (files in `content/media/room/`). The defaults are "Family", "The cousins" and "A night to remember", with descriptive alt text.
+- **Build** (`scripts/content/album.ts`, cached by content hash). For each photo:
+  - a 240×180 duotone "print": greyscale, contrast reduced to 10–90%, mapped ink → ochre → paper, with deterministic grain, ~10KB webp;
+  - full-colour originals at 960 and 1600w (60–360KB), which load only when the album opens.
+  - These live in `public/generated/room/`, and `content.room.album` carries their URLs.
+- **Frames** (`photoFrame()` in `art/bookcase.ts`, `data-obj="photo-1..3"`).
+  - A 52×39 opening (4:3), each frame different: thin brass (−2.5°), dark wood with a bevel (+2.2°), cream with a burgundy mat (−1.8°).
+  - Each has an easel strut under the frame, a contact shadow and a glass glint.
+  - A paper knockout sits under each frame, because the `.c` colour layer multiplies and the back-panel hatching would otherwise print through the photo. The glint uses an inline style, because `.k` would ink it dark.
+  - Placement zigzags down the bookcase: PROJECTS right, EXPERIENCE left, VLOGS right (ME's portrait frame is left). Each has a few spines between it and the centred items, so it stays clear of the label plates, which grow on phones (`--plate-k` 1.37 at 390).
+  - With `"photos": { "on": false }`, the shelves get their old fillers back.
+- **Happy.**
+  - Empty nooks beside the two lower frames (`NOOKS`; 60 on EXPERIENCE, 66 on VLOGS; the kitten is ≤ 64 wide at the bookcase depth) become waypoints `shelfV` / `shelfE` (surface `shelf`).
+  - Jumps: rug ↔ shelfV ↔ shelfE.
+  - A `shelf` behaviour (weight 0.55) sits or loafs there for 8–18s, then comes down. The way down is planned from the shelf.
+- **Interaction** (`features/photos.ts`).
+  - Each frame is a room object: lift + burgundy outline + the PHOTO tag. A click or Enter opens the album at that photo.
+  - The Room guide shows one entry ("Photo · Family photos. Click to flip through the album."). Objects can name their room.json entry (`config: 'photos'`), so it isn't listed again under "Also in the room".
+- **Album** (`src/room/album/`, a lazy 4KB chunk + CSS).
+  - A cream album page with a binding shadow, black photo corners, the original photo, a handwritten caption (`Caveat Album`, its own full subset; only the open album downloads it; the homepage's lowercase Caveat stays 14KB) and an "n / 3" counter.
+  - Navigation: ←/→ buttons and keys (wraps), touch swipe. Esc, CLOSE or a click outside closes it, and focus returns to the frame.
+  - role=dialog + aria-modal, focus trap, alt text. Reduced motion: no slide or scale.
+- **QA** (`scripts/qa/album.mjs`, 26 checks; all pass on the production build):
+  - no original before opening;
+  - the hover tag and lift;
+  - opens on the clicked photo; arrows, keys and wrap;
+  - focus trap; Esc returns focus to the frame; click outside;
+  - the guide entry; globe and multimeter gone;
+  - frames clear of the label plates at 1440, 1920 and 390;
+  - at 390: guide → album, swipe both ways, the page fits, CLOSE;
+  - the kitten in both nooks, covering no frame.
+  - `room.mjs`: no overlaps or console errors at 1440, 1920 and 390.
+  - Shots: `.cache/qa/album-final/`, `.cache/qa/photos/room-final-*.png`, `room-final-390-bookcase.png`.
 
 ## Done: the portrait (2026-11-19)
 - `content/media/portrait.jpg` (1536×2048, full length in a colonnade) is framed by `photoCrop: [0.263, 0.337, 0.533, 0.5]`: a 4:5 crop centred on the face, from just above the hair to mid-chest. The same crop is in `site.json` (homepage) and `about.md` (cover).

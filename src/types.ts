@@ -196,8 +196,26 @@ export interface RoomConfig {
   window: { weather: Weather | 'live'; scenery: Scenery; live: { lat: number; lon: number } };
   tv: { channels: TvChannel[] };
   music: { tracks: Track[]; embed: string | null };
+  /** Family photos: the frames on the bookcase and the album lightbox (room.json → album). */
+  album: AlbumPhoto[];
   /** The room's kitten: its name ("TODO" or empty = unnamed: the tag says KITTEN) and coat. */
   kitten: { name: string; color: 'orange' | 'black' | 'grey' | 'calico' | 'cream' | 'smoky' };
+}
+/** One photo of the room's album. `file`, `caption`, `alt` come from room.json; the rest is build output. */
+export interface AlbumPhoto {
+  /** Path inside content/media, e.g. "room/family-1.jpg". */
+  file: string;
+  /** Handwritten caption under the photo in the album. */
+  caption: string;
+  /** Alt text for the photo. */
+  alt: string;
+  /** Build output: "photo-1"…, the duotone print for the frame, the full-colour original (+ srcset), its size. */
+  id?: string;
+  print?: string;
+  full?: string;
+  fullSrcset?: string;
+  w?: number;
+  h?: number;
 }
 export interface Track {
   title: string;

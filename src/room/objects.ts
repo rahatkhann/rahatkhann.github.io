@@ -43,6 +43,8 @@ export interface RoomObjectSpec {
   guide?: boolean;
   /** One sentence for the Room guide. Default: room.json objects[id].note. */
   note?: string;
+  /** The room.json object this belongs to when its id differs (e.g. "photo-2" → "photos"). */
+  config?: string;
 }
 
 interface Entry extends RoomObjectSpec {
@@ -221,7 +223,7 @@ export function listObjects(): { id: string; label: string; aria: string; note: 
 /** Objects that are in the room (room.json, on) but only decor: nothing to click. For the Room guide. */
 export function listDecor(): { id: string; label: string; note: string }[] {
   return Object.entries(content.room.objects)
-    .filter(([id, o]) => o.on && o.note && !entries.has(id))
+    .filter(([id, o]) => o.on && o.note && !entries.has(id) && ![...entries.values()].some((e) => e.config === id))
     .map(([id, o]) => ({ id, label: o.label, note: o.note! }));
 }
 
