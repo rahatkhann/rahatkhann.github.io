@@ -91,7 +91,9 @@ export const layout: Layout = {
     window: { x: 312, y: 458, s: 0.72 },
     clock: { x: 312, y: 166 },
     pendant: { x: 88, y: 262, s: 0.9 },
-    flag: { x: 88, y: 391, s: 0.76 },
+    // the pirate flag: centred on the shade (86.1, not the cord at 88), with equal space (≈96) between
+    // the shade's bottom (263) and the flag, and the flag and the desk lamp's head below it (542.5)
+    flag: { x: 86.1, y: 450, s: 0.76 },
     plant: { x: PLANT_SHELF.x + PLANT_SHELF.w / 2 - 4, y: PLANT_SHELF.y + 1, s: 0.6 },
     // the desk, left → right (the laptop and chair centred under the window)
     lamp: { x: 91, y: 637, s: 0.9 },
@@ -107,8 +109,12 @@ export const layout: Layout = {
     corkboard: { x: 1434, y: 357 },
     pennant: { x: 1630, y: 285, s: 0.95 },
     jersey: { x: 1249, y: 566, s: 0.88 },
-    bdflag: { x: 1452, y: 539, s: 1.15 }, // beside the jersey, at its height, clear of the antenna
-    backpack: { x: 1252, y: 856 }, // on the floor against the wall, between the bookcase and the cabinet
+    // centred in the open wall between the jersey (right edge 1314.4) and the TV (left edge 1522.4, the
+    // antenna is above it); its cloth centred on the shirt's vertical centre (507.6)
+    bdflag: { x: 1418.4, y: 541, s: 1.15 },
+    // centred in the floor gap between the bookcase plinth (right edge 1176) and the TV cabinet (left
+    // edge 1370), its base on the floor line (FLOOR_Y = 840)
+    backpack: { x: 1274, y: 840 },
     // the media cabinet against the right edge
     console: { x: 1552, y: 852 },
     turntable: { x: 1444, y: 714 },
