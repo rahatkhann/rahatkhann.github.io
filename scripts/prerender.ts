@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Content, HomeData, Item } from '../src/types';
 import { renderHome } from '../src/gallery/render';
+import { linkAttrs } from '../src/links';
 import { shelfRoute } from '../src/routes';
 import { plainMd } from './content/home';
 
@@ -113,7 +114,7 @@ function noscript(p: Page): string {
     ['Resume (PDF)', links.resumePdf],
   ]
     .filter(([, u]) => !!u)
-    .map(([l, u]) => `<a href="${esc(u)}">${l}</a>`)
+    .map(([l, u]) => `<a href="${esc(u)}"${linkAttrs(u)}>${l}</a>`)
     .join(' · ');
   return `<noscript>
       <div style="max-width:40rem;margin:6rem auto 2rem;padding:0 1rem;font-family:Georgia,serif;line-height:1.5;color:#1A1412;position:relative;z-index:50;background:#F4EDDD">

@@ -1,6 +1,7 @@
 import type { HomeData } from '../types';
 import { RK_SVG } from '../frame/rk';
 import { ICONS } from '../home/icons';
+import { linkAttrs } from '../links';
 
 export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 export const symbols = {
@@ -16,7 +17,7 @@ export const icon = (name: keyof typeof symbols) =>
 export function renderHome(d: HomeData) {
   const names = { github: 'GitHub', linkedin: 'LinkedIn', instagram: 'Instagram', email: 'Email' };
   const socials = (Object.keys(names) as Array<keyof typeof names>).map(key =>
-    `<a href="${esc(d.links[key])}" aria-label="${names[key]}" title="${names[key]}">${ICONS[key]}</a>`
+    `<a href="${esc(d.links[key])}"${linkAttrs(d.links[key])} aria-label="${names[key]}" title="${names[key]}">${ICONS[key]}</a>`
   ).join('');
   return `<header class="mast">
     <a class="rk-logo" href="/" data-nav aria-label="Rahat Khan home">${RK_SVG}</a>

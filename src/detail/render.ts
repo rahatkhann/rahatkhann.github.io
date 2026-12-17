@@ -3,6 +3,7 @@ import { bindJournal } from './journal';
 import { content, items } from '../content';
 import type { Item, ImageSet } from '../types';
 import { photo } from '../gallery/photos';
+import { opensNewTab } from '../links';
 
 export interface DetailView {
   item: Item;
@@ -23,9 +24,6 @@ const esc = (s: string) =>
 
 /** Keep hyphenated words whole (the big title would otherwise break "Aim-" / "Assist"). */
 const nobr = (html: string) => html.replace(/([^\s<>]+-[^\s<>]+)/g, '<span class="nobr">$1</span>');
-
-const isExternal = (url: string) => /^https?:\/\//i.test(url);
-const linkAttrs = (url: string) => (isExternal(url) ? ' target="_blank" rel="noopener noreferrer"' : '');
 
 function section(label: string, inner: string, cls = ''): string {
   return `<section class="dsec ${cls}"><h2 class="dsec__label t-micro">${esc(label)}</h2><div class="dsec__body">${inner}</div></section>`;
@@ -168,11 +166,11 @@ export function renderDetail(item: Item): DetailView {
           ['Instagram', 'Instagram', links.instagram],
         ]
           .filter(([, , url]) => !!url)
-          .map(([l, text, url]) => `<li><a href="${esc(url)}"${linkAttrs(url)} aria-label="${esc(l)}">${esc(text)}</a></li>`)
+          .map(([l, text, url]) => `<li><a href="${esc(url)}" aria-label="${esc(l)}">${esc(text)}</a></li>`)
           .join('')}</ul>`
       : '';
   const secondary = (item.secondaryLinks ?? [])
-    .map((l) => `<li><a href="${esc(l.url)}"${linkAttrs(l.url)}>${esc(l.label)}</a></li>`)
+    .map((l) => `<li><a href="${esc(l.url)}">${esc(l.label)}</a></li>`)
     .join('');
   const next = nextItem(item);
 
@@ -186,8 +184,8 @@ export function renderDetail(item: Item): DetailView {
       ${item.credit ? `<p class="detail__credit">${esc(item.credit)}</p>` : ''}
       ${contactLinks ? `<div class="detail__extra">${contactLinks}</div>` : ''}
       <div class="detail__actions">
-        ${p ? `<a class="btn-outline btn-outline--accent" href="${esc(p.url)}"${linkAttrs(p.url)}>${esc(p.label)}</a>` : ''}
-        ${item.layout === 'contact' && links.booking ? `<a class="btn-outline" href="${esc(links.booking)}"${linkAttrs(links.booking)}>Book a meeting</a>` : ''}
+        ${p ? `<a class="btn-outline btn-outline--accent" href="${esc(p.url)}">${esc(p.label)}</a>` : ''}
+        ${item.layout === 'contact' && links.booking ? `<a class="btn-outline" href="${esc(links.booking)}">Book a meeting</a>` : ''}
         ${secondary ? `<ul class="detail__links">${secondary}</ul>` : ''}
       </div>
     </div>
@@ -200,6 +198,12 @@ export function renderDetail(item: Item): DetailView {
     <a class="detail__next" href="${esc(next.route)}" data-next="${esc(next.id)}"><span class="t-micro">Up next</span><span class="detail__nextTitle">${esc(next.title)} <span aria-hidden="true">&rarr;</span></span></a>
   </div>`;
 
+  // Include links from Markdown and photo credits as well as the action buttons.
+  for (const link of el.querySelectorAll<HTMLAnchorElement>('a[href]')) {
+    if (!opensNewTab(link.getAttribute('href')!)) continue;
+    link.target = '_blank';
+    link.relList.add('noopener', 'noreferrer');
+  }
   if (item.type === 'project') bindJournal(el, item.id);
 
   // lite YouTube: no third-party JS until click

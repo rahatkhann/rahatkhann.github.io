@@ -24,6 +24,8 @@ async function test(width, height, phone = false, calm = false) {
   await p.goto('/', { waitUntil: 'networkidle' });
   await shot('home');
   assert.equal(await p.locator('.socials a').count(), 4);
+  assert.equal(await p.locator('.socials a[target="_blank"][rel~="noopener"][rel~="noreferrer"]').count(), 3);
+  assert.equal(await p.locator('.socials a[href^="mailto:"][target], a[data-nav][target]').count(), 0);
   await canvas.focus();
   if (!calm) await p.keyboard.press('Space');
   await p.waitForTimeout(120);
@@ -114,6 +116,7 @@ async function test(width, height, phone = false, calm = false) {
   await checkPortrait();
   await p.locator('.row[href="/me/resume"] .row-name').click();
   assert.equal(await p.locator('.detail__actions a').first().getAttribute('href'), '/resume.pdf');
+  assert.equal(await p.locator('.detail__actions a').first().getAttribute('target'), '_blank');
   await p.goBack();
   await p.waitForSelector('.detail', { state: 'detached' });
   await p.click(phone ? '.rk-logo' : '.wordmark');
