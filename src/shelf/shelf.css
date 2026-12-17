@@ -260,12 +260,6 @@
   left: calc((var(--W) - var(--D)) / 2);
   transform: rotateY(-90deg) translateZ(calc(var(--W) / 2));
 }
-.sh-face--back {
-  --shade: 0.5;
-  width: var(--W);
-  height: var(--H);
-  transform: rotateY(180deg) translateZ(calc(var(--D) / 2));
-}
 .sh-face--right {
   --shade: 0.5;
   width: var(--D);

@@ -168,13 +168,14 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
     box.setAttribute('role', 'button');
     const front = h('div', 'sh-face sh-face--front');
     const spine = h('div', 'sh-face sh-face--spine');
-    const back = h('div', 'sh-face sh-face--back');
+    // no back cover: books only turn between spine-out (90°) and cover-out (0°), so it never shows,
+    // and every face is a 3D layer the browser has to paint and composite
     const right = h('div', 'sh-face sh-face--right');
     const top = h('div', 'sh-face sh-face--top');
     const disc = h('span', 'sh-disc');
     disc.setAttribute('aria-hidden', 'true');
     disc.innerHTML = PLAY;
-    box.append(front, spine, back, right, top, disc);
+    box.append(front, spine, right, top, disc);
     const shadow = h('div', 'sh-shadow');
     s.append(shadow, box);
     return { el: s, box, front, spine, shadow, disc, k: 0, item: null, cover: false, jy: 0, jr: 0 };

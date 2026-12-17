@@ -37,7 +37,8 @@ export function start(): RouterAPI {
 function warmShelf(): void {
   const root = $('shelf');
   const r = $('main').getBoundingClientRect();
-  if (r.top < window.innerHeight && r.bottom > 0) return; // already on screen: painted as it is seen
+  // already filling much of the screen: it is painted as it is seen (a sliver at the bottom isn't)
+  if (r.top < window.innerHeight * 0.5 && r.bottom > window.innerHeight * 0.5) return;
   root.classList.add('is-warming');
   // a few frames for the GPU to work through the tiles (the lists too), then hand it back
   let n = 0;
