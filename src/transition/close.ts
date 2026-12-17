@@ -81,13 +81,15 @@ export async function closeTransition(shelf: ShelfAPI): Promise<void> {
   });
 }
 
-/** Close with no animation (the router is leaving the shelf altogether, e.g. detail → homepage). */
-export function closeInstant(shelf: ShelfAPI): void {
+/** Close with no animation (the bookcase isn't on screen, or a deep link). focus: false = leave focus alone
+ * (focusing a tape that is off screen would scroll the page down to the bookcase). */
+export function closeInstant(shelf: ShelfAPI, opts: { focus?: boolean } = {}): void {
   const id = currentView()?.item.id ?? shelf.selectedId() ?? '';
   lockBackground(shelf, false);
   unmountDetail();
   showTape();
   unpin();
   shelf.setInteractive(true);
+  if (opts.focus) focusSelectedTape(shelf);
   bus.emit('detail:closed', { id });
 }

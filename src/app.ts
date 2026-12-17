@@ -24,7 +24,27 @@ export function start(): RouterAPI {
   router = initRouter(shelf);
   initCursor($('cursor-root'));
   document.documentElement.classList.add('is-ready');
+  void router.ready.then(warmShelf);
   return router;
+}
+
+/**
+ * The bookcase's first paint is heavy (dozens of 3D book layers: ~1s of GPU raster in Chrome). Left
+ * alone it happens the moment it scrolls into view, as one long frozen frame. So while the visitor is
+ * still on the intro, lay it over the viewport at 0.1% opacity, behind the intro, until the GPU has
+ * painted it; then put it back in its section. The painted tiles are kept, so the scroll-in is smooth.
+ */
+function warmShelf(): void {
+  const root = $('shelf');
+  const r = $('main').getBoundingClientRect();
+  if (r.top < window.innerHeight && r.bottom > 0) return; // already on screen: painted anyway
+  root.classList.add('is-warming');
+  // a few frames for the GPU to work through the tiles, then hand it back
+  let n = 0;
+  const done = () => root.classList.remove('is-warming');
+  const tick = () => (++n >= 45 ? done() : requestAnimationFrame(tick));
+  requestAnimationFrame(tick);
+  setTimeout(done, 2500); // never leave it parked (hidden tab: no frames)
 }
 
 /** Go somewhere from the homepage. Starts the app the first time (the new URL becomes its first route). */

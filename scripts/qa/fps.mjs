@@ -68,44 +68,37 @@ async function measure(name, act, ms) {
 await p.goto(base + '/', { waitUntil: 'networkidle' });
 await p.waitForTimeout(1200);
 await measure('home: idle', async () => {}, 1500);
-await measure('home: smooth scroll to Projects', () => p.evaluate(() => document.querySelector('.hm-nav__link[href="#projects"]').click()), 1500);
-// hover preview: move across the rows
-const rows = await p.$$('#hm-exp .hm-row');
-await p.evaluate(() => document.querySelector('#hm-exp').scrollIntoView({ block: 'center' }));
-await p.waitForTimeout(500);
+// scroll down from the intro with the wheel: the page scrolls, then the bookcase docks
+await p.mouse.move(720, 450);
 await measure(
-  'home: hover preview across rows',
+  'home: wheel scroll into the bookcase',
   async () => {
-    for (const r of rows) {
-      const bb = await r.boundingBox();
-      await p.mouse.move(bb.x + bb.width * 0.3, bb.y + bb.height / 2, { steps: 8 });
-      await p.waitForTimeout(220);
+    for (let i = 0; i < 10; i++) {
+      await p.mouse.wheel(0, 100);
+      await p.waitForTimeout(40);
     }
   },
-  400,
+  1400,
 );
-await p.mouse.move(5, 5);
-await p.evaluate(() => document.querySelector('.hm-doorsec').scrollIntoView({ block: 'center' }));
-await p.hover('.hm-doorcard'); // prefetch the app
-await p.waitForTimeout(800);
-await measure('home → shelf (card)', () => p.click('.hm-doorcard'), 1800);
-
-// shelf
-await p.mouse.move(W / 2, H * 0.55);
+await p.evaluate(() => document.getElementById('main').scrollIntoView());
+await p.waitForTimeout(600);
 await measure('shelf: idle', async () => {}, 1200);
-await p.focus('#shelf');
+await p.focus('.bc-row.is-active .sh-box[aria-current="true"]');
 await measure('shelf: select next (→)', () => p.keyboard.press('ArrowRight'), 1200);
 await measure('shelf: select prev (←)', () => p.keyboard.press('ArrowLeft'), 1200);
-await measure('shelf: glide to next shelf (↓)', () => p.keyboard.press('ArrowDown'), 1600);
-await measure('shelf: glide back (↑)', () => p.keyboard.press('ArrowUp'), 1600);
-await measure('shelf: tab to Me (glide)', () => p.click('.frame-tab[data-type="me"]'), 1800);
-await measure('shelf: tab to Projects (glide)', () => p.click('.frame-tab[data-type="project"]'), 1800);
+await measure('shelf: wheel to next shelf', () => p.mouse.wheel(0, 120), 1600);
+await measure('shelf: wheel back', () => p.mouse.wheel(0, -120), 1600);
+await measure('shelf: tab to Me (glide)', () => p.click('.bc-shelves button:has-text("Me")'), 1800);
+await measure('shelf: tab to Projects (glide)', () => p.click('.bc-shelves button:has-text("Projects")'), 1800);
 await p.focus('.bc-row.is-active .sh-box[aria-current="true"]'); // Enter opens the selected book when it has focus
 await measure('shelf → detail (open flip + reveal)', () => p.keyboard.press('Enter'), 2600);
 await measure('detail: scroll', () => p.mouse.wheel(0, 900), 1000);
 await measure('detail → shelf (close)', () => p.keyboard.press('Escape'), 2200);
-await measure('shelf: List view', () => p.click('.shelf-mode button:last-child, [data-mode="list"]').catch(() => {}), 1200);
-await measure('shelf → home (Esc)', () => p.keyboard.press('Escape'), 1500);
+await measure('shelf: List view', () => p.click('[data-mode="list"]'), 1200);
+await p.click('[data-mode="shelf"]');
+await p.waitForTimeout(1000);
+await measure('page: smooth scroll back to the intro', () => p.evaluate(() => scrollTo({ top: 0, behavior: 'smooth' })), 1500);
+await measure('intro → bookcase via nav link', () => p.click('.hm-nav__link:has-text("Experience")'), 2000);
 
 const bad = results.filter((r) => r.frames && (+r.fps < 57 || r.over33 > 0));
 console.log('\nbelow 60fps (fps < 57 or any frame > 34ms):', bad.length ? bad.map((r) => r.name) : 'none');

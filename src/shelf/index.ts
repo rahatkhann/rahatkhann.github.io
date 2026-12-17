@@ -4,6 +4,11 @@
  * below stay partly visible, smaller and dimmed. Moving between shelves glides the bookcase
  * vertically with the same easing/timing as the horizontal shelf motion (a continuous float
  * `level`, tweened like the rows' `pos`). Each shelf remembers its selection and its Shelf/List mode.
+ *
+ * It is a full-screen section of the homepage (#main, after the intro), so it shares the page's
+ * scrolling: the wheel moves between shelves only while the bookcase fills the screen, and hands the
+ * scroll back to the page past the first and last shelf. On touch, vertical swipes scroll the page
+ * (the tabs and a tap on a dimmed shelf switch shelves); horizontal swipes move along the shelf.
  */
 import { gsap } from 'gsap';
 import { bus } from '../bus';
@@ -50,8 +55,6 @@ export function initShelf(root: HTMLElement): ShelfAPI {
   const { site, items } = content;
   const shelves: ShelfConfig[] = site.shelves.filter((s) => items.some((i) => i.type === s.type));
   const shelfItems = shelves.map((s) => items.filter((i) => i.type === s.type));
-  const header = document.getElementById('frame-header');
-  const footer = document.getElementById('frame-footer');
 
   /* ---------- title row ---------- */
   const head = h('div', 'bc-head');
@@ -72,7 +75,18 @@ export function initShelf(root: HTMLElement): ShelfAPI {
     modeBtns[m].dataset.mode = m;
     modesEl.append(modeBtns[m]);
   }
-  headRight.append(modesEl); // the shelf tabs live in the header now
+  // shelf tabs (the app header isn't shown on the homepage)
+  const tabsEl = h('div', 'bc-tabs bc-shelves');
+  tabsEl.setAttribute('role', 'group');
+  tabsEl.setAttribute('aria-label', 'Shelves');
+  const tabBtns = shelves.map((sh, i) => {
+    const b = h('button', 'bc-tab t-label', sh.label);
+    b.type = 'button';
+    b.dataset.shelf = String(i);
+    tabsEl.append(b);
+    return b;
+  });
+  headRight.append(tabsEl, modesEl);
   head.append(headLeft, headRight);
 
   /* ---------- bookcase ---------- */
@@ -158,10 +172,11 @@ export function initShelf(root: HTMLElement): ShelfAPI {
 
   function measure(force = false) {
     vw = root.clientWidth || window.innerWidth;
-    vh = window.innerHeight;
+    vh = root.clientHeight || window.innerHeight;
     mobile = isMobile();
-    const hb = header?.getBoundingClientRect().bottom ?? 120;
-    const ft = footer?.getBoundingClientRect().top ?? vh - 48;
+    // the section's own box (coordinates inside the root): a little air above, the case to the bottom
+    const hb = mobile ? 4 : 10;
+    const ft = vh - (mobile ? 6 : 12);
     const headH = head.offsetHeight;
     const key = [vw, vh, Math.round(hb), Math.round(ft), headH, mobile, reducedMotion()].join('|');
     if (!force && key === lastKey) return; // nothing moved: keep the slots (no rebuild, no image reloads)
@@ -242,6 +257,10 @@ export function initShelf(root: HTMLElement): ShelfAPI {
   }
 
   function syncTabs() {
+    tabBtns.forEach((b, i) => {
+      b.setAttribute('aria-pressed', String(i === activeIdx));
+      b.classList.toggle('is-active', i === activeIdx);
+    });
     const m = active().mode;
     modeBtns.shelf.setAttribute('aria-pressed', String(m === 'shelf'));
     modeBtns.list.setAttribute('aria-pressed', String(m === 'list'));
@@ -328,6 +347,10 @@ export function initShelf(root: HTMLElement): ShelfAPI {
   });
 
   /* ---------- inputs ---------- */
+  tabsEl.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-shelf]');
+    if (b && interactive) void activate(Number(b.dataset.shelf));
+  });
   modesEl.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-mode]');
     if (b && interactive) setMode(b.dataset.mode as Mode);
@@ -349,7 +372,7 @@ export function initShelf(root: HTMLElement): ShelfAPI {
   });
 
   // wheel: vertical → shelves; horizontal or shift+wheel → items
-  let wAcc = 0, wAxis: 'x' | 'y' | null = null, wLastT = 0, wLockUntil = 0;
+  let wAcc = 0, wAxis: 'x' | 'y' | null = null, wLastT = 0, wLockUntil = 0, docked = false;
   root.addEventListener(
     'wheel',
     (e) => {
@@ -365,8 +388,30 @@ export function initShelf(root: HTMLElement): ShelfAPI {
         const atEnd = list.scrollTop + list.clientHeight >= list.scrollHeight - 1 && raw > 0;
         if (!atTop && !atEnd) return;
       }
-      e.preventDefault();
       const now = performance.now();
+      if (!horizontal && now >= wLockUntil) {
+        // the page scrolls until the bookcase covers most of the screen…
+        const box = root.getBoundingClientRect();
+        const vhh = window.innerHeight;
+        if (box.top > vhh * 0.15 || box.bottom < vhh * 0.85) {
+          docked = false;
+          return;
+        }
+        // …the first gesture that reaches it only docks it (aligned to the top, its momentum swallowed)…
+        // (already aligned, e.g. after a nav link: no docking gesture needed)
+        if (!docked && Math.abs(box.top) > 2) {
+          docked = true;
+          e.preventDefault();
+          window.scrollTo({ top: window.scrollY + box.top, behavior: reducedMotion() ? 'auto' : 'smooth' });
+          wLockUntil = now + 450;
+          wAcc = 0;
+          return;
+        }
+        docked = true;
+        // …then the wheel moves between shelves, and hands the scroll back past the first and last
+        if ((raw < 0 && activeIdx === 0) || (raw > 0 && activeIdx === rows.length - 1)) return;
+      }
+      e.preventDefault();
       const axis = horizontal ? 'x' : 'y';
       if (now - wLastT > 220 || axis !== wAxis || Math.sign(raw) !== Math.sign(wAcc)) wAcc = 0;
       wAxis = axis;
@@ -412,7 +457,7 @@ export function initShelf(root: HTMLElement): ShelfAPI {
       if (Math.hypot(dx, dy) < 8) return;
       // a clear axis lock: horizontal only if the gesture is mostly horizontal, and vice versa
       if (Math.abs(dx) > Math.abs(dy) * 1.2 && active().mode === 'shelf') dragAxis = 'x';
-      else if (Math.abs(dy) > Math.abs(dx) * 1.2) dragAxis = 'y';
+      else if (Math.abs(dy) > Math.abs(dx) * 1.2 && e.pointerType === 'mouse') dragAxis = 'y'; // touch: the page scrolls
       else return;
       try { caseEl.setPointerCapture(e.pointerId); } catch { /* ignore */ }
       if (dragAxis === 'x') active().dragStart();
@@ -466,6 +511,8 @@ export function initShelf(root: HTMLElement): ShelfAPI {
       return;
     }
     if (!interactive || !onStage) return;
+    // on the homepage the arrow keys scroll the page unless the bookcase has focus
+    if (!root.contains(document.activeElement)) return;
     const t = e.target as HTMLElement | null;
     if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
     if (t?.closest('.bc-head') && (e.key === 'Enter' || e.key === ' ')) return; // buttons handle themselves

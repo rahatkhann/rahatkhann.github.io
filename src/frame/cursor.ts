@@ -90,9 +90,10 @@ export function initCursor(root: HTMLElement): void {
         x = tx;
         y = ty;
       }
-      outside = false;
-      if (busState === 'open') placePill(tx, ty);
       const t = e.target as Element | null;
+      // on the homepage ours only lives over the bookcase; the intro and footer keep the native cursor
+      outside = document.documentElement.dataset.view === 'home' && !t?.closest?.('#main');
+      if (busState === 'open') placePill(tx, ty);
       // 3D shelf items and room objects drive their own states (OPEN disc / ring), labels get the dot
       const h = !!t?.closest?.('a, button, [role="button"], summary') && !t?.closest?.('.sh-box, [data-cursor="open"]');
       if (h !== autoHover) autoHover = h;

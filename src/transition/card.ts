@@ -101,16 +101,19 @@ export function showTape() {
   hiddenTape = null;
 }
 
-/** Detail open: shelf inert behind it. */
+/** Detail open: the page behind it (intro, bookcase, footer) inert and not scrollable. */
 export function lockBackground(shelf: ShelfAPI, on: boolean) {
   shelf.setInteractive(!on);
-  for (const id of ['main', 'frame-footer']) {
+  document.documentElement.classList.toggle('is-locked', on);
+  for (const id of ['home', 'main', 'frame-footer']) {
     const el = document.getElementById(id);
     if (el) el.inert = on;
   }
 }
 
 export function focusSelectedTape(shelf: ShelfAPI) {
+  const y = window.scrollY;
   shelf.focusSelected();
   if (!document.activeElement || document.activeElement === document.body) document.getElementById('shelf')?.focus({ preventScroll: true });
+  if (window.scrollY !== y) window.scrollTo(0, y); // focus never moves the page
 }

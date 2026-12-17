@@ -86,9 +86,12 @@
   opacity: 1;
 }
 
-/* Hide the native cursor only while ours is active; keep it for text entry. */
+/* Hide the native cursor only while ours is active (detail pages, and over the bookcase on the
+   homepage; cursor.ts hides ours over the intro); keep it for text entry. */
 html.has-custom-cursor:not([data-view='home']),
-html.has-custom-cursor:not([data-view='home']) * {
+html.has-custom-cursor:not([data-view='home']) *,
+html.has-custom-cursor[data-view='home'] #main,
+html.has-custom-cursor[data-view='home'] #main * {
   cursor: none !important;
 }
 html.has-custom-cursor input,

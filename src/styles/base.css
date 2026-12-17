@@ -17,7 +17,7 @@ body {
   font-family: var(--font-serif);
   font-size: var(--fs-body);
   line-height: var(--lh-body);
-  overflow: hidden; /* the shelf is a fixed stage; the detail layer scrolls on its own */
+  /* the page scrolls (intro, then the bookcase section); html.is-locked stops it under a detail page */
 }
 img,
 svg {

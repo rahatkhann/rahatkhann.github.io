@@ -266,56 +266,21 @@ export type CursorState = 'default' | 'open' | 'hover' | 'hidden';
 
 /* ---------------- homepage (src/generated/home.json, kept small: no room, no item bodies) ---------------- */
 
-/** What a hover preview shows. */
-export interface PreviewMedia {
-  kind: 'image' | 'video';
-  src: string;
-  w: number;
-  h: number;
-}
-
-/** One homepage row / featured entry. */
-export interface HomeRow {
-  id: string;
-  type: ItemType;
-  route: string;
-  title: string;
-  line: string; // one-liner (subtitle)
-  org: string;
-  role: string;
-  when: string; // "2024 – Present" or the year
-  context: string;
-  /** A stand-in (the "Coming Soon" vlog): not listed as a row. */
-  placeholder?: boolean;
-  tags: string[];
-  links: LinkRef[];
-  cover: ImageSet;
-  alt: string;
-  preview: PreviewMedia | null;
-  /** Small square thumbnail (touch devices). */
-  thumb: string | null;
-}
 
 export interface HomeData {
   name: string;
   nameAlt: string;
   headline: string;
-  sayHiHeading: string;
   year: number;
   portrait: { src: string; srcset?: string; w: number; h: number; alt: string; placeholder: boolean };
   /** Pre-rendered inline HTML (links already resolved). */
   bio: string[];
   info: { label: string; html: string }[];
-  currently: string;
-  sayHi: string;
   links: Links;
-  experience: HomeRow[];
-  featured: HomeRow[];
-  projects: HomeRow[];
   resumeRoute: string | null;
-  /** Shelf URLs; `start` = site.json startShelf (the bookshelf card). */
+  contactRoute: string | null;
+  /** Shelf URLs (they land on the homepage's bookcase); `start` = site.json startShelf. */
   shelves: { experience: string; project: string; start: string };
-  art: { shelf: string };
 }
 
 /** Defaults the room state needs at boot (kept out of content.json so the homepage never loads it). */

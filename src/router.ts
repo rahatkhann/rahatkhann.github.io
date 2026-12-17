@@ -1,26 +1,27 @@
 /**
- * History API router. Three views:
- *   home    "/"                     the portfolio homepage (src/home, in the entry chunk)
- *   shelf   "/shelf/<projects|…>"   the bookcase, one shelf active
- *   detail  "/projects/<id>" etc.   an item, with its shelf behind it
- * Home ↔ shelf is a fade; shelf ↔ detail is the cover flip / torn reveal. Closing a detail goes back
- * to its shelf; Back / Esc on a shelf and the RK logo go to the homepage.
+ * History API router. The site is one page with an overlay:
+ *   home    "/"                     the intro (src/home) followed by the full-screen bookcase
+ *   detail  "/projects/<id>" etc.   an item, over the homepage
+ * "/shelf/<projects|…>" (old links, the nav) lands on "/" scrolled to the bookcase with that shelf
+ * active. Shelf ↔ detail is the cover flip / torn reveal when the bookcase is on screen, a fade when
+ * it isn't (e.g. the Resume link up in the intro).
  *
  * The illustrated room (src/room) is kept in the repo but no longer part of the site: nothing here
- * imports it, so it isn't bundled. "/room" now lands on the homepage.
+ * imports it, so it isn't bundled. "/room" lands on the homepage.
  */
 import gsap from 'gsap';
 import { bus, type NavTarget, type View } from './bus';
 import { byId, content } from './content';
-import { parsePath, shelfRoute } from './routes';
+import { parsePath } from './routes';
 import type { Item, ItemType, ShelfAPI } from './types';
 import { reducedMotion } from './motion';
+import { motion } from './theme/tokens';
 import { home } from './home';
 import { openInstant, openTransition } from './transition/open';
 import { closeInstant, closeTransition } from './transition/close';
 import { swapDetail } from './transition/swap';
 
-type Target = { view: 'home' } | { view: 'shelf'; type: ItemType; select?: string } | { view: 'detail'; item: Item };
+type Target = { view: 'home'; shelf?: ItemType; select?: string } | { view: 'detail'; item: Item };
 
 export interface RouterAPI {
   /** Navigate (pushes history); resolves once the transition has finished. */
@@ -29,31 +30,33 @@ export interface RouterAPI {
   ready: Promise<void>;
 }
 
-/** URL for a navigation request (null for an unknown item). */
+/** URL for a navigation request (null for an unknown item). Shelves live on the homepage. */
 export function targetPath(n: NavTarget): string | null {
-  if (n.to === 'home' || n.to === 'room') return '/'; // the room is retired: its requests go home
-  if (n.to === 'shelf') return shelfRoute(n.type);
+  if (n.to === 'home' || n.to === 'room' || n.to === 'shelf') return '/';
   return byId(n.id)?.route ?? null;
 }
 
 /**
- * Where a page was opened from, kept in its history entry, so Close and the browser's Back agree:
- *   detail entries: { origin, depth }  (depth = entries since the origin: 1, or more after "Next tape")
- *   shelf entries opened from the homepage: { origin: 'home', depth: 1 }
- * Deep links have no origin: a detail closes to its shelf, a shelf goes to the homepage.
+ * Where a detail page was opened from, kept in its history entry, so Close and the browser's Back
+ * agree: { origin: 'home', depth } (depth = entries since the homepage: 1, or more after "Next tape").
+ * Deep links have no origin: Close replaces the entry with the homepage.
  */
 export interface NavState {
-  origin?: 'home' | 'shelf';
+  origin?: 'home';
   depth?: number;
 }
 const navState = (): NavState => (history.state as NavState | null) ?? {};
 
-/** The app shell: hidden (visibility, so it stays measurable) while the homepage shows. */
-const SHELL = ['frame-header', 'main', 'frame-footer', 'detail-root'];
+/** The bookcase section fills (most of) the viewport: transitions can fly to and from its tapes. */
+export function shelfOnScreen(): boolean {
+  const r = document.getElementById('main')?.getBoundingClientRect();
+  if (!r) return false;
+  return r.top < window.innerHeight * 0.25 && r.bottom > window.innerHeight * 0.75;
+}
 
 export function initRouter(shelf: ShelfAPI): RouterAPI {
   const html = document.documentElement;
-  const shelfEl = document.getElementById('shelf')!;
+  const mainEl = document.getElementById('main')!;
   const homeTitle = content.site.name;
   const descMeta = (): HTMLMetaElement => {
     let m = document.querySelector<HTMLMetaElement>('meta[name="description"]');
@@ -65,7 +68,6 @@ export function initRouter(shelf: ShelfAPI): RouterAPI {
     return m;
   };
   const baseDesc = descMeta().content;
-  const label = (t: ItemType) => content.site.shelves.find((s) => s.type === t)?.label ?? t;
 
   let view: View | null = null; // null until the first route has been applied
   let currentId: string | null = null;
@@ -75,60 +77,64 @@ export function initRouter(shelf: ShelfAPI): RouterAPI {
     return queue;
   };
 
-  const announce = () =>
-    bus.emit('nav:state', {
-      view: view ?? 'shelf',
-      shelf: view === 'shelf' || view === 'detail' ? shelf.activeType() : null,
-      back: 'home',
-    });
+  const announce = () => bus.emit('nav:state', { view: view ?? 'home', shelf: shelf.activeType(), back: 'home' });
   const setView = (v: View, item?: Item) => {
     view = v;
     currentId = item?.id ?? null;
     html.dataset.view = v;
-    if (v !== 'home') home.hide();
-    if (item) document.title = `${item.title} — ${content.site.name}`;
-    else if (v === 'shelf') document.title = `${label(shelf.activeType())} — ${content.site.name}`;
-    else document.title = homeTitle;
+    document.title = item ? `${item.title} — ${content.site.name}` : homeTitle;
     descMeta().content = item ? item.description.replace(/^TODO:\s*/, '') : baseDesc;
     announce();
   };
 
-  const showShelfStage = (on: boolean) => {
-    shelf.setStage(on);
-    gsap.set(shelfEl, { opacity: on ? 1 : 0 });
-  };
+  /** Bring the bookcase section to the top of the viewport. */
+  const scrollToShelf = (smooth: boolean) =>
+    new Promise<void>((res) => {
+      const y = window.scrollY + mainEl.getBoundingClientRect().top;
+      if (Math.abs(window.scrollY - y) < 2) return res();
+      if (!smooth || reducedMotion()) {
+        window.scrollTo(0, y);
+        return res();
+      }
+      window.scrollTo({ top: y, behavior: 'smooth' });
+      // smooth scrolling has no reliable end event everywhere: wait until it settles
+      let last = -1;
+      let still = 0;
+      const t0 = performance.now();
+      const check = () => {
+        const cur = window.scrollY;
+        still = Math.abs(cur - last) < 0.5 ? still + 1 : 0;
+        last = cur;
+        if (still > 3 || performance.now() - t0 > 1500) return res();
+        requestAnimationFrame(check);
+      };
+      requestAnimationFrame(check);
+    });
 
-  /** Fade the whole app shell (header, shelf, footer, detail) out; resetShell hands it back to CSS. */
-  const shellEls = () => SHELL.map((id) => document.getElementById(id)).filter((e): e is HTMLElement => !!e);
-  const fadeShell = (to: number, duration: number) =>
-    new Promise<void>((res) => gsap.to(shellEls(), { opacity: to, duration, ease: 'power1.out', onComplete: res }));
-  const resetShell = () => gsap.set(shellEls(), { clearProps: 'opacity' });
+  /** Close the open detail page: flown back into its tape when the bookcase is on screen, else a fade. */
+  async function closeDetail(animate: boolean) {
+    if (animate && shelfOnScreen()) return closeTransition(shelf);
+    const layer = document.getElementById('detail-root')!;
+    if (animate && !reducedMotion()) await new Promise<void>((res) => gsap.to(layer, { opacity: 0, duration: motion.baseMs / 1000, ease: 'power1.out', onComplete: res }));
+    closeInstant(shelf, { focus: false });
+    gsap.set(layer, { clearProps: 'opacity' });
+  }
 
   /** Bring the app to `t`. `animate` = false for first load / deep links. */
   async function goto(t: Target, animate: boolean): Promise<void> {
-    // ---------- to the homepage ----------
     if (t.view === 'home') {
-      if (view === 'home') return;
-      const fromApp = view !== null;
-      if (fromApp && animate && !reducedMotion()) await fadeShell(0, 0.28);
-      if (view === 'detail') closeInstant(shelf);
-      showShelfStage(false);
-      setView('home');
-      home.show({ fade: fromApp && animate });
-      resetShell();
-      return;
-    }
-
-    // ---------- to a shelf ----------
-    if (t.view === 'shelf') {
+      const first = view === null;
       if (view === 'detail') {
-        setView('shelf');
-        await closeTransition(shelf);
+        setView('home');
+        await closeDetail(animate);
+      } else setView('home');
+      home.show();
+      if (t.shelf) {
+        await scrollToShelf(animate && !first);
+        await shelf.showShelf(t.shelf, { instant: !animate || first });
+        if (t.select) await shelf.selectById(t.select, { instant: !animate || first });
+        announce();
       }
-      showShelfStage(true);
-      await shelf.showShelf(t.type, { instant: !animate || view !== 'shelf' });
-      if (t.select) await shelf.selectById(t.select, { instant: !animate });
-      setView('shelf');
       return;
     }
 
@@ -141,22 +147,21 @@ export function initRouter(shelf: ShelfAPI): RouterAPI {
       }
       return;
     }
-    const fromOutside = view === null || view === 'home';
-    if (fromOutside) showShelfStage(true);
+    if (view === null) home.show();
+    const flip = animate && view === 'home' && shelfOnScreen();
     setView('detail', item);
-    if (!animate || fromOutside) {
-      await shelf.selectById(item.id, { instant: true });
-      announce(); // the active shelf may have changed
-      await openInstant(item, shelf);
-    } else {
+    if (flip) {
       if (shelf.selectedId() !== item.id) await shelf.selectById(item.id);
       announce();
       await openTransition(item, shelf);
+    } else {
+      await shelf.selectById(item.id, { instant: true });
+      announce(); // the active shelf may have changed
+      await openInstant(item, shelf);
     }
   }
 
-  const pathOf = (t: Target) =>
-    t.view === 'home' ? '/' : t.view === 'shelf' ? shelfRoute(t.type) : t.item.route;
+  const pathOf = (t: Target) => (t.view === 'home' ? '/' : t.item.route);
   /** Push the new entry with its origin (where the visitor was). */
   const push = (t: Target) => {
     const path = pathOf(t);
@@ -165,11 +170,13 @@ export function initRouter(shelf: ShelfAPI): RouterAPI {
     const cur = navState();
     if (t.view === 'detail') {
       if (view === 'detail') state = cur.origin ? { origin: cur.origin, depth: (cur.depth ?? 1) + 1 } : {};
-      else if (view === 'home' || view === 'shelf') state = { origin: view, depth: 1 };
-    } else if (t.view === 'shelf' && view === 'home') state = { origin: 'home', depth: 1 };
+      else if (view === 'home') state = { origin: 'home', depth: 1 };
+    }
     history.pushState(state, '', path);
   };
   const navigate = (t: Target) => {
+    // plain "home" from a detail opened there: through history, so Back and Close agree
+    if (t.view === 'home' && !t.shelf && view === 'detail' && backToOrigin()) return queue;
     push(t);
     return enqueue(() => goto(t, true));
   };
@@ -187,8 +194,8 @@ export function initRouter(shelf: ShelfAPI): RouterAPI {
       const item = byId(n.id);
       return item ? { view: 'detail', item } : null;
     }
-    if (n.to === 'home' || n.to === 'room') return { view: 'home' };
-    return { view: 'shelf', type: n.type, select: n.select };
+    if (n.to === 'shelf') return { view: 'home', shelf: n.type, select: n.select };
+    return { view: 'home' }; // home, and the retired room
   };
   const navigateTo = (n: NavTarget): Promise<void> => {
     const t = toTarget(n);
@@ -204,35 +211,19 @@ export function initRouter(shelf: ShelfAPI): RouterAPI {
   bus.on('detail:close', () => {
     if (view !== 'detail' || !currentId) return;
     if (backToOrigin()) return;
-    const item = byId(currentId)!;
-    void navigate({ view: 'shelf', type: item.type });
-  });
-  bus.on('nav:back', () => {
-    if (view !== 'shelf') return;
-    if (navState().origin === 'home' && backToOrigin()) return;
     void navigate({ view: 'home' });
   });
 
-  // ↑/↓, wheel, swipe or a click on a dimmed shelf: keep the URL in step (no history spam)
-  bus.on('shelf:changed', ({ type }) => {
-    if (view !== 'shelf') return;
-    history.replaceState(history.state, '', shelfRoute(type)); // keeps the entry's origin
-    document.title = `${label(type)} — ${content.site.name}`;
-    announce();
-  });
-
   /* ---------- URL → state ---------- */
+  const hasShelf = (type: ItemType) => content.site.shelves.some((s) => s.type === type);
   const fromLocation = (animate: boolean) => {
     const route = parsePath(location.pathname);
     let t: Target = { view: 'home' };
-    // only shelves site.json still has (e.g. /shelf/vlogs is gone: it lands on the homepage)
-    const hasShelf = (type: ItemType) => content.site.shelves.some((s) => s.type === type);
-    if (route.name === 'shelf') {
-      if (hasShelf(route.type)) t = { view: 'shelf', type: route.type };
-    }
+    // old shelf links: the homepage, scrolled to that shelf (only shelves site.json still has)
+    if (route.name === 'shelf' && hasShelf(route.type)) t = { view: 'home', shelf: route.type };
     else if (route.name === 'item') {
       const item = byId(route.id);
-      if (item && item.type === route.type) t = { view: 'detail', item };
+      if (item && item.type === route.type && hasShelf(item.type)) t = { view: 'detail', item };
     }
     const canonical = pathOf(t);
     if (location.pathname !== canonical) history.replaceState(history.state, '', canonical); // trailing slashes, unknown routes
@@ -246,9 +237,6 @@ export function initRouter(shelf: ShelfAPI): RouterAPI {
     if (view === 'detail') {
       e.preventDefault();
       bus.emit('detail:close', { origin: 'key' });
-    } else if (view === 'shelf') {
-      e.preventDefault();
-      bus.emit('nav:back', {});
     }
   });
 

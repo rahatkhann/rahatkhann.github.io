@@ -9,9 +9,9 @@ Duplicate the closest file in `items/` (e.g. `items/reflex-game.md` for a projec
 ```yaml
 id: my-robot                 # becomes the URL: /projects/my-robot (lowercase, digits, dashes)
 type: project                # project | vlog | experience | me
-title: My Robot              # the full name: detail page, homepage, shelf caption
+title: My Robot              # the full name: detail page, shelf caption
 spineTitle: Robot            # optional short version (1–2 words) for spines and covers, shown in caps. Default: title
-summary: "One short line about it."        # under ~90 characters: homepage rows, shelf captions, list views, TV caption
+summary: "One short line about it."        # under ~90 characters: shelf captions and list views
 year: "2026"                 # or "Fall 2026 – Present"
 kicker: "Project · Robotics" # tiny burgundy caps above the detail title
 meta: ["2026", "Arduino", "C++", "Solo"]   # shown as 2026 / ARDUINO / C++ / SOLO
@@ -43,13 +43,14 @@ Put a normal JPG/PNG in `content/media/` and set `photo:`. The build turns it in
 | `artemis.jpg` | ARTEMIS |
 | `urotrack.jpg` | UroTrack: Automated Urine Output Monitor |
 | `steering-wheel.jpg` | Steering Wheel Game Controller |
+| `sufra.jpg` | Sufra (a screenshot of the app works well) |
 | `traffic-light.jpg` | Arduino Traffic Light Controller |
 | `reflex-game.jpg` | Arduino Reflex LED Game |
 
-Each project photo automatically becomes the cover (on the shelf, the homepage feature card and the top of the detail page), the spine art, the homepage hover preview and phone thumbnail (unless the item sets its own `preview:`), and the link-preview (Open Graph) image. Landscape 3:2 photos crop best. Once a photo is in, the `# TODO photo` note on its `photo:` line can go.
+Each project photo automatically becomes the cover (on the shelf and at the top of the detail page), the spine art, and the link-preview (Open Graph) image. Landscape 3:2 photos crop best. Once a photo is in, the `# TODO photo` note on its `photo:` line can go.
 
 ### Framing a photo (`photoCrop`)
-When the subject is small in the frame, set the crop by hand, as fractions of the photo: `[left, top, width, height]`, each 0–1. It's used for the cover, the hover preview and thumbnail, and (in `site.json`) the homepage portrait and the About photo. For a portrait, keep it 4:5 (width × photo width : height × photo height = 4 : 5) with the eyes about a third of the way down.
+When the subject is small in the frame, set the crop by hand, as fractions of the photo: `[left, top, width, height]`, each 0–1. It's used for the cover and (in `site.json`) the homepage portrait and the About photo. For a portrait, keep it 4:5 (width × photo width : height × photo height = 4 : 5) with the eyes about a third of the way down.
 ```yaml
 photoCrop: [0.263, 0.337, 0.533, 0.5]   # portrait.jpg: face and shoulders, centred on the face
 ```
@@ -68,7 +69,7 @@ npm run todo       # lists every remaining TODO in content/
 ```
 
 ## The homepage ("/")
-The site opens on a plain portfolio page. The illustrated room is at `/room`, entered through the door. Everything on the homepage comes from this folder.
+One page: the intro (portrait, headline, bio, the small facts table), then the bookcase as a full-screen section, then a small footer. The nav links scroll down to a shelf (Projects, Experience) or open a page (Resume, Contact). Old `/shelf/<name>` links land on the homepage at that shelf.
 
 **`site.json`** (the `//` notes are only for this example: JSON files cannot contain comments)
 ```json
@@ -83,48 +84,11 @@ The site opens on a plain portfolio page. The illustrated room is at `/room`, en
   { "label": "Studying",    "value": "Electrical & Computer Engineering, USC" },
   { "label": "Elsewhere",   "value": "[GitHub](links:github) · [LinkedIn](links:linkedin)" }
 ],
-"currently": "Building a …",              // the CURRENTLY widget (and the terminal's neofetch)
-"sayHiHeading": "Say hi",                 // the footer heading
-"sayHi": "Always happy to talk about …"   // the footer sentence (also the Get in Touch page)
+"sayHi": "Always happy to talk about …"   // the Get in Touch page
 ```
 Text fields allow inline links: `[text](https://…)`, `[text](/projects/my-robot)` for a page on the site, or `[text](links:github)` for any key in `links.json`. `*word*` makes italics.
 
-**Item fields used by the homepage**
-- **Experience** (`Where I've worked` table): `org`, `role`, `start` and `end` (empty `end` means "Present"). For example `org: "Tesla"`, `role: "Firmware intern"`, `start: "Jun 2025"`, `end: "Aug 2025"`.
-- **Projects**:
-  - `featured: true` puts a project in the big "Things I've built" list (max 3, by `order`). The rest go under "More projects": `title`, `summary` (the one-liner), and `context` + `year` on the right (e.g. `context: "Course project"`).
-  - Featured projects show their cover, `summary`, `tags` and links (`primaryLink`, `secondaryLinks`).
-  - `featured` also picks which tape is selected first on the shelf.
-
-## Hover previews (homepage rows)
-On a computer, hovering a row in Experience or More projects floats a small "printed photo" next to the cursor. To choose what it shows, add `preview:` to the item:
-
-```yaml
-preview: robot-demo.gif        # or robot.jpg / robot.png / robot.webp / robot-loop.mp4 / robot-loop.webm
-```
-1. Put the file in `content/media/`.
-2. Set `preview:` to its file name.
-3. Run `npm run dev` (or `npm run content`).
-
-- **Images and GIFs** are resized to 560px wide (sharp enough for a 280px preview on retina). GIFs stay animated and are re-encoded as a much smaller animated WebP.
-- **Videos (MP4/WebM)** are copied as-is and play muted, looping, only while hovered. Keep them short (2–6 s) and small (under ~2 MB): export at about 560px wide, no audio track. The preview takes the video's own aspect ratio.
-- **No `preview`?** The row falls back to the item's `photo`, then the YouTube thumbnail (vlogs with a `youtubeUrl`), then its engraved cover. To show no preview at all, there's nothing to set: every item has a cover.
-- **Shape:** about 240×160, never wider than 280px or taller than 200px. Landscape images (3:2 or 16:9) look best.
-- **Phones and tablets** show a small square thumbnail at the start of each row instead, cropped from the same image.
-
-## The bookcase (shelves)
-In `site.json`, `shelves` lists the shelf levels top to bottom, and `startShelf` is the one shown first (default `project`):
-```json
-"startShelf": "project",
-"shelves": [
-  { "type": "me",         "label": "Me",         "format": "mixed",     "description": "One short line." },
-  { "type": "project",    "label": "Projects",   "format": "hardcover", "description": "One short line." },
-  { "type": "experience", "label": "Experience", "format": "journal",   "description": "One short line." }
-]
-```
-Reorder the list to reorder the bookcase. `format` is the physical object every item on that shelf becomes: `vhs`, `hardcover`, `journal`, or `mixed`. On a `mixed` shelf each item picks its own with `format:` in its frontmatter (`hardcover`, `folio`, `postcard`, `journal` or `vhs`; default `hardcover`). Books get slightly different heights and thicknesses automatically, so a row reads as real books.
-
-A shelf loops infinitely only when it has enough items to fill the screen; otherwise its items sit once, centered.
+`featured: true` on a project picks which book is selected first on the Projects shelf.
 
 ## The room (retired)
 
