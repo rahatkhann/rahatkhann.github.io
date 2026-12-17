@@ -1,0 +1,65 @@
+.from-shelf .detail__figure { order:-1 }
+.from-shelf .detail__hero { justify-content:space-evenly; padding-inline:6vw }
+.from-shelf .detail__title { font-size:clamp(36px,4.5vw,76px); overflow-wrap:anywhere }
+.from-shelf .detail__figure::before { box-shadow: 4px 13px 16px -6px rgba(var(--c-shadow),.32) }
+.from-shelf .detail__cover { box-shadow:-5px 2px 0 var(--c-ink), -7px 4px 0 var(--c-paper) }
+.project .detail__figure { --d-cover-h:min(68vh,64vw * 1.4) }
+.read-book {
+  position:absolute; inset:0; width:100%; height:100%; z-index:11;
+  display:flex; align-items:end; justify-content:center; color:transparent; background:none; border:0;
+}
+.read-book::after {
+  content:'Open book  ↗'; position:absolute; bottom:-17px; padding:12px 20px;
+  color:var(--c-paper-light); background:var(--c-ink); border-radius:30px;
+}
+.read-book:hover::after { background:var(--c-accent) }
+.project .detail__rest { padding-inline:5vw; background:var(--c-paper); padding-block:6rem }
+.journal {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+  max-width:1160px; margin:auto; scroll-margin-top:106px;
+  border-radius:6px; box-shadow:0 2px var(--c-paper),0 4px #bfb39f,0 8px var(--c-ink),0 24px 42px -20px #35211670;
+}
+.journal:focus { outline:none }
+.leaf {
+  min-width:0; background:linear-gradient(90deg,#48341c30,transparent 7%),var(--c-paper-light);
+  padding:clamp(24px,4vw,64px); border-radius:4px;
+}
+.leaf:first-child {
+  background-image:linear-gradient(270deg,#48341c36,transparent 8%);
+  transform-origin:right center; position:relative; z-index:1;
+}
+.leaf header,.tools { display:flex; justify-content:space-between; color:var(--c-ink-muted); align-items:center; gap:12px }
+.journal .dsec { display:block; border:0; padding:28px 0 0 }
+.journal .dsec__label { font:400 clamp(26px,2.6vw,40px)/1.1 var(--font-serif); color:var(--c-ink); text-transform:none; letter-spacing:-.02em; margin-bottom:14px }
+.journal .prose { overflow-wrap:anywhere; line-height:1.62 }
+.pad { border-top:1px solid var(--d-hair); padding-top:24px; margin-top:32px }
+.pad textarea {
+  display:block; resize:vertical; background:repeating-linear-gradient(transparent 0 27px,var(--d-hair) 27px 28px);
+  border:0; width:100%; margin-block:12px 24px; color:var(--c-ink);
+  font:18px/28px var(--font-serif); text-transform:none; padding:0;
+}
+.tools small { margin-left:auto; text-transform:none; letter-spacing:0 }
+.tools button { padding:8px 12px; border:1px solid var(--d-hair); border-radius:20px }
+.tools button:disabled { opacity:.4 }
+.drawing .tools button:first-child { background:var(--c-accent); color:var(--c-paper-light) }
+.pad svg {
+  display:block; width:100%; margin-top:12px; fill:none; stroke:var(--c-accent); stroke-linecap:round;
+  stroke-linejoin:round; stroke-width:2; background:radial-gradient(var(--d-hair) .8px,transparent 1px) 0 0/14px 14px;
+}
+.drawing svg { touch-action:none; cursor:crosshair; outline:1px solid var(--d-hair) }
+@media(max-width:760px){
+  .journal { display:block }
+  .journal .leaf { background:var(--c-paper-light) }
+  .leaf + .leaf { border-top:1px solid var(--d-hair) }
+  .from-shelf .detail__title { font-size:clamp(36px,10vw,54px) }
+  .read-book::after { font-size:10px; padding:10px 12px; white-space:nowrap }
+}
+
+.from-shelf .detail__figure { transition:translate .55s ease }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .from-shelf .detail__figure:hover { translate:0 -7px }
+}
+@media(max-width:760px) {
+  .project .detail__hero, .from-shelf .detail__hero { gap:48px; padding-top:116px }
+  .journal .leaf { transform-origin:left center }
+}

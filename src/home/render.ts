@@ -1,3 +1,4 @@
+import { ICONS } from './icons';
 /**
  * The homepage intro, as an HTML string. Pure (no DOM): the pre-renderer writes it into
  * dist/index.html so "/" paints before any JS, and the client renders the same markup when it isn't
@@ -22,6 +23,10 @@ export function renderHome(d: HomeData): string {
   ];
   const navHTML = nav.map(([l, h, internal]) => `<li><a class="hm-nav__link" href="${esc(h)}"${internal ? ' data-internal' : ''}>${l}</a></li>`).join('');
   const p = d.portrait;
+  const names = { github: 'GitHub', linkedin: 'LinkedIn', instagram: 'Instagram', email: 'Email' };
+  const socials = (Object.keys(names) as Array<keyof typeof names>).map(key =>
+    `<a href="${esc(d.links[key])}" aria-label="${names[key]}" title="${names[key]}">${ICONS[key]}</a>`
+  ).join('');
 
   return `<header class="hm-head">
     <div class="hm-wrap hm-head__in">
@@ -29,8 +34,8 @@ export function renderHome(d: HomeData): string {
       <button type="button" class="hm-menu t-label" aria-expanded="false" aria-controls="hm-nav"><span class="hm-menu__bars" aria-hidden="true"></span>Menu</button>
       <div class="hm-nav" id="hm-nav">
         <nav aria-label="Homepage"><ul class="hm-nav__list t-label">${navHTML}</ul></nav>
-        <div class="hm-sound" data-sound></div>
       </div>
+      <nav class="hm-socials" aria-label="Social links">${socials}</nav>
     </div>
   </header>
 
@@ -41,10 +46,8 @@ export function renderHome(d: HomeData): string {
         <figcaption class="hm-portrait__cap t-micro"><span>${esc(d.name)}</span>${d.nameAlt ? `<span lang="bn">${esc(d.nameAlt)}</span>` : ''}</figcaption>
       </figure>
       <div class="hm-intro">
-        <p class="hm-kicker t-kicker"><span class="hm-dot" aria-hidden="true"></span><span data-greet>Hello, friend</span></p>
-        <h1 id="hm-hello" class="hm-h1">${esc(d.headline || `Hello, friend. I’m ${firstName(d.name)}.`)}</h1>
+        <h1 id="hm-hello" class="hm-h1">${esc(d.headline || `Hi, I’m ${firstName(d.name)}.`)}</h1>
         <div class="hm-bio">${d.bio.map((b) => `<p>${b}</p>`).join('')}</div>
-        <dl class="hm-info">${d.info.map((r) => `<div class="hm-info__row"><dt>${esc(r.label)}</dt><dd>${r.html}</dd></div>`).join('')}</dl>
       </div>
     </section>
     <a class="hm-down t-label" href="${esc(d.shelves.start)}" data-internal>The bookshelf <span aria-hidden="true">↓</span></a>

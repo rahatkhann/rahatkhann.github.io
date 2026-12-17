@@ -32,6 +32,23 @@ export async function closeTransition(shelf: ShelfAPI): Promise<void> {
 
   const item = view.item;
   const r = selectedRect(shelf);
+  if (view.el.classList.contains('from-shelf')) {
+    const box = view.figure.getBoundingClientRect();
+    const tl = gsap.timeline();
+    if (box.bottom > 0 && box.top < innerHeight) {
+      tl.to(view.figure, {
+        x: r.cx - box.left - box.width / 2, y: r.cy - box.top - box.height / 2,
+        scale: r.h / box.height, rotation: r.rot, duration: 0.64, ease: 'power3.inOut',
+      }, 0);
+      tl.to([view.hero.querySelector('.detail__text'), view.el.querySelector('.detail__rest')], { opacity: 0, duration: 0.23 }, 0);
+      tl.to(view.el, { backgroundColor: 'transparent', duration: 0.46 }, 0.18);
+    } else {
+      showTape();
+      tl.to(view.el, { opacity: 0, duration: 0.32 });
+    }
+    await tl;
+    return finish();
+  }
   const to = fillAt(r);
   const { card, flipper } = makeFlipCard(item, r);
   const fill = makeFill();

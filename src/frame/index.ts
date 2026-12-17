@@ -8,7 +8,6 @@ import { bus } from '../bus';
 import { content } from '../content';
 import { shelfRoute } from '../routes';
 import { RK_SVG } from './rk';
-import { mountSoundToggle } from '../audio/toggle';
 import { reducedMotion } from '../motion';
 import { motion } from '../theme/tokens';
 import type { ItemType } from '../types';
@@ -66,11 +65,7 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
     tabEls.set(s.type, a);
     tabs.append(a);
   }
-  // the global sound toggle sits next to the tabs
-  const sound = el('div', 'frame__sound');
-  sound.id = 'frame-sound';
-  mountSoundToggle(sound);
-  right.append(sound, tabs);
+  right.append(tabs);
 
   header.replaceChildren(left, center, right, back);
 

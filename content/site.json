@@ -10,30 +10,11 @@
     0.5
   ],
   "photoAlt": "Rahat Khan in a dark suit under the arches of a brick colonnade",
-  "headline": "Hello, friend. I’m Rahat.",
+  "headline": "Hi, I’m Rahat.",
   "bio": [
-    "I’m an Electrical and Computer Engineering student at USC and a President’s High-Tech Scholar. I love building things that sense the real world and do something useful with it, and I’m happiest somewhere between a breadboard and a terminal.",
-    "Long term, I’m aiming for GPU and hardware development, with a real soft spot for bioelectronics. I also love teaching, and I’ve spent years helping kids write their first lines of code.",
-    "Outside of engineering, you’ll find me playing soccer, drinking way too much chai, or catching up on One Piece."
+    "I’m an Electrical and Computer Engineering student at the University of Southern California and a President’s High-Tech Scholar."
   ],
-  "info": [
-    {
-      "label": "Studying",
-      "value": "B.S. Electrical and Computer Engineering, USC · Expected May 2028"
-    },
-    {
-      "label": "Based in",
-      "value": "Los Angeles, CA"
-    },
-    {
-      "label": "Looking for",
-      "value": "Summer 2027 internships in hardware, embedded systems, or GPU design, and undergraduate research"
-    },
-    {
-      "label": "Elsewhere",
-      "value": "[GitHub](links:github) · [LinkedIn](links:linkedin) · [Instagram](links:instagram)"
-    }
-  ],
+  "info": [],
   "location": "Los Angeles, CA",
   "currently": "Designing UroTrack’s PCB in KiCad, tuning ARTEMIS’s ballistics model, and digging into how LLM servers use GPU memory.",
   "sayHiHeading": "Say hi",

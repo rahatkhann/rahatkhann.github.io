@@ -12,9 +12,7 @@ import { parsePath } from '../routes';
 import type { NavTarget } from '../bus';
 import { reducedMotion } from '../motion';
 import { loadApp } from '../app-loader';
-import { mountSoundToggle } from '../audio/toggle';
 import { renderHome } from './render';
-import { greeting } from './greeting';
 import '../frame/rk.css';
 import './home.css';
 
@@ -45,10 +43,6 @@ const plain = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !
 
 /* ---------------- behaviour ---------------- */
 function attach(el: HTMLElement): void {
-  // greeting (visitor's clock + "welcome back")
-  const greet = el.querySelector<HTMLElement>('[data-greet]');
-  if (greet) greet.textContent = greeting();
-
   // links: app routes without a reload; in-page anchors scroll (and close the phone menu)
   el.addEventListener('click', (e) => {
     const a = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
@@ -73,7 +67,6 @@ function attach(el: HTMLElement): void {
     void go(t);
   });
 
-  el.querySelectorAll<HTMLElement>('[data-sound]').forEach((h, i) => mountSoundToggle(h, { text: i === 0 }));
 
   // phone menu
   const head = el.querySelector<HTMLElement>('.hm-head')!;

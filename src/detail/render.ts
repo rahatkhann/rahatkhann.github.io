@@ -1,3 +1,4 @@
+import { bindJournal } from './journal';
 /** Builds the detail layer DOM for an item. Pure DOM; no animation here. */
 import { content, items } from '../content';
 import type { Item, ImageSet } from '../types';
@@ -205,6 +206,8 @@ export function renderDetail(item: Item): DetailView {
   const cover = el.querySelector<HTMLElement>('.detail__cover')!;
   cover.append(renderCoverFace(item, { size: 'detail', eager: true }));
   cover.parentElement?.style.setProperty('--aspect', String(coverAspect(item)));
+
+  if (item.type === 'project') bindJournal(el, item.id);
 
   // lite YouTube: no third-party JS until click
   el.querySelector<HTMLElement>('.yt')?.addEventListener('click', (e) => {

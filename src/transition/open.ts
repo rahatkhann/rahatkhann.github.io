@@ -1,4 +1,4 @@
-/** Open: flip the cover, scale it to fill the viewport, then tear the cover art open on the detail page. */
+/** Shelf covers fly to their reading position. List thumbnails retain the flip and tear. */
 import gsap from 'gsap';
 import { motion } from '../theme/tokens';
 import { bus } from '../bus';
@@ -37,11 +37,38 @@ export async function openInstant(item: Item, shelf: ShelfAPI): Promise<void> {
 }
 
 export async function openTransition(item: Item, shelf: ShelfAPI): Promise<void> {
+  bus.emit('cursor:state', { state: 'default' });
   if (reducedMotion()) return openInstant(item, shelf);
   if (document.fonts?.ready) await document.fonts.ready;
 
   const r = selectedRect(shelf);
   const view = mountDetail(item); // hidden, but laid out so the lines can be measured
+  if (shelf.getSelectedTape()?.classList.contains('sh-box')) {
+    view.el.classList.add('from-shelf');
+    lockBackground(shelf, true);
+    const box = view.figure.getBoundingClientRect();
+    const text = view.hero.querySelector('.detail__text')!;
+    hideTape(shelf);
+    view.el.style.visibility = 'visible';
+    const tl = gsap.timeline({ defaults: { ease: 'power3.inOut' } });
+    // Fade the paper independently so the moving cover never disappears.
+    const paper = document.createElement('div');
+    paper.style.cssText = 'position:fixed;inset:0;background:var(--c-paper-light);z-index:-1;pointer-events:none';
+    view.el.prepend(paper);
+    view.el.style.backgroundColor = 'transparent';
+    tl.from(paper, { opacity: 0, duration: 0.55 }, 0);
+    tl.fromTo(view.figure, {
+      x: r.cx - box.left - box.width / 2, y: r.cy - box.top - box.height / 2,
+      scale: r.h / box.height, rotation: r.rot, transformPerspective: 1400,
+    }, { x: 0, y: 0, scale: 1, rotation: -3, rotationY: -8, duration: 0.84 }, 0);
+    tl.to(view.figure, { rotation: 0, rotationY: 0, duration: 0.52, ease: 'power3.out', clearProps: 'transform' }, 0.84);
+    tl.from([text, view.el.querySelector('.detail__rest')], { opacity: 0, y: 18, duration: 0.54, ease: 'power2.out', clearProps: 'transform,opacity' }, 0.39);
+    await done(tl);
+    view.el.style.backgroundColor = '';
+    paper.remove();
+    finish(view, item, shelf);
+    return;
+  }
   const reveal = prepareReveal(view, 'tear');
   const { card, flipper } = makeFlipCard(item, r);
   const fill = makeFill();
@@ -51,7 +78,6 @@ export async function openTransition(item: Item, shelf: ShelfAPI): Promise<void>
 
   document.body.append(card);
   hideTape(shelf);
-  bus.emit('cursor:state', { state: 'default' });
   pin(r.cx, r.cy);
   lockBackground(shelf, true);
 
