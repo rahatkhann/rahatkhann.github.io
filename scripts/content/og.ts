@@ -1,199 +1,231 @@
-// Open Graph images (1200x630). Text is converted to SVG paths with opentype.js; art is composited with sharp.
-import { readFileSync } from 'node:fs';
+// Link-preview (Open Graph) images, 1200x630, in the gallery redesign's style: near-black paper, the wine
+// monogram and wordmark (Instrument Serif, "Khan" in italic), Manrope labels, and the photographs.
+// Text is converted to SVG paths with opentype.js (sharp/librsvg can't use the web fonts); photos are
+// composited with sharp.
+//   site: the homepage as it first appears: identity on the left, the photo globe on the right
+//   item: a project / experience / page: its title on the left, its photograph on the right
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import type { OverlayOptions } from 'sharp';
-import { color, tape } from '../../src/theme/tokens.ts';
-import { COVER, SPINE, coverTitle, spineTitle, TITLE_TRACK, CAP_HEIGHT } from '../../src/tape/titleFit.ts';
 import type { Item, SiteConfig } from '../../src/types.ts';
-import { displayFont, sansFont, textPath } from './otfonts.ts';
-import { TEXTURE_DIR } from './textures.ts';
-import { hexToRgb } from './riso.ts';
+import { RK_PATHS } from '../../src/frame/rk.ts';
+import { displayFont, displayItalicFont, manropeFont, textPath, type Font } from './otfonts.ts';
+import { ROOT } from './paths.ts';
 
-const OG_W = 1200;
-const OG_H = 630;
+/** Bump to regenerate every preview (the build caches them by content). */
+export const OG_VERSION = 'gallery-3';
 
-type F = Awaited<ReturnType<typeof displayFont>>;
+const W = 1200;
+const H = 630;
+// the gallery palette (src/gallery/gallery.css)
+const PAPER = '#100e10';
+const WINE = '#b33950';
+const ACCENT = '#d9798d';
+const INK = '#f1eae5';
+const SUB = '#c7bfc0';
+const MUTED = '#afa5a7';
+const RULE = '#54484d';
 
 const n1 = (n: number) => Math.round(n * 10) / 10;
+const GALLERY_DIR = join(ROOT, 'src', 'gallery', 'images');
 
-interface Fonts {
-  display: F;
-  sans: F;
-}
-export const loadFonts = async (): Promise<Fonts> => ({ display: await displayFont(), sans: await sansFont() });
-
-function badge(fonts: Fonts, word: string, rightX: number, bottomY: number, fs: number, fill: string): string {
-  const padX = fs * 0.5;
-  const padY = fs * 0.2;
-  const { width } = textPath(fonts.display, word, { x: 0, y: 0, size: fs, tracking: 0.08 });
-  const w = width + padX * 2;
-  const h = fs * 0.72 + padY * 2;
-  const x = rightX - w;
-  const y = bottomY - h;
-  const sw = fs * 0.07;
-  const t = textPath(fonts.display, word, { x: x + padX, y: y + padY + fs * 0.72, size: fs, tracking: 0.08 });
-  return (
-    `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" fill="none" stroke="${fill}" stroke-width="${n1(sw)}"/>` +
-    `<rect x="${n1(x + sw * 2.2)}" y="${n1(y + sw * 2.2)}" width="${n1(w - sw * 4.4)}" height="${n1(h - sw * 4.4)}" fill="none" stroke="${fill}" stroke-width="${n1(sw * 0.55)}"/>` +
-    `<path d="${t.d}" fill="${fill}"/>`
-  );
+/** The photograph the site shows for an item (src/gallery/photos.ts), as a file; null if none. */
+export function photoFile(item: Pick<Item, 'id'>, portrait?: string | null): string | null {
+  if (item.id === 'about' && portrait && existsSync(portrait)) return portrait;
+  const f = join(GALLERY_DIR, `${item.id}.webp`);
+  return existsSync(f) ? f : null;
 }
 
-async function grainTile(): Promise<Buffer | null> {
-  try {
-    return readFileSync(join(TEXTURE_DIR, 'paper-grain.webp'));
-  } catch {
-    return null;
+/** The RK monogram (80 x 62 units) as an SVG group at (x, y), `w` wide. */
+const monogram = (x: number, y: number, w: number, fill: string) =>
+  `<g transform="translate(${n1(x)} ${n1(y)}) scale(${n1(w / 80 * 1000) / 1000})" fill="${fill}">${RK_PATHS}</g>`;
+
+/** "Rahat Khan" with the last word in italic, like the site's wordmark. Returns paths + width. */
+function wordmark(reg: Font, ital: Font, name: string, x: number, y: number, size: number): { svg: string; width: number } {
+  const m = name.match(/^(.*\s)(\S+)$/);
+  const first = m ? m[1] : name;
+  const last = m ? m[2] : '';
+  const a = textPath(reg, first, { x, y, size, tracking: -0.025 });
+  const b = last ? textPath(ital, last, { x: x + a.width, y, size, tracking: -0.025 }) : { d: '', width: 0 };
+  // two paths: librsvg drops the second word when both are joined into one path
+  return { svg: `<path d="${a.d}" fill="${WINE}"/>` + (b.d ? `<path d="${b.d}" fill="${WINE}"/>` : ''), width: a.width + b.width };
+}
+
+/** Greedy word wrap by measured width. */
+function wrap(font: Font, text: string, size: number, maxW: number, tracking = 0): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let line = '';
+  for (const w of words) {
+    const tryLine = line ? `${line} ${w}` : w;
+    if (line && textPath(font, tryLine, { x: 0, y: 0, size, tracking }).width > maxW) {
+      lines.push(line);
+      line = w;
+    } else line = tryLine;
   }
+  if (line) lines.push(line);
+  return lines;
 }
 
-/** Full cover (art + live-text equivalents) drawn as SVG at width W, positioned at (ox, oy). Art is composited separately. */
-function coverSvg(fonts: Fonts, item: Item, ox: number, oy: number, W: number): { svg: string; art: { left: number; top: number; width: number; height: number } } {
-  const ink = color.ink;
-  const t = coverTitle(item.spineTitle || item.title);
-  const artTop = COVER.artTop * W;
-  const artL = COVER.pad * W;
-  const artW = COVER.innerW * W;
-  const artH = COVER.artH * W;
-  let s = `<g transform="translate(${n1(ox)} ${n1(oy)})">`;
-  s += `<rect width="${n1(W)}" height="${n1(W * 1.85)}" rx="${n1(W * 0.012)}" fill="${tape.cream}"/>`;
-  // cover line + rule
-  const cl = textPath(fonts.sans, item.coverLineText.toUpperCase(), { x: artL, y: COVER.lineTop * W + W * 0.026, size: W * 0.034, tracking: 0.12 });
-  s += `<path d="${cl.d}" fill="${ink}"/>`;
-  s += `<rect x="${n1(artL)}" y="${n1(COVER.lineTop * W + W * 0.065)}" width="${n1(artW)}" height="${n1(Math.max(1, W * 0.003))}" fill="${ink}"/>`;
-  // title, bottom-anchored above the art
-  const fs = t.fs * W;
-  const blockBottom = artTop - COVER.gap * W * 0.9;
-  t.lines.forEach((line, i) => {
-    const fromBottom = t.lines.length - 1 - i;
-    const baseline = blockBottom - 0.11 * fs - fromBottom * COVER.leading * fs;
-    s += `<path d="${textPath(fonts.display, line, { x: artL, y: baseline, size: fs, tracking: TITLE_TRACK }).d}" fill="${ink}"/>`;
+/** A photo cut to `w` x `h` (cover crop, centred). */
+const cropped = (file: string, w: number, h: number) =>
+  sharp(file).rotate().resize(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), { fit: 'cover', position: 'centre' });
+
+/* ---------------- the photo globe (same layout as src/gallery/globe.ts on first paint) ---------------- */
+const TW = 92;
+const TH = 114;
+interface Tile { x: number; y: number; z: number; radius: number; size: number; pick: number; src: number }
+
+function constellation(count: number): Tile[] {
+  let seed = 7021;
+  const random = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296);
+  return Array.from({ length: count }, (_, i) => {
+    const y = 1 - (2 * (i + random())) / count;
+    const angle = i * 2.39996323 + random() * 0.105;
+    const ring = Math.sqrt(1 - y * y);
+    return { x: ring * Math.cos(angle), y, z: ring * Math.sin(angle), radius: 0.88 + random() * 0.12, size: 0.52 + random() * 0.67, pick: random(), src: 0 };
   });
-  // art panel hairline (frame is baked into the art)
-  // foot: year + badge
-  const bottom = W * 1.85 - COVER.pad * W;
-  s += `<path d="${textPath(fonts.sans, item.year, { x: artL, y: bottom - W * 0.012, size: W * 0.03, tracking: 0.14 }).d}" fill="${ink}"/>`;
-  s += badge(fonts, item.badge, artL + artW, bottom, W * 0.05, ink);
-  s += '</g>';
-  return { svg: s, art: { left: Math.round(ox + artL), top: Math.round(oy + artTop), width: Math.round(artW), height: Math.round(artH) } };
 }
 
-export async function renderItemOg(item: Item, artFile: string, outFile: string, siteUrl: string): Promise<void> {
-  const fonts = await loadFonts();
-  const W = 297;
-  const ox = OG_W - 64 - W;
-  const oy = (OG_H - W * 1.85) / 2;
-  const cover = coverSvg(fonts, item, ox, oy, W);
-
-  // cover drop shadow: hard offset print shadow
-  let s = `<rect width="${OG_W}" height="${OG_H}" fill="${color.paper}"/>`;
-  s += `<rect x="${n1(ox + 10)}" y="${n1(oy + 10)}" width="${W}" height="${n1(W * 1.85)}" fill="${color.ink}" fill-opacity="0.16"/>`;
-  s += cover.svg;
-
-  // left column
-  const L = 72;
-  const colW = ox - L - 64;
-  s += `<path d="${textPath(fonts.sans, item.kicker.toUpperCase(), { x: L, y: 96, size: 19, tracking: 0.14 }).d}" fill="${color.accent}"/>`;
-  s += `<rect x="${L}" y="116" width="${colW}" height="2" fill="${color.ink}"/>`;
-  const t = coverTitle(item.title);
-  // scale the cover's fit to the column: same line breaks, bigger type
-  const maxEm = (await import('../../src/tape/titleFit.ts')).textEm;
-  const widest = Math.max(...t.lines.map((l) => maxEm(l)));
-  let fs = Math.min(colW / widest, 190);
-  fs = Math.min(fs, 330 / (t.lines.length * 0.92));
-  const lineH = fs * 0.92;
-  if (process.env.DEBUG_OG) console.log(t.lines, fs, colW, widest);
-  const lastBase = 468;
-  t.lines.forEach((line, i) => {
-    const baseline = lastBase - (t.lines.length - 1 - i) * lineH;
-    s += `<path d="${textPath(fonts.display, line, { x: L - fs * 0.02, y: baseline, size: fs, tracking: TITLE_TRACK }).d}" fill="${color.ink}"/>`;
-  });
-  // the one-line summary, wrapped to the column (two lines at most)
-  const sumOpts = { size: 15, tracking: 0.08 };
-  const fits = (str: string) => textPath(fonts.sans, str, { x: 0, y: 0, ...sumOpts }).width <= colW;
-  const sumLines: string[] = [];
-  for (const word of item.summary.toUpperCase().split(/\s+/)) {
-    const cur = sumLines[sumLines.length - 1];
-    if (cur !== undefined && fits(`${cur} ${word}`)) sumLines[sumLines.length - 1] = `${cur} ${word}`;
-    else sumLines.push(word);
+/** The homepage's photo list, in the globe's order: each item's photo + its numbered extras, then two scenes. */
+function globeSources(items: Item[], portrait: string | null): string[] {
+  const priority = (i: Item) => (i.id === 'about' ? 0 : i.type === 'project' ? 1 : i.type === 'experience' ? 2 : 3);
+  const all = [...items].sort((a, b) => priority(a) - priority(b) || a.order - b.order);
+  const out: string[] = [];
+  for (const it of all) {
+    const p = photoFile(it, portrait);
+    if (p) out.push(p);
+    for (let k = 1; existsSync(join(GALLERY_DIR, `${it.id}-${k}.webp`)); k++) out.push(join(GALLERY_DIR, `${it.id}-${k}.webp`));
   }
-  if (sumLines.length > 2) {
-    let last = sumLines[1];
-    while (last.includes(' ') && !fits(`${last}…`)) last = last.slice(0, last.lastIndexOf(' '));
-    sumLines.splice(1, sumLines.length, `${last}…`);
+  for (const [name, owner] of [['la', 'about'], ['scope', 'makers']]) {
+    const f = join(GALLERY_DIR, `${name}.webp`);
+    if (items.some((i) => i.id === owner) && existsSync(f)) out.push(f);
   }
-  sumLines.forEach((ln, i) => {
-    s += `<path d="${textPath(fonts.sans, ln, { x: L, y: (sumLines.length > 1 ? 508 : 522) + i * 24, ...sumOpts }).d}" fill="${color.inkMuted}"/>`;
-  });
-  s += `<rect x="${L}" y="560" width="${colW}" height="1.5" fill="${color.ink}"/>`;
-  const host = siteUrl.replace(/^https?:\/\//, '').toUpperCase();
-  s += `<path d="${textPath(fonts.sans, 'THE RAHAT KHAN COLLECTION', { x: L, y: 592, size: 14, tracking: 0.16 }).d}" fill="${color.ink}"/>`;
-  s += `<path d="${textPath(fonts.sans, host, { x: L + colW, y: 592, size: 14, tracking: 0.12, anchor: 'end' }).d}" fill="${color.inkMuted}"/>`;
-  void CAP_HEIGHT;
-
-  const base = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${OG_W}" height="${OG_H}">${s}</svg>`);
-  if (process.env.DEBUG_OG) {
-    const { writeFileSync } = await import('node:fs');
-    writeFileSync(process.env.DEBUG_OG + '.svg', base);
-  }
-  const art = await sharp(artFile).resize(cover.art.width, cover.art.height).png().toBuffer();
-  const layers: OverlayOptions[] = [{ input: art, left: cover.art.left, top: cover.art.top }];
-  const grain = await grainTile();
-  if (grain) layers.push({ input: grain, tile: true, blend: 'multiply' });
-  await sharp(base).composite(layers).png({ compressionLevel: 9, palette: false }).toFile(outFile);
+  return out;
 }
 
-/** Homepage OG: logotype + a row of spines. */
-export async function renderSiteOg(items: Item[], site: SiteConfig, publicDir: string, outFile: string): Promise<void> {
-  const fonts = await loadFonts();
-  let s = `<rect width="${OG_W}" height="${OG_H}" fill="${color.paper}"/>`;
-  const L = 72;
-  s += `<path d="${textPath(fonts.sans, 'THE COLLECTION', { x: L, y: 96, size: 19, tracking: 0.14 }).d}" fill="${color.accent}"/>`;
-  s += `<rect x="${L}" y="116" width="470" height="2" fill="${color.ink}"/>`;
-  const name = textPath(fonts.display, site.name, { x: L - 6, y: 330, size: 138, tracking: -0.01 });
-  s += `<path d="${name.d}" fill="${color.accent}"/>`;
-  s += `<path d="${textPath(fonts.sans, site.subtitle.toUpperCase(), { x: L, y: 396, size: 15, tracking: 0.14 }).d}" fill="${color.ink}"/>`;
-  s += `<path d="${textPath(fonts.sans, 'PROJECTS · EXPERIENCE · ME', { x: L, y: 560, size: 14, tracking: 0.16 }).d}" fill="${color.inkMuted}"/>`;
-  s += `<rect x="${L}" y="530" width="470" height="1.5" fill="${color.ink}"/>`;
-
-  // spines, standing on a shelf line, running off the bottom edge of the card
-  const shown = items.slice(0, 6);
-  const sw = 70;
-  const gap = 14;
-  const sh = sw * 6;
-  const total = shown.length * sw + (shown.length - 1) * gap;
-  const x0 = OG_W - 56 - total;
-  const top = OG_H - sh + 70;
-  const layers: OverlayOptions[] = [];
-  for (let i = 0; i < shown.length; i++) {
-    const it = shown[i];
-    const x = x0 + i * (sw + gap);
-    const y = top + (i % 3) * -14;
-    s += `<rect x="${n1(x)}" y="${n1(y)}" width="${sw}" height="${n1(sh)}" rx="3" fill="${it.spineHex}"/>`;
-    const st = spineTitle(it.spineTitle || it.title);
-    const fs = st.fs * sw;
-    const artBottom = y + (SPINE.artTop + SPINE.artH) * sw;
-    s += `<rect x="${n1(x + SPINE.artTop * sw)}" y="${n1(artBottom + sw * 0.05)}" width="${n1(sw * (1 - SPINE.artTop * 2))}" height="1.2" fill="${it.onSpineHex}" fill-opacity="0.55"/>`;
-    const p = textPath(fonts.display, st.text, { x: 0, y: 0, size: fs, tracking: TITLE_TRACK });
-    s += `<g transform="translate(${n1(x + sw / 2 - fs * CAP_HEIGHT * 0.5)} ${n1(artBottom + sw * 0.3)}) rotate(90)"><path d="${p.d}" fill="${it.onSpineHex}"/></g>`;
-    try {
-      const f = join(publicDir, it.spineArt.src.replace(/^\//, ''));
-      const aw = Math.round(sw * (1 - SPINE.artTop * 2));
-      const ah = Math.round(SPINE.artH * sw);
-      layers.push({ input: await sharp(f).resize(aw, ah, { fit: 'cover' }).png().toBuffer(), left: Math.round(x + SPINE.artTop * sw), top: Math.round(y + SPINE.artTop * sw) });
-    } catch {
-      /* art missing: skip */
+/** Tiles of the globe, `size` px square, painted onto (ox, oy). Back to front, faded with depth like the site. */
+async function globe(items: Item[], portrait: string | null, ox: number, oy: number, size: number): Promise<OverlayOptions[]> {
+  const sources = globeSources(items, portrait);
+  if (!sources.length) return [];
+  const tiles = constellation(425);
+  // assign photos so repeats sit on different parts of the sphere (as the site does)
+  const previous = new Map<number, Tile[]>();
+  for (const t of tiles) {
+    const first = Math.floor(t.pick * sources.length);
+    let best = Infinity;
+    for (let j = 0; j < sources.length; j++) {
+      const src = (first + j) % sources.length;
+      let nearest = -1;
+      for (const o of previous.get(src) ?? []) nearest = Math.max(nearest, t.x * o.x + t.y * o.y + t.z * o.z);
+      if (nearest < best) {
+        best = nearest;
+        t.src = src;
+      }
+      if (best < 0.89) break;
     }
+    if (!previous.has(t.src)) previous.set(t.src, []);
+    previous.get(t.src)!.push(t);
   }
-  s += `<rect x="${n1(x0 - 24)}" y="${OG_H - 28}" width="${n1(total + 48)}" height="28" fill="${color.ink}"/>`;
-  const base = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${OG_W}" height="${OG_H}">${s}</svg>`);
-  const grain = await grainTile();
-  const flat = await sharp(base).png().toBuffer();
-  const withArt = layers.length ? await sharp(flat).composite(layers).png().toBuffer() : flat;
-  await sharp(withArt)
-    .composite(grain ? [{ input: grain, tile: true, blend: 'multiply' }] : [])
-    .png({ compressionLevel: 9 })
+  // the opening rotation
+  const yaw = 0.47, pitch = -0.19;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const half = size / 2;
+  const radius = half * 0.79;
+  const unit = radius * 0.073;
+  const placed = tiles.map((t) => {
+    const a = cy * t.x + sy * t.z;
+    const b = cy * t.z - sy * t.x;
+    const z = sp * t.y + cp * b;
+    const y = cp * t.y - sp * b;
+    const depth = z * t.radius;
+    const scale = 1 / (1 - 0.17 * depth);
+    const w = unit * t.size * scale * (1 + 0.23 * depth);
+    return { src: t.src, depth, px: half + radius * a * scale * t.radius, py: half + radius * y * scale * t.radius, w, h: (w * TH) / TW };
+  });
+  placed.sort((p, q) => p.depth - q.depth);
+  const bg = [0x10, 0x0e, 0x10];
+  const overlays: OverlayOptions[] = [];
+  for (const t of placed) {
+    const w = Math.round(t.w);
+    const h = Math.round(t.h);
+    if (w < 2 || h < 2) continue;
+    // fading by depth = mixing toward the paper colour (the background is opaque and flat)
+    const alpha = Math.min(1, 0.84 + 0.48 * t.depth);
+    let img = cropped(sources[t.src], w, h).removeAlpha();
+    if (alpha < 1) img = img.linear([alpha, alpha, alpha], bg.map((c) => c * (1 - alpha)));
+    overlays.push({ input: await img.png().toBuffer(), left: Math.round(ox + t.px - w / 2), top: Math.round(oy + t.py - h / 2) });
+  }
+  return overlays;
+}
+
+async function compose(svg: string, overlays: OverlayOptions[], outFile: string): Promise<void> {
+  const textLayer = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${svg}</svg>`);
+  await sharp({ create: { width: W, height: H, channels: 3, background: PAPER } })
+    .composite([...overlays, { input: textLayer, left: 0, top: 0 }])
+    .jpeg({ quality: 86, mozjpeg: true, chromaSubsampling: '4:4:4' }) // 4:4:4 keeps the thin wine type crisp
     .toFile(outFile);
-  void hexToRgb;
+}
+
+/** The homepage preview: identity on the left, the photo globe on the right. */
+export async function renderSiteOg(items: Item[], site: SiteConfig, portrait: string | null, outFile: string): Promise<void> {
+  const [reg, ital, sans5, sans6] = await Promise.all([displayFont(), displayItalicFont(), manropeFont(500), manropeFont(600)]);
+  const L = 76;
+  let svg = monogram(L, 66, 70, WINE);
+  // the wordmark, as large as fits the left column
+  let size = 128;
+  let wm = wordmark(reg, ital, site.name, L - 4, 0, size);
+  if (wm.width > 520) {
+    size = Math.floor((size * 520) / wm.width);
+    wm = wordmark(reg, ital, site.name, L - 4, 0, size);
+  }
+  const base = 330;
+  svg += wordmark(reg, ital, site.name, L - 4, base, size).svg;
+  // the subtitle, one fact per line (site.json subtitle: "Electrical & Computer Engineering · USC")
+  const lines = ['Electrical & Computer Engineering', 'University of Southern California'];
+  lines.forEach((l, i) => (svg += `<path d="${textPath(sans5, l, { x: L, y: base + 62 + i * 38, size: 26, tracking: 0.005 }).d}" fill="${SUB}"/>`));
+  svg += `<rect x="${L}" y="${H - 104}" width="460" height="1" fill="${RULE}"/>`;
+  svg += `<path d="${textPath(sans6, 'About Me  ·  Projects  ·  Experience', { x: L, y: H - 64, size: 19, tracking: 0.01 }).d}" fill="${MUTED}"/>`;
+  const G = 600; // the globe's square
+  const overlays = await globe(items, portrait, W - G - 18, (H - G) / 2, G);
+  await compose(svg, overlays, outFile);
+}
+
+/** A page's preview: kicker, title and year on the left, its photograph on the right, the wordmark at the foot. */
+export async function renderItemOg(item: Item, photo: string | null, site: SiteConfig, outFile: string): Promise<void> {
+  const [reg, ital, sans5, sans6] = await Promise.all([displayFont(), displayItalicFont(), manropeFont(500), manropeFont(600)]);
+  const L = 76;
+  const textW = photo ? 560 : W - 2 * L;
+  let svg = '';
+  // kicker
+  svg += `<path d="${textPath(sans6, item.kicker.replace(/^TODO:?\s*/, '').toUpperCase(), { x: L, y: 112, size: 18, tracking: 0.12 }).d}" fill="${ACCENT}"/>`;
+  // title: largest size that fits in three lines
+  const title = item.title.replace(/^TODO:?\s*/, '');
+  let size = 92;
+  let lines = wrap(reg, title, size, textW, -0.03);
+  while (lines.length > 3 && size > 52) {
+    size -= 6;
+    lines = wrap(reg, title, size, textW, -0.03);
+  }
+  const lead = size * 1.0;
+  let y = 112 + 28 + size * 0.86;
+  for (const l of lines.slice(0, 3)) {
+    svg += `<path d="${textPath(reg, l, { x: L - 3, y, size, tracking: -0.03 }).d}" fill="${INK}"/>`;
+    y += lead;
+  }
+  // when (projects and experience; the "Me" pages have no dates worth showing)
+  const when = item.type === 'me' ? '' : item.year.replace(/^TODO:?\s*/, '');
+  if (when) svg += `<path d="${textPath(sans5, when, { x: L, y: y + 8, size: 22, tracking: 0.005 }).d}" fill="${MUTED}"/>`;
+  // the foot: monogram + wordmark
+  svg += `<rect x="${L}" y="${H - 104}" width="${Math.min(460, textW)}" height="1" fill="${RULE}"/>`;
+  svg += monogram(L, H - 88, 50, WINE);
+  svg += wordmark(reg, ital, site.name, L + 66, H - 52, 44).svg;
+  const overlays: OverlayOptions[] = [];
+  if (photo) {
+    const pw = 476;
+    const ph = H - 2 * 56;
+    overlays.push({ input: await cropped(photo, pw, ph).removeAlpha().png().toBuffer(), left: W - pw - 56, top: 56 });
+  }
+  await compose(svg, overlays, outFile);
 }

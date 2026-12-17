@@ -27,6 +27,10 @@ function memo(key: string, file: string, axes?: Record<string, number>) {
 export const displayFont = () => memo('display', '@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff');
 export const sansFont = () =>
   memo('sans', '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2', { wght: 600 });
+/** The gallery redesign's faces: Instrument Serif italic (the "Khan" of the wordmark) and Manrope. */
+export const displayItalicFont = () => memo('display-italic', '@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff');
+export const manropeFont = (wght = 500) =>
+  memo(`manrope-${wght}`, '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2', { wght });
 
 export interface TextOpts {
   x: number;

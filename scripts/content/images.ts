@@ -9,12 +9,12 @@ import { dirname, join } from 'node:path';
 import sharp from 'sharp';
 import type { Sharp, WebpOptions } from 'sharp';
 import { color, tape } from '../../src/theme/tokens.ts';
-import type { Item, Motif } from '../../src/types.ts';
-import { MEDIA_DIR, OUT_DIR, PUBLIC_PREFIX, ROOT, CONTENT_DIR } from './paths.ts';
+import type { Item, Motif, SiteConfig } from '../../src/types.ts';
+import { MEDIA_DIR, OUT_DIR, PUBLIC_PREFIX, ROOT } from './paths.ts';
 import { renderMotif, seedOf } from './motifs.ts';
 import { addFrame, artLayers, croppedPhoto, hexToRgb, photoGray, photoLayers, print, svgCoverage, WORK_H, WORK_W, type PhotoCrop } from './riso.ts';
 import { ensureTextures } from './textures.ts';
-import { renderItemOg, renderSiteOg } from './og.ts';
+import { OG_VERSION, photoFile, renderItemOg, renderSiteOg } from './og.ts';
 import { SPINE } from '../../src/tape/titleFit.ts';
 
 export type ItemWithoutImages = Omit<Item, 'cover' | 'spineArt' | 'og' | 'galleryOut'>;
@@ -224,15 +224,7 @@ export async function processItemImages(item: ItemWithoutImages): Promise<Result
     console.log(`  art  ${id} (${src.kind}${src.motif ? ':' + src.motif : ''}) ${Date.now() - t0}ms`);
   }
 
-  const ogFile = outPath('og', `${id}.png`);
-  const site = JSON.parse(readFileSync(join(CONTENT_DIR, 'site.json'), 'utf8'));
-  const ogHash = sha(artHash, item.title, item.spineTitle ?? '', item.kicker, item.summary, item.coverLineText, item.badge, item.year, site.url ?? '');
-  if (!fresh(`og:${id}`, ogHash, [ogFile])) {
-    mkdirSync(dirname(ogFile), { recursive: true });
-    await renderItemOg(item as Item, coverFiles[2], ogFile, site.url ?? '');
-    remember(`og:${id}`, ogHash);
-  }
-
+  // its link-preview image is drawn later, with the others (generateOgImages: it needs the portrait)
   const height = Math.round(800 * COVER_RATIO);
   return {
     cover: {
@@ -242,19 +234,35 @@ export async function processItemImages(item: ItemWithoutImages): Promise<Result
       height,
     },
     spineArt: { src: url('spines', `${id}.webp`), width: SPINE_PX.w, height: SPINE_PX.h },
-    og: url('og', `${id}.png`),
+    og: url('og', `${id}.jpg`),
     galleryOut: await renderGallery(item),
   };
 }
 
-/** Site-level assets (homepage OG). Call once after all items are processed. */
-export async function generateSiteAssets(items: Item[], site: { name: string; subtitle: string }): Promise<void> {
-  const file = outPath('og', 'site.png');
-  const hash = sha(PIPELINE_HASH, site.name, site.subtitle, ...items.map((i) => `${i.id}|${i.title}|${i.spineHex}|${getManifest()[`art:${i.id}`]}`));
-  if (fresh('og:site', hash, [file])) return;
+/**
+ * Link-preview images (Open Graph) for the homepage and every page, in the gallery style (og.ts).
+ * Call once, after the items and the homepage portrait (About's photo) have been built.
+ */
+export async function generateOgImages(items: Item[], site: SiteConfig, portrait: string | null): Promise<void> {
+  const bytes = (f: string | null) => (f && existsSync(f) ? readFileSync(f) : '');
+  const file = outPath('og', 'site.jpg');
   mkdirSync(dirname(file), { recursive: true });
-  await renderSiteOg(items, site as never, join(ROOT, 'public'), file);
-  remember('og:site', hash);
+  // the globe uses every photo, so the homepage preview depends on all of them
+  const photos = [...new Set(items.flatMap((i) => [photoFile(i, portrait)]).filter((f): f is string => !!f))];
+  const siteHash = sha(OG_VERSION, site.name, ...items.map((i) => `${i.id}|${i.type}|${i.order}`), ...photos.map((f) => sha(f, bytes(f))));
+  if (!fresh('og:site', siteHash, [file])) {
+    await renderSiteOg(items, site, portrait, file);
+    remember('og:site', siteHash);
+  }
+  for (const item of items) {
+    const ogFile = outPath('og', `${item.id}.jpg`);
+    const photo = photoFile(item, portrait);
+    const h = sha(OG_VERSION, item.title, item.kicker, item.year, site.name, bytes(photo));
+    if (fresh(`og:${item.id}`, h, [ogFile])) continue;
+    await renderItemOg(item, photo, site, ogFile);
+    remember(`og:${item.id}`, h);
+  }
+  console.log(`og: ${items.length + 1} link previews → public/generated/og`);
 }
 
 void statSync;

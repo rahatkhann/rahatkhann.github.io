@@ -24,8 +24,9 @@ async function test(width, height, phone = false, calm = false) {
   await p.goto('/', { waitUntil: 'networkidle' });
   await shot('home');
   assert.equal(await p.locator('.socials a').count(), 4);
-  assert.equal(await p.locator('.socials a[target="_blank"][rel~="noopener"][rel~="noreferrer"]').count(), 3);
-  assert.equal(await p.locator('.socials a[href^="mailto:"][target], a[data-nav][target]').count(), 0);
+  // every link that leaves the site (email too) opens a new tab; moving around the site never does
+  assert.equal(await p.locator('.socials a[target="_blank"][rel~="noopener"][rel~="noreferrer"]').count(), 4);
+  assert.equal(await p.locator('a[data-nav][target], a[data-next][target]').count(), 0);
   await canvas.focus();
   if (!calm) await p.keyboard.press('Space');
   await p.waitForTimeout(120);

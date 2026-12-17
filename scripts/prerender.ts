@@ -4,7 +4,8 @@
  * 404.html (SPA fallback), sitemap.xml, robots.txt and .nojekyll.
  * "/" is the homepage, written out as real HTML (src/home/render.ts) so it paints before any JS.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Content, HomeData, Item } from '../src/types';
@@ -24,6 +25,17 @@ const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const base = site.url.replace(/\/+$/, '');
 const abs = (p: string) => (/^https?:/.test(p) ? p : base + (p.startsWith('/') ? p : '/' + p));
+/**
+ * "/generated/og/site.jpg" → "/generated/og/site.jpg?v=<content hash>". Link previews (iMessage, Slack, …)
+ * and browsers' tab icons are cached by URL for a long time; a new picture under the same name would
+ * keep showing the old one. The hash changes only when the file does.
+ */
+const versioned = (p: string) => {
+  const f = join(ROOT, 'public', p.replace(/^\//, ''));
+  if (!existsSync(f)) return p;
+  return `${p}?v=${createHash('sha1').update(readFileSync(f)).digest('hex').slice(0, 10)}`;
+};
+const SITE_OG = '/generated/og/site.jpg';
 const trim = (s: string, n = 200) => {
   const t = s.replace(/\s+/g, ' ').trim();
   return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t;
@@ -44,7 +56,7 @@ const pages: Page[] = [
     path: '/',
     title: site.name,
     description: homeDesc,
-    image: abs('/generated/og/site.png'),
+    image: abs(versioned(SITE_OG)),
     type: 'website',
     jsonLd: {
       '@context': 'https://schema.org',
@@ -62,7 +74,7 @@ const pages: Page[] = [
     path: s.type === 'project' ? '/projects/' : '/experience/',
     title: `${s.label} — ${site.name}`,
     description: trim(s.description),
-    image: abs('/generated/og/site.png'),
+    image: abs(versioned(SITE_OG)),
     type: 'website',
   })),
   ...site.shelves.map(
@@ -70,7 +82,7 @@ const pages: Page[] = [
       path: shelfRoute(s.type),
       title: `${s.label} — ${site.name}`,
       description: trim(`${s.label}: ${items.filter((i) => i.type === s.type).map((i) => i.title).join(', ')}. ${s.description}`),
-      image: abs('/generated/og/site.png'),
+      image: abs(versioned(SITE_OG)),
       type: 'website',
     }),
   ),
@@ -79,7 +91,7 @@ const pages: Page[] = [
       path: it.route,
       title: `${it.title} — ${site.name}`,
       description: trim(it.description || it.subtitle),
-      image: abs(it.og || '/generated/og/site.png'),
+      image: abs(versioned(it.og || SITE_OG)),
       type: 'article',
     }),
   ),
@@ -97,6 +109,10 @@ function metaBlock(p: Page): string {
     `<meta property="og:url" content="${esc(url)}" />`,
     `<meta property="og:type" content="${p.type}" />`,
     `<meta property="og:image" content="${esc(p.image)}" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:alt" content="${esc(p.title)}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
   ];
   if (p.jsonLd) lines.push(`<script type="application/ld+json">${JSON.stringify(p.jsonLd).replace(/</g, '\\u003c')}</script>`);
   return lines.join('\n    ');
@@ -130,8 +146,11 @@ function noscript(p: Page): string {
     </noscript>`;
 }
 
+/** The page shell with versioned icon URLs (see versioned()). */
+const shell = template.replace(/(href=")(\/generated\/icons\/[^"?]+)(")/g, (_m, a: string, href: string, b: string) => a + versioned(href) + b);
+
 function render(p: Page, opts: { home?: boolean } = {}): string {
-  let html = template.replace(/<!-- meta:start[\s\S]*?<!-- meta:end -->/, `<!-- meta:start -->\n    ${metaBlock(p)}\n    <!-- meta:end -->`);
+  let html = shell.replace(/<!-- meta:start[\s\S]*?<!-- meta:end -->/, `<!-- meta:start -->\n    ${metaBlock(p)}\n    <!-- meta:end -->`);
   for (const marker of ['<!-- prerender:noscript -->', '<!-- prerender:home -->', '<div id="home" class="home" hidden>', '<html lang="en">'])
     if (!html.includes(marker)) throw new Error(`prerender: "${marker}" missing from dist/index.html`);
   if (opts.home) {

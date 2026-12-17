@@ -6,7 +6,7 @@ import { marked } from 'marked';
 import { tape, art, onTape } from '../../src/theme/tokens.ts';
 import { itemRoute, BADGE, COVER_LINE } from '../../src/routes.ts';
 import type { Item, ItemFrontmatter, SiteConfig, Links, Content, ObjectFormat, ObjectGeom, ShelfConfig } from '../../src/types.ts';
-import { processItemImages, generateSiteAssets } from './images.ts';
+import { processItemImages, generateOgImages } from './images.ts';
 import { ROOT, CONTENT_DIR } from './paths.ts';
 import { generateIcons } from './icons.ts';
 import { readNotes, readRoom } from './room.ts';
@@ -135,10 +135,12 @@ export async function build() {
   }
   items.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 
-  await generateSiteAssets(items, site);
   await generateIcons();
   const portrait = await buildHome(site, links, items, room);
   if (!portrait.placeholder) site.portrait = { src: portrait.src, srcset: portrait.srcset, w: portrait.w, h: portrait.h, alt: portrait.alt };
+  // link previews last: About's uses the cropped portrait
+  const portraitFile = portrait.placeholder ? null : join(ROOT, 'public', portrait.src.replace(/^\//, ''));
+  await generateOgImages(items, site, portraitFile);
   const out: Content = { site, links, room, notes, items };
   mkdirSync(join(ROOT, 'src/generated'), { recursive: true });
   writeFileSync(join(ROOT, 'src/generated/content.json'), JSON.stringify(out, null, 2));
