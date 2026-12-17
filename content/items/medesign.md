@@ -3,7 +3,7 @@ id: medesign
 type: experience
 title: USC MEDesign
 spineTitle: MEDesign
-summary: "Designing a medical device with a team, starting from real clinician needs."
+summary: "Lead electrical engineer on a team building medical devices from real clinician needs."
 org: "USC MEDesign"
 role: "Design Team Engineer"
 start: "Fall 2026"
@@ -11,16 +11,16 @@ end: ""                                    # empty = Present
 year: "Fall 2026 – Present"
 kicker: "Experience · Design Team Engineer"
 meta: ["Fall 2026 – Present", "USC MEDesign", "Design Team Engineer"]
-description: "On a USC MEDesign team, I interview clinicians to find unmet clinical needs, then help develop a device to address them."
+description: "I’m the lead electrical engineer on an interdisciplinary USC MEDesign team. We interview clinicians to find the daily problems they face, then design medical devices to solve them. We’re currently developing UroTrack."
 spineColor: burgundy
 accentColor: ochre
 alt: "Engraved illustration for USC MEDesign"
 motif: document
-order: 1
+order: 2
 ---
 
 ## What we do
-The team interviews clinicians to identify unmet needs and turns them into a working medical device.
+An interdisciplinary team that interviews clinicians to identify the daily problems they face, then designs medical devices to address them.
 
 ## My work
-I lead the electrical design of our project, the [postoperative drain-output monitor](/projects/drain-monitor).
+I’m the team’s lead electrical engineer. We’re currently developing [UroTrack](/projects/urotrack), an automated urine output monitor.

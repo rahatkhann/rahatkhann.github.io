@@ -3,7 +3,12 @@
   "nameAlt": "",
   "subtitle": "Electrical & Computer Engineering · USC",
   "photo": "portrait.jpg",
-  "photoCrop": [0.263, 0.337, 0.533, 0.5],
+  "photoCrop": [
+    0.263,
+    0.337,
+    0.533,
+    0.5
+  ],
   "photoAlt": "Rahat Khan in a dark suit under the arches of a brick colonnade",
   "headline": "Hello, friend. I’m Rahat.",
   "bio": [
@@ -30,10 +35,10 @@
     }
   ],
   "location": "Los Angeles, CA",
-  "currently": "Wiring up a load cell for the drain monitor and tuning ARTEMIS’s ballistics model.",
+  "currently": "Designing UroTrack’s PCB in KiCad, tuning ARTEMIS’s ballistics model, and digging into how LLM servers use GPU memory.",
   "sayHiHeading": "Say hi",
   "sayHi": "Whether it’s an internship, a research opportunity, a project idea, or just a good chai recommendation, my inbox is open. Email is the best way to reach me, and I usually reply within a day or two.",
-  "seoDescription": "Rahat Khan is an Electrical and Computer Engineering student at USC who builds hardware: sensors, circuits, microcontrollers, and the code that ties them together. Projects, experience, and an interactive room.",
+  "seoDescription": "Rahat Khan is an Electrical and Computer Engineering student at USC who builds hardware: sensors, circuits, microcontrollers, and the code that ties them together. Projects, experience, research, and a bookshelf of everything.",
   "url": "https://rahatkhann.github.io",
   "year": 2026,
   "startShelf": "project",
@@ -55,12 +60,6 @@
       "label": "Experience",
       "format": "journal",
       "description": "Teams I’ve built with and people I’ve taught."
-    },
-    {
-      "type": "vlog",
-      "label": "Vlogs",
-      "format": "vhs",
-      "description": "Life, builds and everything in between. First tapes coming soon."
     }
   ]
 }

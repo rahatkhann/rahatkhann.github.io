@@ -19,12 +19,4 @@ export const ICONS = {
 export const handArrow = (cls: string) =>
   `<svg class="hm-arrow ${cls}" viewBox="0 0 90 48" aria-hidden="true" focusable="false"><path class="hm-arrow__line" pathLength="1" d="M4 40c10-20 26-30 44-31 12-1 22 3 32 9"/><path class="hm-arrow__head" pathLength="1" d="M70 8.5l10.5 9.6-13.7 3.3"/></svg>`;
 
-/** A small engraved record (grooves by fine rings, burgundy label). */
-export const RECORD = `<svg class="hm-record__disc" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-  <circle cx="32" cy="32" r="30.5" fill="var(--c-ink)"/>
-  <g fill="none" stroke="#6b605a" stroke-width=".5">${[27, 24.5, 22, 19.5, 17].map((r) => `<circle cx="32" cy="32" r="${r}"/>`).join('')}</g>
-  <path d="M14 20a22 22 0 0 1 12-9" fill="none" stroke="#efe5d0" stroke-width=".9" stroke-linecap="round" opacity=".55"/>
-  <circle cx="32" cy="32" r="10" fill="var(--c-accent)"/>
-  <circle cx="32" cy="32" r="8.6" fill="none" stroke="#f4eddd" stroke-width=".4" opacity=".6"/>
-  <circle cx="32" cy="32" r="1.6" fill="var(--c-paper)"/>
-</svg>`;
+

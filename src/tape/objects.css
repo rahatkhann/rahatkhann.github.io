@@ -194,8 +194,8 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: url('/generated/textures/paper-grain.webp') 0 0 / 128px 128px;
-  mix-blend-mode: multiply;
+  /* translucent grain, normal blend (looks like the old multiply; see textures.ts paperGrainAlpha) */
+  background: url('/generated/textures/paper-grain-a.webp') 0 0 / 128px 128px;
   pointer-events: none;
   z-index: 4;
 }
@@ -339,8 +339,8 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: url('/generated/textures/paper-grain.webp') 0 0 / 128px 128px;
-  mix-blend-mode: multiply;
+  /* translucent grain, normal blend (looks like the old multiply; see textures.ts paperGrainAlpha) */
+  background: url('/generated/textures/paper-grain-a.webp') 0 0 / 128px 128px;
   pointer-events: none;
 }
 .jr-plate--spine {
@@ -432,8 +432,8 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: url('/generated/textures/paper-grain.webp') 0 0 / 128px 128px;
-  mix-blend-mode: multiply;
+  /* translucent grain, normal blend (looks like the old multiply; see textures.ts paperGrainAlpha) */
+  background: url('/generated/textures/paper-grain-a.webp') 0 0 / 128px 128px;
   pointer-events: none;
   z-index: 4;
 }

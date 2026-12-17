@@ -29,7 +29,10 @@ export function prepareReveal(view: DetailView, mode: RevealMode) {
           titleSplit.restore();
           descSplit.restore();
           tear?.destroy();
-          gsap.set([view.figure, ...preText, ...midText, ...postText], { clearProps: 'all' });
+          // only what the reveal animated: clearProps 'all' also wiped the figure's inline --aspect,
+          // so book-shaped covers snapped to the tape shape the moment the reveal finished
+          gsap.set(view.figure, { clearProps: 'opacity' });
+          gsap.set([...preText, ...midText, ...postText], { clearProps: 'opacity,transform' });
         },
       });
       if (tear) tl.add(tear.tween.play(0), 0);

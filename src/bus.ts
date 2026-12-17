@@ -1,6 +1,7 @@
 /** Tiny typed event bus. All cross-module communication goes through here. */
 import type { CursorState, Filter, ItemType } from './types';
 
+// 'room' and the room:* events belong to the retired room (src/room), kept so its code still compiles.
 export type View = 'home' | 'room' | 'shelf' | 'detail';
 /** Navigation requests. `item` opens that item's detail page (from anywhere, with its shelf behind). */
 export type NavTarget = { to: 'home' } | { to: 'room' } | { to: 'shelf'; type: ItemType; select?: string } | { to: 'item'; id: string };

@@ -590,7 +590,7 @@ html.is-loading * {
 /* ---------- little widgets ---------- */
 .hm-widgets {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 40rem);
   gap: clamp(20px, 3vw, 40px);
   margin-top: clamp(80px, 9vw, 120px);
 }
@@ -624,58 +624,6 @@ html.is-loading * {
   margin: 0;
   font-size: 17px;
   line-height: 1.5;
-}
-.hm-record {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  text-align: left;
-}
-.hm-record__disc {
-  width: 64px;
-  height: 64px;
-  flex: none;
-  animation: hm-spin 2.4s linear infinite;
-  animation-play-state: paused;
-  filter: drop-shadow(0 4px 6px rgba(26, 20, 18, 0.25));
-}
-.hm-record.is-playing .hm-record__disc {
-  animation-play-state: running;
-}
-@keyframes hm-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.hm-record__text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.hm-record__title {
-  font-family: var(--font-display);
-  font-size: 26px;
-  line-height: 1.05;
-}
-.hm-record__hint {
-  color: var(--c-ink-muted);
-}
-.hm-record:hover .hm-record__title {
-  color: var(--c-accent);
-}
-.hm-note--record {
-  position: absolute;
-  left: 150px;
-  bottom: -46px;
-  flex-direction: row-reverse;
-  align-items: flex-end;
-}
-.hm-arrow--record {
-  /* curls up and back toward the record */
-  transform: scaleX(-1) rotate(-18deg);
-  width: 64px;
-  height: 36px;
-  margin-top: -18px;
 }
 
 /* ---------- footer / contact ---------- */
@@ -754,6 +702,16 @@ html.is-loading * {
 .hm-iconlink:focus-visible::after {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+/* the last tooltip opens leftward, so it never pushes past the page edge on a narrow window */
+.hm-icons li:last-child .hm-iconlink::after {
+  left: auto;
+  right: 0;
+  transform: translate(0, 4px);
+}
+.hm-icons li:last-child .hm-iconlink:hover::after,
+.hm-icons li:last-child .hm-iconlink:focus-visible::after {
+  transform: translate(0, 0);
 }
 .hm-foot__bottom {
   display: flex;
@@ -946,12 +904,6 @@ html.is-loading * {
     grid-template-columns: minmax(0, 1fr);
     gap: 36px;
   }
-  .hm-note--record {
-    left: auto;
-    right: 0;
-    top: 40px;
-    bottom: auto;
-  }
 
   .hm-foot {
     padding-top: 48px;
@@ -974,7 +926,4 @@ html.is-loading * {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hm-record__disc {
-    animation: none;
-  }
 }

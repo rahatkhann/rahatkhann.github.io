@@ -1,6 +1,6 @@
 /**
- * Boot. The homepage ("/") is this small entry chunk: it never loads the room. Everything else
- * (the room, shelves, detail pages) is the app chunk, loaded on demand (src/app.ts).
+ * Boot. The homepage ("/") is this small entry chunk. Everything else (the bookcase and detail
+ * pages) is the app chunk, loaded on demand (src/app.ts).
  */
 import './theme/tokens.css';
 import './styles/fonts.css';
@@ -17,5 +17,5 @@ if (route.name === 'home' || route.name === 'notfound') {
   // a deep link served the homepage document (SPA fallback): keep the homepage out of the way
   document.getElementById('home')!.hidden = true;
   delete document.documentElement.dataset.view;
-  void loadApp().then((app) => app.start({ intro: route.name === 'room' }));
+  void loadApp().then((app) => app.start());
 }

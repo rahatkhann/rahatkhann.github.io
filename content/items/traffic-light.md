@@ -14,7 +14,7 @@ accentColor: vermilion
 photo: traffic-light.jpg                   # TODO photo: drop traffic-light.jpg into content/media/ (until then: the engraved illustration)
 alt: "The Arduino traffic light controller"
 motif: chip
-order: 3
+order: 4
 featured: true
 ---
 

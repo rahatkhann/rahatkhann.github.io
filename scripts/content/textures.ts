@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import { OUT_DIR } from './paths.ts';
 
 export const TEXTURE_DIR = join(OUT_DIR, 'textures');
-export const TEXTURE_FILES = ['paper-grain.webp', 'spine-wear.webp', 'cover-wear.webp', 'cloth.webp'];
+export const TEXTURE_FILES = ['paper-grain.webp', 'paper-grain-a.webp', 'spine-wear.webp', 'cover-wear.webp', 'cloth.webp'];
 
 function hash(x: number, y: number, s: number): number {
   let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1274126177);
@@ -90,6 +90,32 @@ async function paperGrain(): Promise<Buffer> {
   return sharp(buf, { raw: { width: N, height: N, channels: 3 } }).webp({ quality: 86, effort: 6 }).toBuffer();
 }
 
+/**
+ * The same grain as a translucent layer for normal blending: a warm dark tint whose alpha reproduces
+ * the multiply darkening of paperGrain() to within ~1% (R, G, B darken by about 0.55 : 0.68 : 1).
+ * The faces use this instead of mix-blend-mode: multiply, which made Chrome give every grain layer its
+ * own blended render surface: slow to raster on the 3D flip card and when a detail page opens.
+ */
+async function paperGrainAlpha(): Promise<Buffer> {
+  const N = 256;
+  const buf = Buffer.alloc(N * N * 4);
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const fine = hash(x, y, 11);
+      const fibre = pnoise(x, y, 3, N, 21);
+      const mott = pnoise(x, y, 64, N, 31);
+      const mid = pnoise(x, y, 16, N, 41);
+      let v = 249 - 4 * (1 - mott) - 3 * (1 - mid) - 8 * Math.max(0, fibre - 0.5) - 5 * (1 - fine) * fibre;
+      v = Math.max(214, Math.min(255, v));
+      const i = (y * N + x) * 4;
+      buf[i] = 115;
+      buf[i + 1] = 81;
+      buf[i + 2] = 0;
+      buf[i + 3] = Math.round(255 * (1 - (v - 5) / 255));
+    }
+  return sharp(buf, { raw: { width: N, height: N, channels: 4 } }).webp({ quality: 86, alphaQuality: 100, effort: 6 }).toBuffer();
+}
+
 /** RGBA wear layer: light scuffed edges (paper showing through), faint dark smudges. */
 async function wearLayer(w: number, h: number, o: { seed: number; edge: number; corner: number; smudge: number; scuffs: number; crease?: boolean }): Promise<Buffer> {
   const buf = Buffer.alloc(w * h * 4);
@@ -165,6 +191,7 @@ export function ensureTextures(version: string): Promise<void> {
     const { writeFileSync, readdirSync, unlinkSync } = await import('node:fs');
     for (const f of readdirSync(TEXTURE_DIR)) if (f.startsWith('.v-')) unlinkSync(join(TEXTURE_DIR, f));
     writeFileSync(join(TEXTURE_DIR, 'paper-grain.webp'), await paperGrain());
+    writeFileSync(join(TEXTURE_DIR, 'paper-grain-a.webp'), await paperGrainAlpha());
     writeFileSync(join(TEXTURE_DIR, 'cloth.webp'), await clothWeave());
     writeFileSync(join(TEXTURE_DIR, 'spine-wear.webp'), await wearLayer(192, 1152, { seed: 3, edge: 5, corner: 22, smudge: 1, scuffs: 46, crease: true }));
     writeFileSync(join(TEXTURE_DIR, 'cover-wear.webp'), await wearLayer(296, 548, { seed: 8, edge: 4, corner: 20, smudge: 0, scuffs: 38 }));

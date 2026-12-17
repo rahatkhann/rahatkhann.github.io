@@ -11,13 +11,16 @@ end: ""                                    # empty = Present
 year: "Fall 2026 – Present"
 kicker: "Experience · Design Team Engineer"
 meta: ["Fall 2026 – Present", "USC MAKERS", "Design Team Engineer"]
-description: "On a USC MAKERS hardware design team, I research, design, and build an electronics project, from initial concept through prototyping."
+description: "On a USC MAKERS hardware design team, I research, design, and build electronics projects from initial concept through working prototype. We’re currently developing ARTEMIS, where I focus on sensor integration, embedded processing, and Python simulation."
 spineColor: navy
 accentColor: vermilion
 alt: "Engraved illustration for USC MAKERS"
 motif: antenna
-order: 2
+order: 3
 ---
 
 ## What we do
-A hardware team that takes an electronics project from research and concept through design and prototyping.
+A student hardware design team that takes electronics projects from research and concept through a working prototype.
+
+## My work
+We’re currently developing [ARTEMIS](/projects/artemis), an aim-assist bow. I focus on sensor integration, embedded processing, and the Python simulation.

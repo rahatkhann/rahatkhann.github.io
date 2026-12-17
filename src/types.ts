@@ -312,12 +312,10 @@ export interface HomeData {
   experience: HomeRow[];
   featured: HomeRow[];
   projects: HomeRow[];
-  vlogs: HomeRow[];
   resumeRoute: string | null;
-  shelves: { experience: string; project: string; vlog: string };
-  /** Music track titles (the room's player), for "Last played". */
-  tracks: string[];
-  art: { door: string };
+  /** Shelf URLs; `start` = site.json startShelf (the bookshelf card). */
+  shelves: { experience: string; project: string; start: string };
+  art: { shelf: string };
 }
 
 /** Defaults the room state needs at boot (kept out of content.json so the homepage never loads it). */

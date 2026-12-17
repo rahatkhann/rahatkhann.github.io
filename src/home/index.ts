@@ -1,6 +1,6 @@
 /**
  * The homepage ("/"): a plain, readable portfolio page in the site's print style. It lives in the
- * entry chunk and never loads the room: anything that leaves it (the door, a row, a shelf link) loads
+ * entry chunk: anything that leaves it (the bookshelf card, a row, a shelf link) loads
  * the app chunk on demand, prefetched on hover/focus intent.
  *
  * Markup: pre-rendered into #home by scripts/prerender.ts (or rendered here from home.json when it
@@ -9,16 +9,13 @@
 import data from '../generated/home.json';
 import type { HomeData } from '../types';
 import { parsePath } from '../routes';
-import { bus, type NavTarget } from '../bus';
+import type { NavTarget } from '../bus';
 import { reducedMotion } from '../motion';
 import { loadApp } from '../app-loader';
-import { roomState } from '../room/state';
-import { audio } from '../audio';
 import { mountSoundToggle } from '../audio/toggle';
 import { renderHome } from './render';
 import { greeting } from './greeting';
 import { initPreviews } from './preview';
-import { setDoorOrigin } from '../door-origin';
 import '../frame/rk.css';
 import './home.css';
 
@@ -36,8 +33,8 @@ async function go(t: NavTarget): Promise<void> {
   html.classList.add('is-loading');
   try {
     const app = await loadApp();
-    // the door covers the page itself; anything else: a short fade so the swap isn't a jump cut
-    if (t.to !== 'room' && root && !reducedMotion()) await root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'forwards' }).finished;
+    // a short fade so the swap isn't a jump cut
+    if (root && !reducedMotion()) await root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'forwards' }).finished;
     await app.go(t);
   } finally {
     leaving = false;
@@ -50,7 +47,6 @@ const prefetch = () => void loadApp();
 /** An app path → a navigation request (null = not an app route). */
 function targetOf(path: string): NavTarget | null {
   const r = parsePath(path);
-  if (r.name === 'room') return { to: 'room' };
   if (r.name === 'shelf') return { to: 'shelf', type: r.type };
   if (r.name === 'item') return { to: 'item', id: r.id };
   return null;
@@ -80,19 +76,16 @@ function attach(el: HTMLElement): void {
       target.focus({ preventScroll: true });
       return;
     }
-    if (!a.hasAttribute('data-enter') && !a.hasAttribute('data-internal')) return;
-    const t = a.hasAttribute('data-enter') ? ({ to: 'room' } as NavTarget) : targetOf(new URL(a.href).pathname);
+    if (!a.hasAttribute('data-internal')) return;
+    const t = targetOf(new URL(a.href).pathname);
     if (!t) return;
     e.preventDefault();
     setMenu(false);
-    // from the card: the door grows out of its little illustration
-    const art = a.querySelector<HTMLElement>('.hm-doorcard__art');
-    setDoorOrigin(art ? art.getBoundingClientRect() : null);
     void go(t);
   });
 
-  // prefetch the app on intent: the enter buttons, and any section with links into it
-  el.querySelectorAll<HTMLElement>('[data-enter], .hm-table, .hm-feats, .hm-widgets, .hm-more').forEach((n) => {
+  // prefetch the app on intent: the bookshelf links, and any section with links into it
+  el.querySelectorAll<HTMLElement>('.hm-enterbtn, .hm-doorcard, .hm-table, .hm-feats, .hm-widgets, .hm-more').forEach((n) => {
     n.addEventListener('pointerenter', prefetch, { once: true });
     n.addEventListener('focusin', prefetch, { once: true });
   });
@@ -113,11 +106,7 @@ function attach(el: HTMLElement): void {
     }
   });
 
-  // footer: the room guide lives in the room; "List all" is the app's index dialog
-  el.querySelector('[data-guide]')?.addEventListener('click', async () => {
-    await go({ to: 'room' });
-    bus.emit('guide:open', {});
-  });
+  // footer: "List all" is the app's index dialog
   el.querySelector('[data-listall]')?.addEventListener('click', async () => {
     html.classList.add('is-loading');
     const app = await loadApp();
@@ -125,39 +114,8 @@ function attach(el: HTMLElement): void {
     app.openOverlay('index:open');
   });
 
-  initRecord(el);
   initNotes(el);
   initPreviews(el);
-}
-
-/** "Last played": the room's music player, shared state. Click = play/pause; the record spins while playing. */
-function initRecord(el: HTMLElement): void {
-  const btn = el.querySelector<HTMLButtonElement>('[data-record]');
-  if (!btn) return;
-  const title = btn.querySelector<HTMLElement>('[data-track]')!;
-  const hint = btn.querySelector<HTMLElement>('[data-record-hint]')!;
-  const label = el.querySelector<HTMLElement>('[data-music-label]');
-  const sync = () => {
-    const s = roomState.get();
-    const n = d.tracks.length || 1;
-    const name = d.tracks[((s.track % n) + n) % n] ?? '';
-    title.textContent = name;
-    btn.classList.toggle('is-playing', s.musicPlaying);
-    btn.setAttribute('aria-pressed', String(s.musicPlaying));
-    btn.setAttribute('aria-label', `${s.musicPlaying ? 'Pause' : 'Play'} music: ${name}`);
-    hint.textContent = s.musicPlaying ? 'Pause' : 'Play';
-    if (label) label.textContent = s.musicPlaying ? 'Now playing' : 'Last played';
-  };
-  roomState.on('musicPlaying', sync);
-  roomState.on('track', sync);
-  sync();
-  btn.addEventListener('click', async () => {
-    if (roomState.get().musicPlaying) return roomState.set({ musicPlaying: false });
-    if (!roomState.get().sound) audio.setEnabled(true); // pressing play turns the sound on
-    const m = await import('../audio/music');
-    m.initMusic();
-    roomState.set({ musicPlaying: true });
-  });
 }
 
 /** Handwritten notes draw their arrows in when they scroll into view. */

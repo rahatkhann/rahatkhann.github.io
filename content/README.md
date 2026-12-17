@@ -41,7 +41,8 @@ Put a normal JPG/PNG in `content/media/` and set `photo:`. The build turns it in
 | File | Where it shows |
 |---|---|
 | `artemis.jpg` | ARTEMIS |
-| `drain-monitor.jpg` | Postoperative Drain-Output Monitor |
+| `urotrack.jpg` | UroTrack: Automated Urine Output Monitor |
+| `steering-wheel.jpg` | Steering Wheel Game Controller |
 | `traffic-light.jpg` | Arduino Traffic Light Controller |
 | `reflex-game.jpg` | Arduino Reflex LED Game |
 
@@ -55,10 +56,10 @@ photoCrop: [0.263, 0.337, 0.533, 0.5]   # portrait.jpg: face and shoulders, cent
 
 For **vlogs**, just set `youtubeUrl:`. If there's no `photo`, the YouTube thumbnail becomes the cover, and the detail page embeds the video. The embed only loads YouTube after the visitor clicks play.
 
-**The first vlog.** `coming-soon.md` is a `placeholder`: it stands on the shelf (and the homepage says "First vlogs coming soon. Stay tuned.") until any other vlog file exists, then it hides itself. The TV shows only static and the test pattern until a vlog has a `youtubeUrl`; each such vlog becomes a channel.
+**Vlogs are switched off (2026-12-16).** There's no Vlogs shelf, homepage section or widget any more. To bring them back, add the `vlog` shelf to `site.json → shelves` and put vlog files back in `items/`; the homepage section would need re-adding in `src/home/render.ts`.
 
 ## 4. Write the long version (optional)
-Everything below the closing `---` is Markdown. It appears below the fold on the detail page. Each `## Heading` becomes its own section, with the heading in the left column (the editorial layout); text before the first heading goes under "Notes". Links to other pages work: `[the drain monitor](/projects/drain-monitor)`.
+Everything below the closing `---` is Markdown. It appears below the fold on the detail page. Each `## Heading` becomes its own section, with the heading in the left column (the editorial layout); text before the first heading goes under "Notes". Links to other pages work: `[UroTrack](/projects/urotrack)`.
 
 ## 5. Preview
 ```powershell
@@ -94,10 +95,9 @@ Text fields allow inline links: `[text](https://…)`, `[text](/projects/my-robo
   - `featured: true` puts a project in the big "Things I've built" list (max 3, by `order`). The rest go under "More projects": `title`, `summary` (the one-liner), and `context` + `year` on the right (e.g. `context: "Course project"`).
   - Featured projects show their cover, `summary`, `tags` and links (`primaryLink`, `secondaryLinks`).
   - `featured` also picks which tape is selected first on the shelf.
-- **Vlogs**: `title`, `summary` and `year`. The newest vlog (highest year) fills the LATEST VLOG widget. While only the `coming-soon.md` placeholder exists, the section shows "First vlogs coming soon. Stay tuned." and the widget says "Coming soon".
 
 ## Hover previews (homepage rows)
-On a computer, hovering a row in Experience, More projects or Vlogs floats a small "printed photo" next to the cursor. To choose what it shows, add `preview:` to the item:
+On a computer, hovering a row in Experience or More projects floats a small "printed photo" next to the cursor. To choose what it shows, add `preview:` to the item:
 
 ```yaml
 preview: robot-demo.gif        # or robot.jpg / robot.png / robot.webp / robot-loop.mp4 / robot-loop.webm
@@ -119,15 +119,17 @@ In `site.json`, `shelves` lists the shelf levels top to bottom, and `startShelf`
 "shelves": [
   { "type": "me",         "label": "Me",         "format": "mixed",     "description": "One short line." },
   { "type": "project",    "label": "Projects",   "format": "hardcover", "description": "One short line." },
-  { "type": "experience", "label": "Experience", "format": "journal",   "description": "One short line." },
-  { "type": "vlog",       "label": "Vlogs",      "format": "vhs",       "description": "One short line." }
+  { "type": "experience", "label": "Experience", "format": "journal",   "description": "One short line." }
 ]
 ```
 Reorder the list to reorder the bookcase. `format` is the physical object every item on that shelf becomes: `vhs`, `hardcover`, `journal`, or `mixed`. On a `mixed` shelf each item picks its own with `format:` in its frontmatter (`hardcover`, `folio`, `postcard`, `journal` or `vhs`; default `hardcover`). Books get slightly different heights and thicknesses automatically, so a row reads as real books.
 
 A shelf loops infinitely only when it has enough items to fill the screen; otherwise its items sit once, centered.
 
-## The room ("/room")
+## The room (retired)
+
+**Not on the site any more (2026-12-16).** The homepage leads to the bookshelf instead. The room's code (`src/room/`, `src/welcome/`) and `room.json` are kept so it can come back, but nothing loads them and `/room` lands on the homepage. The notes below describe how it worked.
+
 `room.json` sets what is in the room. `objects` turns any object on or off (`"on": false`), sets its hover tag (`"label"`, 1–2 words) and its one-sentence Room guide line (`"note"`). The objects are:
 
 - **Wall:** `pendant` (main light), `flag` (my crew, under the pendant), `window` (weather), `curtain`, `clock`, `pennant` (USC), `calendar` (today's date; books a meeting once `links.json → booking` is set), `corkboard` (pin a note), `jersey`, `bdflag` (Bangladesh, beside the jersey).

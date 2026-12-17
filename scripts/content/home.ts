@@ -9,7 +9,7 @@ import sharp from 'sharp';
 import type { HomeData, HomeRow, Item, Links, PreviewMedia, RoomConfig, RoomDefaults, SiteConfig } from '../../src/types.ts';
 import { shelfRoute } from '../../src/routes.ts';
 import { defs } from '../../src/room/art/defs.ts';
-import { INK, L, PAPER, R, SPOT, fill, hatch, ink, mix, n, poly } from '../../src/room/art/kit.ts';
+import { L, PAPER, R, SPOT, colorOf, fill, hatch, ink, mix, muted, poly } from '../../src/room/art/kit.ts';
 import { MEDIA_DIR, OUT_DIR, PUBLIC_PREFIX, ROOT } from './paths.ts';
 import { croppedPhoto } from './riso.ts';
 
@@ -142,59 +142,72 @@ async function thumbOf(item: Item): Promise<string> {
 const svgDoc = (vb: string, inner: string, label: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" role="img" aria-label="${esc(label)}">${defs()}${inner}</svg>`;
 
-/** The room's door, slightly ajar, warm ochre light spilling out across the floor. */
-function doorAjar(): string {
+/** The bookcase card: two shelves of spines (hardcovers, journals, a VHS tape) in the print style. */
+function bookshelfArt(): string {
   const W = 360, H = 300;
-  const ox = 132, oy = 34, ow = 112, oh = 214; // the opening
-  const floorY = oy + oh; // 248
-  // the leaf swings inward on its left hinge: a trapezoid, free edge further away (shorter, nearer the hinge)
-  const fx = ox + 70; // free edge x
-  const leafTop = (u: number) => oy + u * 9;
-  const leafBot = (u: number) => floorY - u * 6;
-  const P = (u: number, v: number) => [ox + u * (fx - ox), leafTop(u) + v * (leafBot(u) - leafTop(u))];
-  const quad = (u0: number, v0: number, u1: number, v1: number) => poly(...P(u0, v0), ...P(u1, v0), ...P(u1, v1), ...P(u0, v1));
-  const leaf = quad(0, 0, 1, 1);
-  const gap = R(fx, oy, ox + ow - fx, oh);
-  const wedge = poly(fx + 2, floorY, ox + ow, floorY, ox + ow + 64, H, fx - 26, H);
-  const casing = R(ox - 14, oy - 14, ow + 28, oh + 14);
-  const cap = R(ox - 22, oy - 26, ow + 44, 12);
-  const glowRays = L(fx + 6, oy + 30, fx + 30, oy + 30) + L(fx + 6, oy + 70, fx + 34, oy + 70);
-
-  const colour =
-    fill(R(0, 0, W, floorY - 18), mix(SPOT.burgundyTint, PAPER, 0.72)) +
-    fill(casing + cap, SPOT.burgundyTint) +
-    fill(R(0, floorY - 18, ox - 14, 18) + R(ox + ow + 14, floorY - 18, W, 18), SPOT.ochreTint) +
-    fill(R(0, floorY, W, H - floorY), SPOT.ochreLight) +
-    fill(R(ox, oy, ow, oh), SPOT.ochre) + // the lit room behind
-    fill(gap, mix(SPOT.ochre, PAPER, 0.55)) +
-    fill(wedge, mix(SPOT.ochre, PAPER, 0.25)) +
-    fill(leaf, SPOT.ochreTint);
-
-  let panels = '';
-  for (const [v0, v1] of [[0.05, 0.25], [0.3, 0.55], [0.6, 0.95]] as const)
-    for (const [u0, u1] of [[0.12, 0.46], [0.54, 0.88]] as const) panels += ink(quad(u0, v0, u1, v1), 0.8) + ink(quad(u0 + 0.05, v0 + 0.02, u1 - 0.05, v1 - 0.02), 0.45);
-  const [kx, ky] = P(0.9, 0.55);
-  let planks = '';
-  for (let i = -2; i < 12; i++) planks += L(i * 36, floorY, i * 36 - 24, H);
-
-  const inkL =
-    hatch(R(0, 0, W, floorY - 18), 'wall') +
-    hatch(leaf, 'h45d', 'opacity=".75"') + // the leaf faces away from the light
-    hatch(quad(0, 0, 0.1, 1), 'h45d') +
-    panels +
-    ink(leaf, 1.3) +
-    `<circle cx="${n(kx)}" cy="${n(ky)}" r="4" fill="${mix(SPOT.ochre, PAPER, 0.3)}" stroke="${INK}" stroke-width=".9"/>` +
-    hatch(R(ox, oy, 10, oh), 'h45d', 'opacity=".5"') +
-    ink(glowRays, 0.5, 'opacity=".45"') +
-    hatch(casing, 'h45', 'opacity=".5"') +
-    ink(casing, 1.4) +
-    ink(R(ox, oy, ow, oh), 1) +
-    ink(cap, 1.2) +
-    ink(R(0, floorY - 18, ox - 14, 18) + R(ox + ow + 14, floorY - 18, W, 18), 1.1) +
-    `<clipPath id="fl"><path d="${R(0, floorY, W, H - floorY)}"/></clipPath><g clip-path="url(#fl)">${ink(planks, 0.6, 'opacity=".7"')}${hatch(R(0, floorY, W, H - floorY), 'hh', 'opacity=".35"')}</g>` +
-    ink(L(0, floorY, W, floorY), 1.4) +
-    ink(L(fx + 2, floorY, fx - 26, H) + L(ox + ow, floorY, ox + ow + 64, H), 0.5, 'opacity=".5"');
-  return svgDoc(`0 0 ${W} ${H}`, `<rect width="${W}" height="${H}" fill="${PAPER}"/><g class="c">${colour}</g><g class="i">${inkL}</g>`, 'An engraved door, slightly ajar, warm light spilling out');
+  const cx = 52, cy = 22, cw = 256, ch = 256; // the case
+  const side = 14, top = 16, board = 10;
+  const ix = cx + side, iw = cw - side * 2; // inside
+  const shelfY = [cy + top + 104, cy + top + 104 + board + 104]; // top surface of each board
+  const caseCol = SPOT.ochreTint;
+  // spines: [width, height, colour name, tilt in px (lean on the neighbour), band?]
+  type Sp = [number, number, string, number, boolean];
+  const rows: Sp[][] = [
+    [[20, 88, 'navy', 0, true], [16, 80, 'burgundy', 0, false], [24, 94, 'forest', 0, true], [14, 72, 'ochre', 0, false], [22, 86, 'ink', 0, true], [18, 90, 'vermilion', 0, false], [20, 78, 'cream', 9, true]],
+    [[26, 70, 'ink', 0, true], [18, 92, 'burgundy', 0, true], [16, 84, 'navy', 0, false], [22, 88, 'ochre', 0, true], [14, 76, 'forest', 0, false], [20, 94, 'cream', 0, true]],
+  ];
+  let colour = fill(R(0, 0, W, H), mix(SPOT.burgundyTint, PAPER, 0.78));
+  let inkL = hatch(R(0, 0, W, H), 'wall');
+  // the case: back panel, sides, top, boards, plinth
+  const back = R(ix, cy + top, iw, ch - top - 18);
+  colour += fill(R(cx, cy, cw, ch), caseCol) + fill(back, mix(SPOT.ochre, PAPER, 0.45));
+  inkL += hatch(back, 'h45d', 'opacity=".55"');
+  rows.forEach((row, r) => {
+    const base = shelfY[r];
+    let x = ix + 8;
+    for (const [w, h, c, tilt, band] of row) {
+      const col = muted(colorOf(c));
+      const d = tilt ? poly(x, base, x + w, base, x + w + tilt, base - h, x + tilt, base - h) : R(x, base - h, w, h);
+      colour += fill(d, col);
+      if (band) {
+        const by = base - h + 12;
+        colour += fill(R(x + (tilt ? tilt * 0.85 : 0), by, w, 6), mix(SPOT.ochre, PAPER, 0.2));
+        inkL += ink(L(x + (tilt ? tilt * 0.85 : 0), by, x + w + (tilt ? tilt * 0.85 : 0), by) + L(x + (tilt ? tilt * 0.85 : 0), by + 6, x + w + (tilt ? tilt * 0.85 : 0), by + 6), 0.6);
+      }
+      if (c === 'ink' || c === 'navy' || c === 'forest' || c === 'burgundy') inkL += hatch(d, 'h45', 'opacity=".35"');
+      inkL += ink(d, 1.1) + ink(L(x + w / 2 + (tilt ? tilt / 2 : 0), base - h * 0.62, x + w / 2 + (tilt ? tilt / 2 : 0), base - h * 0.3), 0.5, 'opacity=".6"');
+      x += w + 2;
+    }
+    // something lying flat at the end of each shelf: a VHS tape (top), a small stack (bottom)
+    const end = ix + iw - 8;
+    if (r === 0) {
+      const t = R(end - 58, base - 14, 58, 14);
+      colour += fill(t, muted(colorOf('ink'))) + fill(R(end - 44, base - 11, 30, 8), PAPER);
+      inkL += ink(t, 1.1) + ink(R(end - 44, base - 11, 30, 8), 0.6);
+    } else {
+      const a1 = R(end - 52, base - 10, 52, 10), a2 = R(end - 46, base - 19, 44, 9);
+      colour += fill(a1, muted(colorOf('burgundy'))) + fill(a2, muted(colorOf('ochre')));
+      inkL += ink(a1, 1) + ink(a2, 1);
+    }
+  });
+  const boards = shelfY.map((y) => R(cx + side - 2, y, iw + 4, board)).join('');
+  const plinth = R(cx - 6, cy + ch - 18, cw + 12, 18);
+  const crown = R(cx - 8, cy - 8, cw + 16, top + 4);
+  colour += fill(boards + plinth + crown, mix(SPOT.ochre, PAPER, 0.25));
+  inkL +=
+    hatch(R(cx, cy, side, ch) + R(cx + cw - side, cy, side, ch), 'h45d', 'opacity=".5"') +
+    hatch(boards, 'hh', 'opacity=".6"') +
+    ink(R(cx, cy, cw, ch), 1.4) +
+    ink(R(ix, cy + top, iw, ch - top - 18), 0.9) +
+    ink(boards, 1.1) +
+    ink(crown, 1.3) +
+    ink(plinth, 1.3) +
+    ink(L(0, cy + ch, W, cy + ch), 1.2);
+  // a small brass label plate on the crown
+  const plate = R(W / 2 - 28, cy - 4, 56, 9);
+  colour += fill(plate, SPOT.ochre);
+  inkL += ink(plate, 0.8);
+  return svgDoc(`0 0 ${W} ${H}`, `<rect width="${W}" height="${H}" fill="${PAPER}"/><g class="c">${colour}</g><g class="i">${inkL}</g>`, 'An engraved bookcase with two shelves of books and tapes');
 }
 
 /** Placeholder portrait: an engraved bust, head-and-shoulders, hatched on cream. */
@@ -282,7 +295,7 @@ async function row(item: Item): Promise<HomeRow> {
 
 export async function buildHome(site: SiteConfig, links: Links, items: Item[], room: RoomConfig): Promise<HomeData['portrait']> {
   mkdirSync(HOME_DIR, { recursive: true });
-  writeFileSync(out('door.svg'), doorAjar());
+  writeFileSync(out('shelf.svg'), bookshelfArt());
   writeFileSync(out('portrait.svg'), portraitPlaceholder());
 
   const of = (t: Item['type']) => items.filter((i) => i.type === t);
@@ -304,11 +317,9 @@ export async function buildHome(site: SiteConfig, links: Links, items: Item[], r
     experience: await Promise.all(of('experience').map(row)),
     featured: await Promise.all(featured.map(row)),
     projects: await Promise.all(rest.map(row)),
-    vlogs: await Promise.all(of('vlog').map(row)),
     resumeRoute: items.find((i) => i.layout === 'resume')?.route ?? null,
-    shelves: { experience: shelfRoute('experience'), project: shelfRoute('project'), vlog: shelfRoute('vlog') },
-    tracks: room.music.tracks.length ? room.music.tracks.map((t) => t.title) : ['Slow Static'],
-    art: { door: url('door.svg') },
+    shelves: { experience: shelfRoute('experience'), project: shelfRoute('project'), start: shelfRoute(site.startShelf) },
+    art: { shelf: url('shelf.svg') },
   };
   const gen = join(ROOT, 'src/generated');
   mkdirSync(gen, { recursive: true });
@@ -318,6 +329,6 @@ export async function buildHome(site: SiteConfig, links: Links, items: Item[], r
   mkdirSync(dirname(CACHE), { recursive: true });
   writeFileSync(CACHE, JSON.stringify(cache, null, 1));
   const result = data.portrait;
-  console.log(`home: ${data.experience.length} experience, ${data.featured.length}+${data.projects.length} projects, ${data.vlogs.length} vlogs → src/generated/home.json`);
+  console.log(`home: ${data.experience.length} experience, ${data.featured.length}+${data.projects.length} projects → src/generated/home.json`);
   return result;
 }

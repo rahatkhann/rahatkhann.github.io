@@ -57,15 +57,6 @@ const pages: Page[] = [
       sameAs: [links.github, links.linkedin, links.instagram].filter((u) => u && !/TODO/.test(u)),
     },
   },
-  {
-    path: '/room',
-    title: `The Room — ${site.name}`,
-    description: trim(
-      `Step into ${site.name}'s room: an interactive, illustrated corner of the internet. Shelves of projects, vlogs and experience, a record player, a terminal and more.`,
-    ),
-    image: abs('/generated/og/site.png'),
-    type: 'website',
-  },
   ...site.shelves.map(
     (s): Page => ({
       path: shelfRoute(s.type),

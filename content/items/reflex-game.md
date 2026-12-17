@@ -14,7 +14,7 @@ accentColor: ochre
 photo: reflex-game.jpg                     # TODO photo: drop reflex-game.jpg into content/media/ (until then: the engraved illustration)
 alt: "The Arduino reflex LED game"
 motif: gear
-order: 4
+order: 5
 ---
 
 ## How it plays

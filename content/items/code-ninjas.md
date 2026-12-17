@@ -16,7 +16,7 @@ spineColor: forest
 accentColor: ochre
 alt: "Engraved illustration for Code Ninjas"
 motif: horizon
-order: 3
+order: 4
 ---
 
 ## Leading the team

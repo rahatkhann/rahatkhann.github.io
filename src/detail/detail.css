@@ -21,7 +21,9 @@
   display: block;
   height: 104px;
   margin-bottom: -104px;
-  background: linear-gradient(var(--c-paper-light) 60%, color-mix(in srgb, var(--c-paper-light) 0%, transparent));
+  /* plain `transparent`, not color-mix(): gradients blend premultiplied (no grey fringe), and a
+     color-mix() stop pushed this full-width strip onto a ~90ms GPU raster path when a page opened */
+  background: linear-gradient(var(--c-paper-light) 60%, transparent);
   z-index: 5;
   pointer-events: none;
 }
@@ -124,7 +126,24 @@
   inset: 0;
   container-type: size;
   border-radius: var(--tape-radius);
-  box-shadow: 0 28px 50px -24px rgba(var(--c-shadow), 0.42), 0 3px 8px rgba(var(--c-shadow), 0.16);
+}
+/* The cover's drop shadow, drawn at half size (half the blur) and scaled up 2x on the GPU, with the
+   contact shadow as an unblurred edge: a second *blurred* shadow (or one on the full-size cover) sent
+   Chrome down a slow raster path that cost 30-50ms the moment the page opened. Was: 0 28px 50px -24px
+   (0.42), 0 3px 8px (0.16). */
+.detail__figure::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 50%;
+  height: 50%;
+  border-radius: calc(var(--tape-radius) / 2);
+  box-shadow: 0 14px 25px -12px rgba(var(--c-shadow), 0.42), 0 1.5px 0 rgba(var(--c-shadow), 0.12);
+  transform: scale(2);
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
 }
 .detail__cover::after {
   /* worn edges */
@@ -133,7 +152,15 @@
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  box-shadow: inset 0 0 0 1px rgba(var(--c-shadow), 0.2), inset 0 0 14px rgba(var(--c-shadow), 0.1);
+  /* the soft inner shading as four edge gradients, not a blurred inset box-shadow: that blur on a
+     full-size cover cost the GPU ~50ms when the page opened */
+  --wear: rgba(var(--c-shadow), 0.1);
+  background:
+    linear-gradient(to bottom, var(--wear), transparent 14px),
+    linear-gradient(to top, var(--wear), transparent 14px),
+    linear-gradient(to right, var(--wear), transparent 14px),
+    linear-gradient(to left, var(--wear), transparent 14px);
+  box-shadow: inset 0 0 0 1px rgba(var(--c-shadow), 0.2);
 }
 .tear {
   position: absolute;

@@ -1,14 +1,14 @@
 /**
  * The homepage, as an HTML string. Pure (no DOM): the pre-renderer writes it into dist/index.html so
  * "/" paints before any JS, and the client renders the same markup when it isn't there (dev, or
- * coming back from /room after landing elsewhere). Behaviour is attached by ./index.ts.
+ * coming back from a shelf after landing on it directly). Behaviour is attached by ./index.ts.
  *
  * Links to app routes carry `data-internal` (the client routes them without a reload). Rows carry
  * `data-pv-*` (the hover preview, ./preview.ts).
  */
 import type { HomeData, HomeRow } from '../types';
 import { RK_SVG } from '../frame/rk';
-import { ICONS, RECORD, handArrow } from './icons';
+import { ICONS, handArrow } from './icons';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ext = (href: string) => (/^https?:/.test(href) ? ' target="_blank" rel="noopener noreferrer"' : '');
@@ -57,13 +57,6 @@ function featured(r: HomeRow): string {
       </article>`;
 }
 
-/** Newest vlog: highest numeric year, else the first on the shelf. */
-function latestVlog(v: HomeRow[]): HomeRow | null {
-  if (!v.length) return null;
-  const yr = (r: HomeRow) => parseInt(r.when, 10) || 0;
-  return [...v].sort((a, b) => yr(b) - yr(a))[0];
-}
-
 const note = (cls: string, text: string, arrowCls: string) =>
   `<div class="hm-note ${cls}" aria-hidden="true"><span class="hm-note__t">${esc(text)}</span>${handArrow(arrowCls)}</div>`;
 
@@ -71,13 +64,11 @@ export function renderHome(d: HomeData): string {
   const nav: [string, string, boolean][] = [
     ['Projects', '#projects', false],
     ['Experience', '#experience', false],
-    ['Vlogs', '#vlogs', false],
     ['Resume', d.resumeRoute ?? d.links.resumePdf, !!d.resumeRoute],
     ['Contact', '#contact', false],
   ];
   const navHTML = nav.map(([l, h, internal]) => `<li><a class="hm-nav__link" href="${esc(h)}"${internal ? ' data-internal' : ''}>${l}</a></li>`).join('');
   const p = d.portrait;
-  const vlog = latestVlog(d.vlogs.filter((v) => !v.placeholder));
   // the calendar icon appears only once links.json has a booking link
   const icons = ([
     ['email', 'Email', d.links.email, 'Email Rahat'],
@@ -86,7 +77,6 @@ export function renderHome(d: HomeData): string {
     ['instagram', 'Instagram', d.links.instagram, 'Instagram (opens in a new tab)'],
     ['calendar', 'Book a call', d.links.booking, 'Book a call on Google Calendar (opens in a new tab)'],
   ] as [keyof typeof ICONS, string, string, string][]).filter(([, , href]) => !!href);
-  const realVlogs = d.vlogs.filter((v) => !v.placeholder);
 
   return `<header class="hm-head">
     <div class="hm-wrap hm-head__in">
@@ -95,7 +85,7 @@ export function renderHome(d: HomeData): string {
       <div class="hm-nav" id="hm-nav">
         <nav aria-label="Homepage"><ul class="hm-nav__list t-label">${navHTML}</ul></nav>
         <div class="hm-sound" data-sound></div>
-        <a class="hm-enterbtn t-label" href="/room" data-enter>Enter my room <span aria-hidden="true">→</span></a>
+        <a class="hm-enterbtn t-label" href="${esc(d.shelves.start)}" data-internal>Browse the bookshelf <span aria-hidden="true">→</span></a>
       </div>
     </div>
   </header>
@@ -115,15 +105,15 @@ export function renderHome(d: HomeData): string {
     </section>
 
     <section class="hm-wrap hm-doorsec" aria-labelledby="hm-door-t">
-      <a class="hm-doorcard" href="/room" data-enter>
-        <span class="hm-doorcard__art"><img src="${esc(d.art.door)}" width="360" height="300" alt="" decoding="async"></span>
+      <a class="hm-doorcard" href="${esc(d.shelves.start)}" data-internal>
+        <span class="hm-doorcard__art"><img src="${esc(d.art.shelf)}" width="360" height="300" alt="" decoding="async"></span>
         <span class="hm-doorcard__text">
-          <span id="hm-door-t" class="hm-doorcard__title">Step into my room</span>
-          <span class="hm-doorcard__cap t-micro">an interactive corner of the internet</span>
+          <span id="hm-door-t" class="hm-doorcard__title">Browse the bookshelf</span>
+          <span class="hm-doorcard__cap t-micro">every project, job and page, one shelf at a time</span>
         </span>
-        <span class="hm-doorcard__go t-label" aria-hidden="true">Enter <span>→</span></span>
+        <span class="hm-doorcard__go t-label" aria-hidden="true">Open <span>→</span></span>
       </a>
-      ${note('hm-note--door', 'come say hi', 'hm-arrow--door')}
+      ${note('hm-note--door', 'have a look', 'hm-arrow--door')}
     </section>
 
     <section class="hm-wrap hm-sec" id="projects" aria-labelledby="hm-proj-h">
@@ -141,24 +131,7 @@ export function renderHome(d: HomeData): string {
       ${table('hm-exp', ['Where', 'Role', 'When'], d.experience.map((r) => rowHTML(r, [r.org, r.role, r.when])), 'Experience')}
     </section>
 
-    <section class="hm-wrap hm-sec" id="vlogs" aria-labelledby="hm-vlog-h">
-      ${secHead('hm-vlog-h', 'Vlogs', d.shelves.vlog, 'Watch on the shelf')}
-      ${realVlogs.length ? table('hm-vlog', ['Title', 'About', 'Date'], realVlogs.map((r) => rowHTML(r, [r.title, r.line, r.when])), 'Vlogs') : '<p class="hm-empty">First vlogs coming soon. Stay tuned.</p>'}
-    </section>
-
-    <section class="hm-wrap hm-widgets" aria-label="Little things">
-      <div class="hm-widget hm-widget--music">
-        <p class="hm-label t-kicker"><span class="hm-dot" aria-hidden="true"></span><span data-music-label>Last played</span></p>
-        <button type="button" class="hm-record" data-record aria-pressed="false" aria-label="Play music: ${esc(d.tracks[0] ?? '')}">
-          ${RECORD}
-          <span class="hm-record__text"><span class="hm-record__title" data-track>${esc(d.tracks[0] ?? '')}</span><span class="hm-record__hint t-micro" data-record-hint>Play</span></span>
-        </button>
-        ${note('hm-note--record', 'give it a spin', 'hm-arrow--record')}
-      </div>
-      <div class="hm-widget">
-        <p class="hm-label t-kicker"><span class="hm-dot" aria-hidden="true"></span>Latest vlog</p>
-        ${vlog ? `<a class="hm-widget__title" href="${esc(vlog.route)}" data-internal>${esc(vlog.title)}</a><p class="hm-widget__meta">${esc(vlog.when)}</p>` : '<p class="hm-widget__meta">Coming soon.</p>'}
-      </div>
+    <section class="hm-wrap hm-widgets" aria-label="Currently">
       <div class="hm-widget">
         <p class="hm-label t-kicker"><span class="hm-dot" aria-hidden="true"></span>Currently</p>
         <p class="hm-widget__text">${d.currently}</p>
@@ -176,7 +149,6 @@ export function renderHome(d: HomeData): string {
       <div class="hm-foot__bottom">
         <p class="t-micro">© ${d.year} ${esc(d.name)}</p>
         <div class="hm-foot__links">
-          <button type="button" class="hm-textbtn t-micro" data-guide>Room guide</button>
           <button type="button" class="hm-textbtn t-micro" data-listall>List all</button>
           <span class="hm-sound" data-sound></span>
         </div>

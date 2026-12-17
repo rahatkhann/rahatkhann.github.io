@@ -154,7 +154,7 @@ export async function renderSiteOg(items: Item[], site: SiteConfig, publicDir: s
   const name = textPath(fonts.display, site.name, { x: L - 6, y: 330, size: 138, tracking: -0.01 });
   s += `<path d="${name.d}" fill="${color.accent}"/>`;
   s += `<path d="${textPath(fonts.sans, site.subtitle.toUpperCase(), { x: L, y: 396, size: 15, tracking: 0.14 }).d}" fill="${color.ink}"/>`;
-  s += `<path d="${textPath(fonts.sans, 'PROJECTS · VLOGS · EXPERIENCE · ME', { x: L, y: 560, size: 14, tracking: 0.16 }).d}" fill="${color.inkMuted}"/>`;
+  s += `<path d="${textPath(fonts.sans, 'PROJECTS · EXPERIENCE · ME', { x: L, y: 560, size: 14, tracking: 0.16 }).d}" fill="${color.inkMuted}"/>`;
   s += `<rect x="${L}" y="530" width="470" height="1.5" fill="${color.ink}"/>`;
 
   // spines, standing on a shelf line, running off the bottom edge of the card

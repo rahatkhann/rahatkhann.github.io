@@ -1,5 +1,5 @@
 /**
- * Frame: fixed header (RK monogram → homepage, ← HOME in the room, CLOSE on detail pages, logotype, shelf tabs) and
+ * Frame: fixed header (RK monogram → homepage, ← Back to home on shelves, CLOSE on detail pages, logotype, shelf tabs) and
  * footer (copyright, "List all", links). The header follows `nav:state` from the router.
  */
 import './frame.css';
@@ -8,6 +8,9 @@ import { bus } from '../bus';
 import { content } from '../content';
 import { shelfRoute } from '../routes';
 import { RK_SVG } from './rk';
+import { mountSoundToggle } from '../audio/toggle';
+import { reducedMotion } from '../motion';
+import { motion } from '../theme/tokens';
 import type { ItemType } from '../types';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => {
@@ -33,26 +36,13 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
   close.type = 'button';
   close.setAttribute('aria-label', 'Close and return to the shelf');
   close.tabIndex = -1;
-  const back = el('button', 'btn-outline frame__back', '← Back to room');
+  const back = el('button', 'btn-outline frame__back', '← Back to home');
   back.type = 'button';
-  back.setAttribute('aria-label', 'Back to the room');
+  back.setAttribute('aria-label', 'Back to the homepage');
   back.addEventListener('click', () => bus.emit('nav:back', {}));
-  // in the room: back to the homepage
-  const homeBtn = el('a', 'btn-outline frame__back frame__home', '← Home') as HTMLAnchorElement;
-  homeBtn.href = '/';
-  homeBtn.setAttribute('aria-label', 'Back to the homepage');
   left.append(rk, close);
-  // phones: the room sits below the header, so publish its height
-  let lastH = 0;
-  const syncH = () => {
-    const hh = Math.round(header.getBoundingClientRect().height);
-    if (hh === lastH) return;
-    lastH = hh;
-    document.documentElement.style.setProperty('--header-h', `${hh}px`);
-    window.dispatchEvent(new Event('resize')); // the shelf + room re-measure against the new header
-  };
-  if ('ResizeObserver' in window) new ResizeObserver(syncH).observe(header);
-  syncH();
+  // phones: the shelf sits below the header, so publish its height
+  publishHeight(header, '--header-h');
 
   // ---- header: center ----
   const center = el('div', 'frame__center');
@@ -61,7 +51,8 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
   logo.href = '/';
   logo.setAttribute('aria-label', `${site.name}: home`);
   center.append(logo);
-  center.append(el('span', 'frame__subtitle t-micro', site.subtitle));
+  const subtitle = el('span', 'frame__subtitle t-micro', site.subtitle);
+  center.append(subtitle);
 
   // ---- header: right (shelf tabs) ----
   const right = el('nav', 'frame__right');
@@ -75,12 +66,13 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
     tabEls.set(s.type, a);
     tabs.append(a);
   }
-  // the global sound toggle (rendered by the room's media feature) sits next to the tabs
+  // the global sound toggle sits next to the tabs
   const sound = el('div', 'frame__sound');
   sound.id = 'frame-sound';
+  mountSoundToggle(sound);
   right.append(sound, tabs);
 
-  header.replaceChildren(left, center, right, back, homeBtn);
+  header.replaceChildren(left, center, right, back);
 
   // ---- behaviour ----
   const plainClick = (e: MouseEvent) => !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0);
@@ -91,7 +83,6 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
   };
   rk.addEventListener('click', toHome);
   logo.addEventListener('click', toHome);
-  homeBtn.addEventListener('click', toHome);
   close.addEventListener('click', () => bus.emit('detail:close', { origin: 'button' }));
   tabs.addEventListener('click', (e) => {
     const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[data-type]');
@@ -100,18 +91,42 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
     bus.emit('nav:go', { to: 'shelf', type: a.dataset.type as ItemType });
   });
 
-  const setOpen = (v: boolean) => {
+  /**
+   * The header compacts on detail pages (big name → small logotype). The new size applies at once and
+   * the change is played back with transforms only (FLIP), so no frame re-lays out the header text.
+   */
+  const flip = (apply: () => void) => {
+    const els = [left, logo, subtitle, right];
+    if (reducedMotion() || header.offsetParent === null) return apply();
+    const before = els.map((e) => e.getBoundingClientRect());
+    apply();
+    els.forEach((e, i) => {
+      const b = before[i];
+      const a = e.getBoundingClientRect();
+      if (!a.width || !b.width) return;
+      const sx = e === logo ? b.width / a.width : 1;
+      const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+      const dy = b.top - a.top;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.01) return;
+      e.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${sx})` }, { transform: 'none' }], {
+        duration: motion.shelfMs,
+        easing: motion.easeOutQuint,
+      });
+    });
+  };
+  const setOpen = (v: boolean, animate = true) => {
+    const changed = open !== v;
     open = v;
-    document.documentElement.classList.toggle('is-detail-open', v);
+    const html = document.documentElement;
+    if (changed && animate) flip(() => html.classList.toggle('is-detail-open', v));
+    else html.classList.toggle('is-detail-open', v);
     close.tabIndex = v ? 0 : -1;
     close.setAttribute('aria-hidden', String(!v));
   };
   bus.on('tape:open', () => setOpen(true));
   bus.on('detail:opened', () => setOpen(true)); // deep links open without a tape:open
   bus.on('detail:closed', () => setOpen(false));
-  bus.on('nav:state', ({ view, shelf, back: backTo }) => {
-    back.textContent = backTo === 'home' ? '← Back to home' : '← Back to room';
-    back.setAttribute('aria-label', backTo === 'home' ? 'Back to the homepage' : 'Back to the room');
+  bus.on('nav:state', ({ view, shelf }) => {
     if (view !== 'detail' && open) setOpen(false);
     for (const [type, a] of tabEls) {
       const on = (view === 'shelf' || view === 'detail') && type === shelf;
@@ -126,7 +141,7 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
       if (l < tabs.scrollLeft || l + a.offsetWidth > tabs.scrollLeft + tabs.clientWidth) tabs.scrollTo({ left: Math.max(0, l - 16) });
     }
   });
-  setOpen(false);
+  setOpen(false, false);
 
   // ---- footer ----
   const copy = el('p', 'frame__copy t-micro', `© ${site.year} ${site.name.toUpperCase()}`);
@@ -157,21 +172,47 @@ export function initFrame(header: HTMLElement, footer: HTMLElement): void {
   index.setAttribute('aria-label', 'List all items (accessible index)');
   index.addEventListener('click', () => bus.emit('index:open', {}));
   const footLeft = el('div', 'frame__foot-left');
-  const guide = el('button', 'frame__index frame__guide t-micro', 'Room guide');
-  guide.type = 'button';
-  guide.setAttribute('aria-label', 'Room guide: list every object you can use in the room');
-  guide.addEventListener('click', () => bus.emit('guide:open', {}));
-  footLeft.append(copy, index, guide);
+  footLeft.append(copy, index);
   footer.replaceChildren(footLeft, nav);
-  // phones: the room sits between the header and this footer strip, so publish its height too
-  let lastF = 0;
-  const syncF = () => {
-    const fh = Math.round(footer.getBoundingClientRect().height);
-    if (fh === lastF) return;
-    lastF = fh;
-    document.documentElement.style.setProperty('--footer-h', `${fh}px`);
+  // phones: the shelf sits between the header and this footer strip, so publish its height too
+  publishHeight(footer, '--footer-h');
+}
+
+/**
+ * Keep a CSS var in step with an element's height. The var updates at once; the window "resize" that
+ * makes the shelf re-measure (a heavy layout, ~60-90ms) is sent once the size has settled, never while
+ * a detail page covers the shelf (the header compacts there and comes back to the same height on
+ * close), and only if the height really differs from the one the shelf last measured against.
+ */
+function publishHeight(node: HTMLElement, cssVar: string): () => void {
+  const html = document.documentElement;
+  let last = 0;
+  let measured = 0; // the height the shelf last re-measured against
+  let timer = 0;
+  const flush = () => {
+    if (html.classList.contains('is-detail-open')) return; // the close re-checks
+    if (last === measured) return;
+    measured = last;
     window.dispatchEvent(new Event('resize'));
   };
-  if ('ResizeObserver' in window) new ResizeObserver(syncF).observe(footer);
-  syncF();
+  const set = (h: number, now: boolean) => {
+    if (h === last) return;
+    last = h;
+    html.style.setProperty(cssVar, `${h}px`);
+    clearTimeout(timer);
+    if (now) flush();
+    else timer = window.setTimeout(flush, 120);
+  };
+  bus.on('detail:closed', () => {
+    clearTimeout(timer);
+    timer = window.setTimeout(flush, 120);
+  });
+  if ('ResizeObserver' in window)
+    new ResizeObserver((es) => {
+      const box = es[es.length - 1].borderBoxSize?.[0];
+      set(Math.round(box ? box.blockSize : node.offsetHeight), false);
+    }).observe(node);
+  const measure = () => set(Math.round(node.getBoundingClientRect().height), true);
+  measure();
+  return measure;
 }
