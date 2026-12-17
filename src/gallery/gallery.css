@@ -1,11 +1,14 @@
 /* The work is the color. Use the same page margins for every view. */
 :root {
-  --c-accent: #e22716;
-  --c-ink: #151515;
-  --c-ink-muted: #656563;
-  --c-paper: #fafaf9;
+  color-scheme: dark;
+  --c-accent: #ff493a;
+  --c-accent-hover: #ff7568;
+  --c-rule: #56575d;
+  --c-ink: #f5f4f2;
+  --c-ink-muted: #a7a8ac;
+  --c-paper: #0c0d10;
   --c-paper-light: var(--c-paper);
-  --c-on-accent: white;
+  --c-on-accent: var(--c-paper);
   --edge: clamp(24px,3.25vw,68px);
   --top: clamp(24px,4vh,56px);
   --ease: cubic-bezier(.19,.75,.23,1);
@@ -16,29 +19,31 @@ body { font: 500 16px/1.25 var(--font-sans); letter-spacing: -.025em }
 .home a, .home button { transition:color .2s }
 .home a:hover, .home button:hover, .back:hover { color:var(--c-accent) }
 #home-main:focus { outline:none }
-.mast,.orbit-foot,.mode,.quick,.socials,.controls,.place,.everything,.mode a,.counter,.counter button,.back {
+.mast,.orbit-foot,.mode,.socials,.controls,.place,.mode a,.counter,.counter button,.back {
   display:flex; align-items:center;
 }
 .mast {
   position:absolute; inset:var(--top) var(--edge) auto; align-items:flex-start;
   justify-content:space-between; pointer-events:none; z-index:4;
 }
-.mast a,.mast nav,.mast .quick { pointer-events:auto }
-.identity { z-index:1 }
+.mast a,.mast nav { pointer-events:auto }
+.mast .rk-logo { --rk:clamp(36px,3.25vw,55px); color:var(--c-accent) }
+.mast .rk-logo:hover { color:var(--c-ink) }
+.identity { position:absolute; left:50%; transform:translateX(-50%); white-space:nowrap; text-align:center }
+.identity br { display:none }
+.identity span { margin-inline:.25em; color:var(--c-ink-muted) }
 .wordmark {
-  display:inline-block; color:var(--c-accent); font-size:min(6.3vw,10.8vh);
-  font-weight:650; line-height:.88; letter-spacing:-.068em; word-spacing:.08em; margin-left:-.058em;
+  display:inline-block; color:var(--c-accent); font-size:min(5.3vw,8.3dvh);
+  font-weight:650; line-height:.88; letter-spacing:-.068em; word-spacing:.08em;
 }
-.identity p { margin:17px 0 0; font-size:clamp(14px,1.1vw,20px); line-height:1.26; letter-spacing:-.032em }
-.quick { gap:28px; margin-top:-5px }
-.socials { gap:12px }
+.identity p { margin:12px 0 0; font-size:clamp(13px,1.04vw,19px); line-height:1.24; letter-spacing:-.02em; color:#c4c4c7 }
+.socials { position:absolute; right:var(--edge); bottom:calc(var(--top) - 8px); height:40px; gap:14px; z-index:3 }
+.home { position:relative }
 .socials a { padding:7px 1px }
 .socials svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
-.everything { font-size:15px; gap:8px; min-height:38px; letter-spacing:-.03em }
-.everything svg { width:14px }
 .orbit { height:100dvh; min-height:420px; position:relative; overflow:clip; isolation:isolate }
 .scene {
-  position:absolute; width:min(75vw,88dvh); aspect-ratio:1; left:50%; top:51%;
+  position:absolute; width:min(75vw,88dvh); aspect-ratio:1; left:50%; top:54%;
   transform:translate(-50%,-50%); user-select:none;
 }
 .scene canvas { display:block; width:100%; height:100%; cursor:grab; touch-action:none; border-radius:50% }
@@ -51,26 +56,23 @@ body { font: 500 16px/1.25 var(--font-sans); letter-spacing: -.025em }
 .featured .spotlight { opacity:1; transform:none }
 .spotlight img { width:34%; aspect-ratio:4/5; object-fit:cover; animation:focus-in .42s var(--ease) }
 @keyframes focus-in { from { opacity:.05; transform:translateY(10px) scale(.92) } }
-.directory,.caption,.browse { position:absolute; top:50%; transform:translateY(-50%); z-index:2 }
+.directory,.browse { position:absolute; top:54%; transform:translateY(-50%); z-index:2 }
 .directory { right:var(--edge); display:flex; flex-direction:column; align-items:end }
 .directory a {
   position:relative; display:flex; align-items:center; gap:4px; letter-spacing:-.048em;
   font-size:clamp(20px,1.93vw,38px); line-height:1.25; padding:2px 0;
 }
-.directory svg { width:.7em;height:.7em;stroke-width:2 }
 .directory a[aria-current] { color:var(--c-accent) }
 .directory a[aria-current]::before {
   content:'';position:absolute;right:calc(100% + 10px);width:.26em;aspect-ratio:1;border-radius:50%;background:currentColor
 }
 @media(hover:hover) { .directory:has(a:hover) a:not(:hover) { color:#868684 } }
-.caption,.browse { left:var(--edge); max-width:17vw; font:400 clamp(16px,1.28vw,21px)/1.26 var(--font-serif); letter-spacing:-.01em }
-.caption { opacity:0; transition:opacity .25s; pointer-events:none }
-.caption.visible { opacity:1 }
-.caption strong,.browse strong { display:block; margin-bottom:10px; font:550 clamp(24px,2.1vw,40px)/1.04 var(--font-sans); letter-spacing:-.05em }
+.browse { left:var(--edge); max-width:17vw; font:400 clamp(16px,1.28vw,21px)/1.26 var(--font-serif); letter-spacing:-.01em }
+.browse strong { display:block; margin-bottom:10px; font:550 clamp(22px,2.1vw,40px)/1.06 var(--font-sans); letter-spacing:-.05em; overflow-wrap:anywhere }
 .browse svg { display:inline-block; vertical-align:middle }
 .counter { gap:15px; color:var(--c-ink-muted); margin:0 0 12px -6px; font:500 13px var(--font-sans); font-variant-numeric:tabular-nums }
 .counter button { padding:6px; color:var(--c-ink) }
-.orbit-foot,.mode { position:absolute; bottom:calc(var(--top) - 8px); height:40px; font-size:14px; z-index:3 }
+.orbit-foot { position:absolute; bottom:calc(var(--top) - 8px); height:40px; font-size:14px; z-index:3 }
 .orbit-foot { left:var(--edge);right:var(--edge);pointer-events:none }
 .place { gap:9px }
 .place::before { content:'';width:7px;height:7px;border-radius:50%;background:var(--c-accent) }
@@ -79,30 +81,31 @@ body { font: 500 16px/1.25 var(--font-sans); letter-spacing: -.025em }
 .pause { width:32px; height:40px; display:grid;place-items:center }
 .pause svg { width:15px }
 .hint { white-space:nowrap; max-width:32vw; text-overflow:ellipsis; overflow:hidden }
-.mode { right:var(--edge);gap:22px }
-.mode a { gap:7px; color:#777; height:40px }
+.mode { gap:22px; font-size:15px }
+.mode a { gap:7px; color:var(--c-ink-muted); height:40px }
 .mode [aria-current] { color:var(--c-ink) }
+.mode [aria-current] svg { color:var(--c-accent) }
 .mode svg { width:17px }
 
 /* Index. The link rows run underneath the centered, non-interactive card edges. */
-.listing { min-height:100dvh; background:#f2f2f1; padding-bottom:9vh }
+.listing { min-height:100dvh; background:var(--c-paper); padding-bottom:9vh }
 .listing .identity p { display:none }
 .listing .wordmark { font-size:clamp(38px,3.7vw,62px) }
-.listing .mode { position:fixed; bottom:0; height:68px; background:#f2f2f1; padding-left:22px }
-.listing .mode::before { content:''; position:fixed; inset:auto 0 0; background:inherit; height:68px; z-index:-1 }
+.listing .mast { position:fixed; top:0; padding-top:var(--top); height:calc(var(--top) + clamp(58px,5vw,88px)); background:var(--c-paper); left:0; right:0; padding-inline:var(--edge) }
+.listing .socials { bottom:18px }
 .index { padding-top:calc(var(--top) + clamp(82px,8.5vw,144px)) }
 .index-bar { display:flex; justify-content:space-between; align-items:baseline; padding:0 var(--edge); margin-bottom:clamp(22px,4vh,55px) }
 .index-bar h2 { margin:0; font-size:clamp(36px,3.4vw,62px); letter-spacing:-.06em; font-weight:550 }
 .index-bar sup { font-size:.35em; vertical-align:top; display:inline-block; margin:.51em 0 0 .48em; letter-spacing:-.04em }
-.index-bar nav { display:flex; gap:22px; color:#727272; font-size:15px }
+.index-bar nav { display:flex; gap:22px; color:var(--c-ink-muted); font-size:15px }
 .index-bar [aria-current] { color:var(--c-ink); text-decoration:underline; text-underline-offset:4px }
 .entries { position:relative; padding-bottom:4vh }
 .row {
   display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:28vw; padding:9px var(--edge);
-  min-height:clamp(42px,5.7vh,82px); font-size:clamp(16px,1.32vw,24px); color:#71716e;
+  min-height:clamp(42px,5.7vh,82px); font-size:clamp(16px,1.32vw,24px); color:#999ba3;
   transition:color .22s,background .22s; scroll-margin-block:15vh;
 }
-.row.current,.row.current:hover { color:var(--c-ink); background:white }
+.row.current,.row.current:hover { color:var(--c-ink); background:#212328 }
 .row-meta { display:flex;align-items:center;justify-content:end;gap:1.4vw;text-align:right;font-size:.82em }
 .row time { white-space:nowrap; font-variant-numeric:tabular-nums }
 .stack {
@@ -135,6 +138,8 @@ body { font: 500 16px/1.25 var(--font-sans); letter-spacing: -.025em }
 .detail .detail__title { font:550 clamp(38px,4.6vw,82px)/.99 var(--font-sans); letter-spacing:-.052em; overflow-wrap:anywhere }
 .detail .detail__desc { font:400 clamp(19px,1.6vw,27px)/1.42 var(--font-serif); letter-spacing:-.012em }
 .detail .detail__rest { max-width:1000px; padding:6vh 5vw; margin:auto }
+.detail .photo-credit { position:absolute; top:100%; width:100%; font:400 12px/1.4 var(--font-sans); color:var(--c-ink-muted); margin-top:9px; letter-spacing:0 }
+.photo-credit a:hover { color:var(--c-accent) }
 .detail .dsec { grid-template-columns:1fr 2.5fr }
 .detail .prose { font:400 19px/1.55 var(--font-serif); letter-spacing:-.012em }
 .detail__rest .detail__next { max-width:none; margin-top:54px }
@@ -150,54 +155,55 @@ body { font: 500 16px/1.25 var(--font-sans); letter-spacing: -.025em }
 }
 @media(max-width:720px) {
   :root { --edge:20px; --top:24px }
-  .wordmark,.listing .wordmark { font-size:clamp(32px,9.8vw,54px) }
-  .identity p { margin-top:11px; font-size:clamp(11px,3.35vw,13px) }
-  .quick { gap:6px; flex-direction:column-reverse; align-items:end }
-  .everything { font-size:14px; gap:6px }
-  .socials { gap:6px }
-  .socials svg { width:18px; height:18px }
+  .wordmark,.listing .wordmark { font-size:clamp(26px,8.1vw,46px) }
+  .identity p { margin-top:10px; font-size:clamp(12px,3.2vw,14px) }
+  .identity span { display:none }
+  .identity br { display:block }
+  .mast .rk-logo { --rk:32px }
+  .mode { gap:0; margin:-5px -6px 0 0 }
+  .mode span { display:none }
+  .mode a { width:31px;justify-content:center }
+  .mode svg { width:19px }
+  .socials { gap:10px; bottom:14px }
+  .socials a { padding:10px 3px }
+  .socials svg { width:21px;height:21px }
   .orbit { min-height:610px }
   .scene { width:min(109vw,58dvh); top:46% }
-  .directory { top:auto;bottom:94px;left:var(--edge);transform:none; display:grid;grid-template-columns:1fr 1fr;row-gap:3px }
-  .directory a { width:fit-content; font-size:clamp(20px,5.7vw,29px); min-height:36px }
-  .directory a:nth-child(even) { justify-self:end }
+  .directory { top:auto;bottom:94px;left:var(--edge);transform:none; flex-direction:row;justify-content:space-between }
+  .directory a { width:fit-content; font-size:clamp(17px,5.1vw,25px); min-height:42px }
   .directory a[aria-current]::before { display:none }
-  .caption { display:none }
   .orbit-foot { bottom:14px; font-size:12px }
   .place { gap:5px; flex-direction:column;align-items:start }
   .place::before { display:none }
-  .mode { font-size:13px; gap:15px; bottom:14px }
-  .mode a { gap:5px }
-  .controls { bottom:clamp(152px,16vh,217px);font-size:13px }
+  .controls { bottom:125px;font-size:13px }
   .hint { max-width:70vw }
   .filtered .controls { left:auto;right:-6px; bottom:auto; top:calc(170px - max(610px,100dvh)); transform:none }
   .filtered .hint { display:none }
   .filtered .pause { width:36px }
   .filtered .scene { top:40%; width:min(102vw,50dvh) }
-  .browse { max-width:none; right:var(--edge); top:auto; bottom:184px;transform:none;text-align:center;display:flex;align-items:center;flex-direction:column-reverse;gap:4px }
+  .browse { max-width:none; right:var(--edge); top:auto; bottom:152px;transform:none;text-align:center;display:flex;align-items:center;flex-direction:column-reverse;gap:4px }
   .browse a { font-size:14px }
   .browse strong { font-size:18px; margin-bottom:4px }
   .counter { margin:0 }
   .counter button { padding:9px }
-  .listing .socials { display:none }
-  .listing .mode { height:52px }
-  .listing .mode::before { height:52px }
+  .listing .mast { height:74px }
   .index { padding-top:90px }
   .index-bar { gap:9px; flex-wrap:wrap;align-items:center;margin-bottom:15px }
   .index-bar h2 { font-size:26px }
   .index-bar nav { font-size:12px;gap:11px }
   .entries { padding-bottom:55px }
-  .stack { position:sticky; top:0; display:block; left:auto; transform:none; width:100%; aspect-ratio:auto; height:clamp(170px,34vh,335px);background:#f2f2f1 }
+  .stack { position:sticky; top:74px; display:block; left:auto; transform:none; width:100%; aspect-ratio:auto; height:clamp(170px,34vh,335px);background:var(--c-paper) }
   .plate { margin:auto; inset:14% 0 0; height:74%; aspect-ratio:5/6 }
   .open-label { display:flex;align-items:center;gap:4px;position:absolute;right:var(--edge);bottom:8%;font-size:12px }
   .open-label svg { width:13px }
-  .row { grid-template-columns:1fr 1fr; gap:8px; padding-block:12px; font-size:15px; scroll-margin-top:36vh }
+  .row { grid-template-columns:1fr 1fr; gap:8px; padding-block:12px; font-size:15px; scroll-margin-top:calc(36vh + 74px) }
   .row-meta { font-size:12px }
   .row { overflow-wrap:anywhere }
-  .detail .detail__title .nobr { white-space:normal }
+
   .detail .detail__hero { min-height:0; padding:80px 20px 28px; gap:34px; flex-direction:column; align-items:stretch }
   .detail .detail__figure { width:min(62vw,36vh);align-self:center }
   .detail .detail__text { flex:none }
+  .detail[data-id="artemis"] .detail__figure { margin-bottom:24px }
   .detail .detail__title { font-size:clamp(36px,10vw,57px) }
   .detail .dsec { grid-template-columns:1fr; gap:14px }
   .detail .detail__rest { padding:22px 20px }
@@ -206,24 +212,30 @@ body { font: 500 16px/1.25 var(--font-sans); letter-spacing: -.025em }
   .scene { top:43%; width: min(100vw,51dvh) }
   .filtered .scene { top:39%; width:min(88vw,39dvh) }
   .directory { bottom:70px; row-gap:0 }
-  .controls { bottom:119px }
-  .browse { bottom:147px }
+  .controls { bottom:100px }
+  .browse { bottom:115px }
 }
 @media(max-width:360px) {
-  .socials { gap:4px }
-  .identity p { font-size:10.5px }
+  .socials { gap:9px }
+  .identity p { font-size:11px }
   .index-bar { align-items:start; flex-direction:column }
-  .mode { gap:10px }
+  .mode { margin-right:-10px }
+  .mode a { width:27px }
 }
 @media(min-width:721px) and (max-height:550px) {
   :root { --top:16px }
-  .scene { width:72dvh }
-  .wordmark { font-size:8vh }
-  .identity p { margin-top:8px; font-size:12px }
+  .scene { width:70dvh;top:55% }
+  .wordmark { font-size:7.4vh }
+  .identity p { margin-top:8px; font-size:11px }
   .directory a { font-size:18px }
   .orbit { min-height:340px }
-  .orbit-foot,.mode { bottom:6px }
-  .caption,.browse { max-width:24vw }
+  .orbit-foot,.socials { bottom:6px }
+  .browse { max-width:24vw }
+}
+@media(min-width:721px) and (max-width:900px) {
+  .mode { gap:14px }
+  .mode a { gap:5px; font-size:13px }
+  .identity p { font-size:12px }
 }
 @media(prefers-reduced-motion:reduce) {
   .home *, .detail * { transition:none!important; animation:none!important }

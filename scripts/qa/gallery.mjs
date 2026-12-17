@@ -48,11 +48,22 @@ async function test(width, height, phone = false, calm = false) {
   await p.waitForTimeout(140);
   assert(before !== await signature(), 'drag should move photos');
   assert.equal(new URL(p.url()).pathname, '/');
-  const projects = p.locator('.directory a').first();
-  if (!phone) { await projects.hover(); await shot('feature'); }
+  const projects = p.locator('[data-feature="project"]');
+  assert.deepEqual(await p.locator('.directory a').allTextContents(), ['About me','Projects','Experience']);
+  const logo = await p.locator('.wordmark').boundingBox();
+  assert(Math.abs(logo.x + logo.width / 2 - width / 2) < 2, 'centered name');
+  if (!phone) {
+    for (const a of await p.locator('.directory a').all()) {
+      await a.hover();
+      assert.equal(await p.locator('.scene.featured').count(), 0);
+    }
+    await p.mouse.move(x,y);
+    assert.equal(await p.locator('.scene.featured').count(), 0);
+  }
   await projects.click();
   await shot('projects');
   await p.click('[aria-label="Next item"]');
+  await p.waitForSelector('.scene.featured');
   assert.match(await p.locator('.browse strong').innerText(), /UroTrack/);
   await p.click('.mode a:last-child');
   const rows = p.locator('.row');
@@ -80,13 +91,14 @@ async function test(width, height, phone = false, calm = false) {
   assert.match(p.url(), /experience\/medesign/);
   await p.keyboard.press('Escape');
   await p.waitForSelector('.detail', { state: 'detached' });
-  await p.click('.everything');
+  await p.click('.rk-logo');
+  await p.click('.mode a:last-child');
   assert.equal(await rows.count(), 17);
-  await p.click('.everything');
-  await p.click('[data-feature="resume"]');
+  await p.locator('.row[href="/me/resume"] .row-name').click();
   assert.equal(await p.locator('.detail__actions a').first().getAttribute('href'), '/resume.pdf');
   await p.goBack();
   await p.waitForSelector('.detail', { state: 'detached' });
+  await p.click('.wordmark');
   await p.click('[data-feature="about"]');
   await p.waitForSelector('.detail--about');
   await p.goto('/projects/sufra');

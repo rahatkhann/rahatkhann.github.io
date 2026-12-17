@@ -29,7 +29,7 @@ export function createGlobe(canvas: HTMLCanvasElement, onHover: (item?: Item) =>
   const sheet = atlas.getContext('2d')!;
   const tw = 92, th = 114;
   const thumbs = new Map<string, number>();
-  let active = false, auto = true, reduced = false;
+  let interactiveHover = false, active = false, auto = true, reduced = false;
   let tiles = constellation(425), items: Item[] = [], owners: Item[] = [];
   let hovered: Tile | undefined, feature: Item | undefined;
   let size = 0, last = 0, frame = 0, zoom = 1, intro = 0;
@@ -81,7 +81,24 @@ export function createGlobe(canvas: HTMLCanvasElement, onHover: (item?: Item) =>
       const owner = items.find(i => i.id === id);
       if (owner) indices.push(add(owner, imageFor(name)));
     }
-    for (const t of tiles) t.src = indices[Math.floor(t.pick * indices.length)];
+    // Keep repeat photographs on different parts of the sphere. Distances
+    // on its surface are stable even after the visitor rotates the globe.
+    const previous = new Map<number, Tile[]>();
+    for (const t of tiles) {
+      const first = Math.floor(t.pick * indices.length);
+      let best = Infinity;
+      for (let j = 0; j < indices.length; j++) {
+        const src = indices[(first + j) % indices.length];
+        let nearest = -1;
+        for (const other of previous.get(src) ?? []) {
+          nearest = Math.max(nearest, t.x * other.x + t.y * other.y + t.z * other.z);
+        }
+        if (nearest < best) { best = nearest; t.src = src; }
+        if (best < .89) break;
+      }
+      if (!previous.has(t.src)) previous.set(t.src, []);
+      previous.get(t.src)!.push(t);
+    }
   }
 
   function resize() {
@@ -120,7 +137,7 @@ export function createGlobe(canvas: HTMLCanvasElement, onHover: (item?: Item) =>
       yaw += (vx + (spinning ? .112 : 0)) * dt;
       pitch += (vy + (spinning ? .024 : 0)) * dt;
     }
-    const target = feature ? 1.14 : 1;
+    const target = feature ? 1.055 : 1;
     zoom += (target - zoom) * (reduced ? 1 : 1 - Math.exp(-dt * 8));
     intro = reduced ? 1 : Math.min(1, intro + dt * 1.5);
     const half = size * .5, radius = half * .79 * zoom * (1 - .32 * (1 - intro) ** 3);
@@ -191,7 +208,11 @@ export function createGlobe(canvas: HTMLCanvasElement, onHover: (item?: Item) =>
   };
   canvas.onpointermove = e => {
     if (pointer === -1) {
-      if (e.pointerType === 'mouse') hover(hit(e.offsetX, e.offsetY));
+      if (e.pointerType === 'mouse') {
+        const tile = hit(e.offsetX, e.offsetY);
+        if (interactiveHover) hover(tile);
+        else canvas.classList.toggle('over-photo', !!tile);
+      }
       return;
     }
     if (e.pointerId !== pointer) return;
@@ -206,7 +227,7 @@ export function createGlobe(canvas: HTMLCanvasElement, onHover: (item?: Item) =>
     x = e.clientX; y = e.clientY; stamp = e.timeStamp;
     schedule();
   };
-  canvas.onpointerleave = () => hover();
+  canvas.onpointerleave = () => { hover(); canvas.classList.remove('over-photo'); };
   canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = e => {
     if (pointer !== e.pointerId) return;
     pointer = -1;
@@ -222,7 +243,9 @@ export function createGlobe(canvas: HTMLCanvasElement, onHover: (item?: Item) =>
     else schedule();
   });
   return {
-    show(group: Item[]) {
+    show(group: Item[], allowHover: boolean) {
+      hover();
+      interactiveHover = allowHover;
       if (items !== group) {
         items = group;
         assign();

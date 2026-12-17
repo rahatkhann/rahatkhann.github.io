@@ -8,6 +8,7 @@ import { mountList, paths, listPath, labels, type Section } from './list';
 import { photo, shortTitle, spec } from './photos';
 import { esc, icon, renderHome } from './render';
 import '../detail/detail.css';
+import '../frame/rk.css';
 import './gallery.css';
 
 const groups = {
@@ -32,13 +33,11 @@ export function startGallery() {
   const scene = q('.scene');
   const canvas = q<HTMLCanvasElement>('canvas');
   const spotlight = q('.spotlight');
-  const caption = q('.caption');
   const orbit = q('.orbit');
   const browse = q('.browse');
   const hint = q('.hint');
   const index = q('.index');
   const pause = q<HTMLButtonElement>('.pause');
-  const everything = q<HTMLAnchorElement>('.everything');
   const [sphereLink, listLink] = home.querySelectorAll<HTMLAnchorElement>('.mode a');
   const format = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' });
   const refresh = () => { q('time').textContent = format.format(new Date()); };
@@ -69,6 +68,7 @@ export function startGallery() {
   pause.onclick = () => setPlaying(!playing);
 
   function preview(item?: Item) {
+    if (section === 'all' && item) return;
     if (item === focused) return;
     focused = item;
     globe.focus(item);
@@ -78,27 +78,19 @@ export function startGallery() {
       img.src = photo(item);
       img.alt = '';
       spotlight.replaceChildren(img);
-      caption.innerHTML = `<strong>${esc(shortTitle(item))}</strong>${esc(item.summary)}`;
     }
-    caption.classList.toggle('visible', !!item && section === 'all');
   }
 
   const directory = home.querySelectorAll<HTMLAnchorElement>('[data-feature]');
-  for (const link of directory) {
-    function show() {
-      const id = link.dataset.feature!;
-      preview(id === 'project' || id === 'experience' ? groups[id][selected[id]] : byId(id));
-    }
-    link.onpointerenter = e => { if (e.pointerType === 'mouse') show(); };
-    link.onpointerleave = () => preview();
-    link.onfocus = () => { if (link.matches(':focus-visible')) show(); };
-    link.onblur = () => preview();
-  }
 
   function browseItem(delta = 0) {
     const group = groups[section];
     selected[section] = (selected[section] + delta + group.length) % group.length;
     const i = selected[section], item = group[i];
+    if (section === 'all') {
+      hint.textContent = shortTitle(item);
+      return;
+    }
     browse.innerHTML = `<div class="counter">
       <button aria-label="Previous item">${icon('left')}</button>
       <span>${pad(i + 1)} / ${pad(group.length)}</span>
@@ -124,7 +116,7 @@ export function startGallery() {
     } else return;
     e.preventDefault();
   };
-  canvas.addEventListener('blur', () => preview());
+  canvas.addEventListener('blur', () => { preview(); hint.textContent = 'Drag to rotate'; });
   canvas.addEventListener('pointermove', () => preview());
   canvas.addEventListener('pointerdown', () => preview());
 
@@ -145,8 +137,6 @@ export function startGallery() {
       if ((link === listLink) === list) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
-    everything.href = list && section === 'all' ? '/' : listPath('all');
-    everything.innerHTML = list && section === 'all' ? `${icon('close')} Close` : `${icon('all')} Everything`;
     const group = groups[section];
     if (list) {
       globe.hide();
@@ -160,7 +150,8 @@ export function startGallery() {
         if (link.dataset.feature === section) link.setAttribute('aria-current', 'page');
         else link.removeAttribute('aria-current');
       }
-      globe.show(group);
+      hint.textContent = 'Drag to rotate';
+      globe.show(group, section !== 'all');
     }
     if (rendered && changed && !reduced.matches) {
       (list ? index : orbit).animate([{ opacity: 0 }, { opacity: 1 }],

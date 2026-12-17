@@ -191,7 +191,9 @@ export function renderDetail(item: Item): DetailView {
         ${secondary ? `<ul class="detail__links">${secondary}</ul>` : ''}
       </div>
     </div>
-    <figure class="detail__figure"><img src="${photo(item)}" alt="${item.id === 'about' ? esc(content.site.portrait?.alt ?? item.title) : ''}"></figure>
+    <figure class="detail__figure"><img src="${photo(item)}" alt="${item.id === 'about' ? esc(content.site.portrait?.alt ?? item.title) : ''}">
+      ${item.id === 'artemis' ? `<figcaption class="photo-credit">Archery study · <a href="https://commons.wikimedia.org/wiki/File:Archery_Arrows_in_Paper_Target.jpg">Jack Soley</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · cropped</figcaption>` : ''}
+    </figure>
   </div>
   <div class="detail__rest">
     ${sections(item)}
