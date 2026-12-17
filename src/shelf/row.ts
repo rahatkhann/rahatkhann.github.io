@@ -312,7 +312,10 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
     // caption follows the selected item (centered when looping)
     const fl = Math.floor(p);
     const cx = loops ? g.vw / 2 : (c.get(fl) ?? g.vw / 2) + ((c.get(Math.min(fl + 1, kmax)) ?? 0) - (c.get(fl) ?? 0)) * (p - fl);
-    const half = Math.min(caption.offsetWidth / 2 || 180, g.vw / 2);
+    // the caption's width is measured when its text or the layout changes, never here: reading it
+    // after the transforms above forced a full layout on every frame
+    if (!capHalf) capHalf = caption.offsetWidth / 2 || 180;
+    const half = Math.min(capHalf, g.vw / 2);
     const margin = g.mobile ? 16 : 96;
     caption.style.transform = `translateX(${clamp(cx, margin + half, g.vw - margin - half).toFixed(1)}px) translateX(-50%)`;
 
@@ -331,6 +334,7 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
   }
 
   /* ---------- caption ---------- */
+  let capHalf = 0; // half the caption's width (0 = measure on the next render)
   let metaEls: HTMLElement[] = [];
   let metaIdx = -1;
   function showMeta(idx: number, instant = false) {
@@ -344,6 +348,7 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
     const old = metaEls;
     metaEls = [m];
     mask.append(m);
+    capHalf = 0;
     const reduced = reducedMotion();
     old.forEach((o) => {
       gsap.killTweensOf(o);
@@ -621,6 +626,7 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
       el.style.setProperty('--list-top', g.listTop.toFixed(1) + 'px');
       el.style.setProperty('--list-bottom', g.listBottom.toFixed(1) + 'px');
       const wasLoop = loops;
+      capHalf = 0;
       computeDims();
       if (wasLoop !== loops && !loops) st.pos = target = clamp(mod(Math.round(st.pos), n), 0, n - 1);
       releaseAll();

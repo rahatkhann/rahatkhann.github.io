@@ -37,9 +37,28 @@
   position: absolute;
   inset: 0;
   touch-action: pan-y; /* vertical swipes scroll the page; horizontal ones move along the shelf */
-  /* shelves above/below fade out under the name and into the footer */
-  -webkit-mask-image: linear-gradient(to bottom, transparent var(--fade-top-0), #000 var(--fade-top-1), #000 var(--fade-bot-0), transparent var(--fade-bot-1));
-  mask-image: linear-gradient(to bottom, transparent var(--fade-top-0), #000 var(--fade-top-1), #000 var(--fade-bot-0), transparent var(--fade-bot-1));
+}
+/* shelves above/below fade out under the name and into the footer: two paper-coloured gradient
+   bands over the case. (A mask-image on the case made the browser re-render the whole moving 3D
+   bookcase into an offscreen buffer and mask it again on every frame.) */
+.bc-case::before,
+.bc-case::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 15; /* above every shelf row, under the title row */
+  pointer-events: none;
+}
+.bc-case::before {
+  top: 0;
+  height: var(--fade-top-1);
+  background: linear-gradient(to bottom, var(--c-paper) var(--fade-top-0), transparent);
+}
+.bc-case::after {
+  top: var(--fade-bot-0);
+  bottom: 0;
+  background: linear-gradient(to bottom, transparent, var(--c-paper) calc(var(--fade-bot-1) - var(--fade-bot-0)));
 }
 .bc-row {
   position: absolute;
@@ -95,6 +114,7 @@
 .bc-name-item,
 .bc-desc {
   grid-area: 1 / 1;
+  will-change: transform; /* slides on every shelf change */
 }
 .bc-name {
   display: flex;
@@ -221,6 +241,12 @@
   pointer-events: none;
   z-index: 20; /* above the face's own layers (title, badge, wear) */
 }
+/* the two shades that change while a book turns (--o) are solid-colour layers of their own, so their
+   opacity animates on the GPU instead of repainting the whole textured cover / spine every frame */
+.sh-face--front::after,
+.sh-face--spine::after {
+  will-change: opacity;
+}
 .sh-face--front {
   --shade: calc(0.85 * (1 - var(--o, 0)));
   width: var(--W);
@@ -313,6 +339,7 @@
   text-align: center;
   pointer-events: none;
   z-index: 2;
+  will-change: transform; /* follows the selected book every frame: moved, never repainted */
   transition: opacity var(--dur-fade) ease;
 }
 .bc-row.is-dim .sh-meta {
@@ -325,6 +352,7 @@
 }
 .sh-meta__item {
   grid-area: 1 / 1;
+  will-change: transform; /* slides in and out on selection */
 }
 .sh-title {
   margin: 0;

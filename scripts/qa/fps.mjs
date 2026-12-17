@@ -1,5 +1,5 @@
 // QA: frame timing for every bookshelf-site animation at 1440x900 on the real GPU.
-//   node scripts/qa/fps.mjs [width] [height]
+//   node scripts/qa/fps.mjs [width] [height] [devicePixelRatio]
 // Each animation is triggered and its frames recorded (rAF intervals) until it settles. "fps" is frames
 // over the recorded window; over17 = frames slower than 60fps (>17.5ms); max = the worst frame.
 // Run against `npm run build` + `npx vite preview --port 4173`.
@@ -9,8 +9,11 @@ const W = +(process.argv[2] || 1440);
 const H = +(process.argv[3] || 900);
 const base = 'http://localhost:4173';
 const headed = process.env.HEADED === '1';
-const b = await chromium.launch({ headless: !headed, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'] });
-const ctx = await b.newContext({ viewport: { width: W, height: H } });
+// GPU=0 emulates a weak / unaccelerated GPU (software raster, like a browser with hardware acceleration off)
+const gpuArgs = process.env.GPU === '0' ? ['--disable-gpu'] : ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'];
+const b = await chromium.launch({ headless: !headed, args: gpuArgs });
+const DPR = +(process.argv[4] || 1);
+const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DPR });
 await ctx.addInitScript(() => {
   window.__rec = {
     on: false,
@@ -66,6 +69,7 @@ async function measure(name, act, ms) {
 
 // homepage
 await p.goto(base + '/', { waitUntil: 'networkidle' });
+if (process.env.CSS) await p.addStyleTag({ content: process.env.CSS }); // experiments
 await p.waitForTimeout(1200);
 await measure('home: idle', async () => {}, 1500);
 // scroll down from the intro with the wheel: the page scrolls, then the bookcase docks

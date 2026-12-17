@@ -42,9 +42,9 @@ function warmShelf(): void {
   // a few frames for the GPU to work through the tiles (the lists too), then hand it back
   let n = 0;
   const done = () => root.classList.remove('is-warming');
-  const tick = () => (++n >= 45 ? done() : requestAnimationFrame(tick));
+  const tick = () => (++n >= 120 ? done() : requestAnimationFrame(tick)); // ~2s: enough at 2x pixel density too
   requestAnimationFrame(tick);
-  setTimeout(done, 2500); // never leave it parked (a hidden tab gets no frames)
+  setTimeout(done, 4000); // never leave it parked (a hidden tab gets no frames)
 }
 
 /** Go somewhere from the homepage. Starts the app the first time (the new URL becomes its first route). */
