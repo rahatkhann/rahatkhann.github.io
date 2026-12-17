@@ -1,0 +1,104 @@
+// Run against npm run preview. Set BASE_URL to test a different preview port.
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { mkdirSync } from 'node:fs';
+
+const baseURL = process.env.BASE_URL || 'http://localhost:4173';
+const out = process.argv[2] || '.cache/qa/gallery';
+mkdirSync(out, { recursive: true });
+const browser = await chromium.launch();
+const errors = [];
+
+async function test(width, height, phone = false, calm = false) {
+  const p = await browser.newPage({ baseURL, viewport: { width, height }, hasTouch: phone, isMobile: phone,
+    reducedMotion: calm ? 'reduce' : 'no-preference' });
+  p.setDefaultTimeout(4500);
+  p.on('pageerror', err => errors.push(err.message));
+  p.on('response', r => { if (r.status() >= 400) errors.push(r.url()); });
+  const canvas = p.locator('.scene canvas');
+  const shot = async name => {
+    await p.waitForTimeout(730);
+    assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ' overflows');
+    await p.screenshot({ path: `${out}/${name}-${width}.png` });
+  };
+  await p.goto('/', { waitUntil: 'networkidle' });
+  await shot('home');
+  assert.equal(await p.locator('.socials a').count(), 4);
+  assert.equal(await p.locator('.pause').getAttribute('aria-label'), calm ? 'Start rotation' : 'Pause rotation');
+  if (!calm) await p.click('.pause');
+  const signature = () => canvas.evaluate(el => el.toDataURL());
+  const before = await signature();
+  await p.waitForTimeout(90);
+  assert(before === await signature(), 'globe should stay paused');
+  const box = await canvas.boundingBox();
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  if (phone) {
+    const c = await p.context().newCDPSession(p);
+    for (let i = 0; i <= 7; i++) {
+      await c.send('Input.dispatchTouchEvent', { type: i === 0 ? 'touchStart' : i < 7 ? 'touchMove' : 'touchEnd',
+        touchPoints: i < 7 ? [{ x: x + 15 * i, y: y - 9 * i }] : [] });
+    }
+  } else {
+    await p.mouse.move(x, y);
+    await p.mouse.down();
+    await p.mouse.move(x + 115, y + 65, { steps: 10 });
+    await p.mouse.up();
+    await p.mouse.move(0, 0);
+  }
+  await p.waitForTimeout(140);
+  assert(before !== await signature(), 'drag should move photos');
+  assert.equal(new URL(p.url()).pathname, '/');
+  const projects = p.locator('.directory a').first();
+  if (!phone) { await projects.hover(); await shot('feature'); }
+  await projects.click();
+  await shot('projects');
+  await p.click('[aria-label="Next item"]');
+  assert.match(await p.locator('.browse strong').innerText(), /UroTrack/);
+  await p.click('.mode a:last-child');
+  const rows = p.locator('.row');
+  assert.equal(await rows.count(), 10);
+  const row = rows.nth(2);
+  if (phone) await row.tap();
+  else await row.locator('.row-name').hover();
+  await p.waitForSelector('.stack[href="/projects/sufra"]');
+  await shot('list');
+  await p.click('.stack');
+  await p.waitForSelector('.detail[data-id="sufra"]');
+  await shot('detail');
+  await p.fill('textarea', 'Personal notes');
+  await p.click('.back');
+  await p.waitForSelector('.detail', { state: 'detached' });
+  assert.match(p.url(), /projects\/\?view=list/);
+  await p.click('.index-bar a:last-child');
+  assert.equal(await rows.count(), 4);
+  await p.click('.mode a:first-child');
+  await shot('experience');
+  await canvas.focus();
+  await p.keyboard.press('ArrowRight');
+  await p.keyboard.press('Enter');
+  await p.waitForSelector('.detail');
+  assert.match(p.url(), /experience\/medesign/);
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('.detail', { state: 'detached' });
+  await p.click('.everything');
+  assert.equal(await rows.count(), 17);
+  await p.click('.everything');
+  await p.click('[data-feature="resume"]');
+  assert.equal(await p.locator('.detail__actions a').first().getAttribute('href'), '/resume.pdf');
+  await p.goBack();
+  await p.waitForSelector('.detail', { state: 'detached' });
+  await p.click('[data-feature="about"]');
+  await p.waitForSelector('.detail--about');
+  await p.goto('/projects/sufra');
+  assert.equal(await p.locator('textarea').inputValue(), 'Personal notes');
+  await p.goto('/shelf/experience');
+  await p.waitForSelector('[data-feature="experience"][aria-current]');
+  console.log('Passed', width, height, { phone, calm });
+  await p.close();
+}
+try {
+  await test(1440, 900);
+  await test(390, 844, true);
+  await test(1024, 768, false, true);
+  assert.deepEqual(errors, []);
+} finally { await browser.close(); }

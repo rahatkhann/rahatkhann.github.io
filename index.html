@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#F4EDDD" />
+    <meta name="theme-color" content="#fafaf9" />
     <!-- meta:start (replaced per route by scripts/prerender.ts) -->
     <title>Rahat Khan</title>
-    <meta name="description" content="Rahat Khan is an Electrical and Computer Engineering student at USC who builds hardware: sensors, circuits, microcontrollers, and the code that ties them together. Projects, experience, and an interactive room." />
+    <meta name="description" content="Rahat Khan is an Electrical and Computer Engineering student at USC who builds hardware: sensors, circuits, microcontrollers, and the code that ties them together. Projects, experience, and an interactive photo gallery." />
     <!-- meta:end -->
     <link rel="icon" href="/generated/icons/rk.svg" type="image/svg+xml" />
     <link rel="icon" href="/generated/icons/rk-32.png" type="image/png" sizes="32x32" />
@@ -16,15 +16,9 @@
     <link rel="preload" href="/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to the collection</a>
+    <a class="skip-link" href="#home-main">Skip to the collection</a>
     <div id="home" class="home" hidden><!-- prerender:home --></div>
-    <header id="frame-header" class="frame frame--header"></header>
-    <main id="main" tabindex="-1">
-      <section id="shelf" class="shelf" aria-label="The Rahat Khan Collection" tabindex="-1"></section>
-    </main>
-    <footer id="frame-footer" class="frame frame--footer"></footer>
     <div id="detail-root"></div>
-    <div id="cursor-root" aria-hidden="true"></div>
     <!-- prerender:noscript -->
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -2,7 +2,7 @@ import { bindJournal } from './journal';
 /** Builds the detail layer DOM for an item. Pure DOM; no animation here. */
 import { content, items } from '../content';
 import type { Item, ImageSet } from '../types';
-import { renderCoverFace, coverAspect } from '../tape';
+import { photo } from '../gallery/photos';
 
 export interface DetailView {
   item: Item;
@@ -95,12 +95,7 @@ function sections(item: Item): string {
   switch (item.layout) {
     case 'about':
       {
-        // the real photo (cropped to face and shoulders), framed like the homepage print, above the bio
-        const pt = content.site.portrait;
-        const photo = pt
-          ? `<figure class="about-photo"><img src="${esc(pt.src)}"${pt.srcset ? ` srcset="${esc(pt.srcset)}" sizes="(min-width: 720px) 280px, 70vw"` : ''} width="${pt.w}" height="${pt.h}" alt="${esc(pt.alt)}" loading="lazy" decoding="async"></figure>`
-          : '';
-        out.push(section('Bio', `${photo}<div class="prose">${(content.site.bioHtml ?? []).map((p) => `<p>${p}</p>`).join('')}</div>`));
+        out.push(section('Bio', `<div class="prose">${(content.site.bioHtml ?? []).map((p) => `<p>${p}</p>`).join('')}</div>`));
       }
       if (content.site.currently) out.push(section('Currently', `<p class="detail__plain">${esc(content.site.currently)}</p>`));
       out.push(list("What I'm into", item.interests ?? []));
@@ -196,16 +191,12 @@ export function renderDetail(item: Item): DetailView {
         ${secondary ? `<ul class="detail__links">${secondary}</ul>` : ''}
       </div>
     </div>
-    <figure class="detail__figure"><div class="detail__cover" role="img" aria-label="${esc(item.alt ?? item.title)}"></div></figure>
+    <figure class="detail__figure"><img src="${photo(item)}" alt="${item.id === 'about' ? esc(content.site.portrait?.alt ?? item.title) : ''}"></figure>
   </div>
   <div class="detail__rest">
     ${sections(item)}
-    <a class="detail__next" href="${esc(next.route)}" data-next="${esc(next.id)}"><span class="t-micro">Next tape</span><span class="detail__nextTitle">${esc(next.title)} <span aria-hidden="true">&rarr;</span></span></a>
+    <a class="detail__next" href="${esc(next.route)}" data-next="${esc(next.id)}"><span class="t-micro">Up next</span><span class="detail__nextTitle">${esc(next.title)} <span aria-hidden="true">&rarr;</span></span></a>
   </div>`;
-
-  const cover = el.querySelector<HTMLElement>('.detail__cover')!;
-  cover.append(renderCoverFace(item, { size: 'detail', eager: true }));
-  cover.parentElement?.style.setProperty('--aspect', String(coverAspect(item)));
 
   if (item.type === 'project') bindJournal(el, item.id);
 

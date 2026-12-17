@@ -8,7 +8,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Content, HomeData, Item } from '../src/types';
-import { renderHome } from '../src/home/render';
+import { renderHome } from '../src/gallery/render';
 import { shelfRoute } from '../src/routes';
 import { plainMd } from './content/home';
 
@@ -57,6 +57,13 @@ const pages: Page[] = [
       sameAs: [links.github, links.linkedin, links.instagram].filter((u) => u && !/TODO/.test(u)),
     },
   },
+  ...site.shelves.filter(s => s.type === 'project' || s.type === 'experience').map((s): Page => ({
+    path: s.type === 'project' ? '/projects/' : '/experience/',
+    title: `${s.label} — ${site.name}`,
+    description: trim(s.description),
+    image: abs('/generated/og/site.png'),
+    type: 'website',
+  })),
   ...site.shelves.map(
     (s): Page => ({
       path: shelfRoute(s.type),
@@ -113,7 +120,7 @@ function noscript(p: Page): string {
         <h1>${esc(p.path === '/' ? site.name : p.title)}</h1>
         <p>${esc(p.description)}</p>
         <p>${ext}</p>
-        <h2>The shelves</h2>
+        <h2>Sections</h2>
         <ul>${shelvesList}</ul>
         <h2>The collection</h2>
         <ul>${list}</ul>
@@ -130,10 +137,9 @@ function render(p: Page, opts: { home?: boolean } = {}): string {
     // the homepage is real HTML (no noscript fallback needed); the app shell stays hidden until used
     html = html
       .replace('<html lang="en">', '<html lang="en" data-view="home">')
-      .replace('<a class="skip-link" href="#main">Skip to the collection</a>', '<a class="skip-link" href="#home-main">Skip to content</a>')
       .replace('<div id="home" class="home" hidden>', '<div id="home" class="home">')
       .replace('<!-- prerender:home -->', () => renderHome(homeData))
-      .replace('<!-- prerender:noscript -->', '');
+      .replace('<!-- prerender:noscript -->', () => noscript(p));
   } else html = html.replace('<!-- prerender:home -->', '').replace('<!-- prerender:noscript -->', () => noscript(p));
   return html;
 }
@@ -145,7 +151,7 @@ function write(rel: string, data: string) {
 }
 
 for (const p of pages) {
-  write(p.path === '/' ? 'index.html' : `${p.path.replace(/^\//, '')}/index.html`, render(p, { home: p.path === '/' }));
+  write(p.path === '/' ? 'index.html' : `${p.path.replace(/^\/|\/$/g, '')}/index.html`, render(p, { home: p.path === '/' }));
 }
 // SPA fallback: the empty shell; the client resolves the real path (unknown paths land on the homepage).
 write('404.html', render(pages[0]));
@@ -155,7 +161,7 @@ write(
   'sitemap.xml',
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
     pages
-      .filter((p) => !p.path.startsWith('/shelf/')) // old shelf links: kept as pages (they land on the homepage's bookcase), not listed
+      .filter((p) => !p.path.startsWith('/shelf/')) // keep legacy shelf links available without indexing them
       .map((p) => `  <url><loc>${esc(abs(p.path))}</loc><lastmod>${today}</lastmod></url>`).join('\n') +
     `\n</urlset>\n`,
 );
