@@ -374,11 +374,12 @@ export function initShelf(root: HTMLElement): ShelfAPI {
   });
 
   // wheel: vertical → shelves; horizontal or shift+wheel → items
+  let lastX = 0, xDir = 0, consumedX = false;
   let wAcc = 0, wAxis: 'x' | 'y' | null = null, wLastT = 0, wLockUntil = 0, docked = false;
   root.addEventListener(
     'wheel',
     (e) => {
-      if (!interactive || !index.hidden) return;
+      if (!interactive || !index.hidden || e.ctrlKey || dragAxis) return;
       const t = e.target as HTMLElement;
       if (t.closest('.bc-head')) return;
       const list = t.closest<HTMLElement>('.bl');
@@ -391,7 +392,28 @@ export function initShelf(root: HTMLElement): ShelfAPI {
         if (!atTop && !atEnd) return;
       }
       const now = performance.now();
-      if (!horizontal && now >= wLockUntil) {
+      if (horizontal) {
+        if (active().mode !== 'shelf' || !raw) return;
+        e.preventDefault();
+        const dir = Math.sign(raw);
+        if (now - lastX > 145 || dir !== xDir || wAxis !== 'x') {
+          consumedX = false;
+          wAcc = 0;
+          xDir = dir;
+        }
+        lastX = now;
+        wAxis = 'x';
+        if (consumedX) return;
+        wAcc += raw * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? window.innerWidth : 1);
+        if (Math.abs(wAcc) >= 42) {
+          active().step(dir, 'wheel');
+          wAcc = 0;
+          consumedX = true; // consume the momentum tail until a pause or reversal
+        }
+        return;
+      }
+      if (now - lastX < 110 && lastX) { e.preventDefault(); return; }
+      if (now >= wLockUntil) {
         // the page scrolls until the bookcase covers most of the screen…
         const box = root.getBoundingClientRect();
         const vhh = window.innerHeight;
@@ -414,7 +436,7 @@ export function initShelf(root: HTMLElement): ShelfAPI {
         if ((raw < 0 && activeIdx === 0) || (raw > 0 && activeIdx === rows.length - 1)) return;
       }
       e.preventDefault();
-      const axis = horizontal ? 'x' : 'y';
+      const axis = 'y';
       if (now - wLastT > 220 || axis !== wAxis || Math.sign(raw) !== Math.sign(wAcc)) wAcc = 0;
       wAxis = axis;
       wLastT = now;
@@ -425,13 +447,8 @@ export function initShelf(root: HTMLElement): ShelfAPI {
       wAcc += raw * (e.deltaMode === 1 ? 33 : 1);
       if (Math.abs(wAcc) >= 60) {
         const dir = wAcc > 0 ? 1 : -1;
-        if (axis === 'x') {
-          active().step(dir, 'wheel');
-          wLockUntil = now + 380;
-        } else {
-          shelfStep(dir);
-          wLockUntil = now + motion.shelfMs * 0.8;
-        }
+        shelfStep(dir);
+        wLockUntil = now + motion.shelfMs * 0.8;
         wAcc = 0;
       }
     },
@@ -442,7 +459,7 @@ export function initShelf(root: HTMLElement): ShelfAPI {
   let pid = -1, sx = 0, sy = 0, dragAxis: 'x' | 'y' | null = null, startLevel = 0;
   const samples: Array<{ t: number; x: number; y: number }> = [];
   caseEl.addEventListener('pointerdown', (e) => {
-    if (!interactive || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (!interactive || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     if ((e.target as HTMLElement).closest('.bl')) return; // lists scroll natively
     pid = e.pointerId;
     sx = e.clientX;
@@ -487,7 +504,7 @@ export function initShelf(root: HTMLElement): ShelfAPI {
     if (!axis) return;
     const a = samples[0], b = samples[samples.length - 1];
     const dt = b && a && b.t > a.t ? (b.t - a.t) / 1000 : 0;
-    if (axis === 'x') active().dragEnd(dt ? (b.x - a.x) / dt : 0);
+    if (axis === 'x') active().dragEnd(dt && e.type !== 'pointercancel' && e.timeStamp - b.t < 90 ? (b.x - a.x) / dt : 0);
     else {
       const vy = dt ? (b.y - a.y) / dt : 0;
       const dy = e.clientY - sy;
@@ -513,8 +530,12 @@ export function initShelf(root: HTMLElement): ShelfAPI {
       return;
     }
     if (!interactive || !onStage) return;
-    // on the homepage the arrow keys scroll the page unless the bookcase has focus
-    if (!root.contains(document.activeElement)) return;
+    // on the homepage the arrow keys scroll the page unless the bookcase has focus or fills the viewport
+    if (!root.contains(document.activeElement)) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const box = root.getBoundingClientRect();
+      if (box.top > innerHeight * 0.15 || box.bottom < innerHeight * 0.85) return;
+    }
     const t = e.target as HTMLElement | null;
     if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
     if (t?.closest('.bc-head') && (e.key === 'Enter' || e.key === ' ')) return; // buttons handle themselves

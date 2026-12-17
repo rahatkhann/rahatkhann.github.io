@@ -268,6 +268,14 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
       p = clamp(p, 0, n - 1);
     }
 
+    // Keep the active cover aligned with the viewport even on short shelves.
+    if (!loops && pr.v) {
+      const i = Math.floor(p);
+      const center = c.get(i)! + ((c.get(i + 1) ?? c.get(i)!) - c.get(i)!) * (p - i);
+      const shift = (g.vw / 2 - center) * pr.v;
+      for (const [k, x] of c) c.set(k, x + shift);
+    }
+
     for (const [sk, s] of slots) {
       if (sk < kmin || sk > kmax) {
         slots.delete(sk);
@@ -289,12 +297,14 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
       const d = dimAt(k);
       const dk = k - p;
       const ad = Math.abs(dk);
-      const o = openness(k, p);
-      if (!s.cover && ad <= 3 && s.item) {
+      const preview = previews.get(k)?.amount ?? 0;
+      const open = openness(k, p);
+      const o = open + (1 - open) * preview;
+      if (!s.cover && (ad <= 3 || preview > 0) && s.item) {
         s.front.append(renderCoverFace(s.item, { size: 'shelf', eager: ad <= 2 }));
         s.cover = true;
       }
-      const x = c.get(k)!;
+      const x = c.get(k)! + (g.vw / 2 - c.get(k)!) * preview;
       const th = 90 * (1 - o);
       const tz = -(d.W / 2) * (1 - o) - (d.D / 2) * o;
       const lean = reduced ? 0 : wobAmp * Math.min(ad, 1) * Math.exp(-ad / 2) * (1 - o);
@@ -304,7 +314,7 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
       s.el.style.transform = `translate3d(${x.toFixed(2)}px,${(g.base + s.jy * (1 - o)).toFixed(2)}px,0)`;
       s.box.style.transform = `translateY(${-lift.toFixed(2)}px) translateZ(${tz.toFixed(2)}px) rotateZ(${rz.toFixed(3)}deg) rotateY(${th.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
       s.el.style.setProperty('--o', o.toFixed(3));
-      s.el.style.zIndex = String(Math.max(1, Math.round(1000 - ad * 20)));
+      s.el.style.zIndex = String(preview ? 1100 + Math.round(preview * 100) : Math.max(1, Math.round(1000 - ad * 20)));
       s.shadow.style.transform = `translateX(-50%) scaleX(${(slotWidth(k, o) / d.W).toFixed(3)})`;
       s.shadow.style.opacity = (0.75 + 0.25 * o).toFixed(2);
       s.disc.style.opacity = String(Math.pow(Math.max(0, o * 1.4 - 0.4), 2).toFixed(3));
@@ -376,7 +386,7 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
       wob += wobV * (dt / 2);
     }
     render();
-    if (!tween && !dragging && Math.abs(wob) < 0.002 && Math.abs(wobV) < 0.02 && Math.abs(vel) < 0.02) {
+    if (![...previews.values()].some(state => gsap.isTweening(state)) && !tween && !dragging && Math.abs(wob) < 0.002 && Math.abs(wobV) < 0.02 && Math.abs(vel) < 0.02) {
       wob = wobV = vel = 0;
       render();
       gsap.ticker.remove(tick);
@@ -409,6 +419,7 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
 
   function goTo(k: number, source: Source, instant = false): Promise<void> {
     if (!loops) k = clamp(k, 0, n - 1);
+    clearPreview();
     pendingSource = source;
     target = k;
     tween?.kill();
@@ -469,18 +480,73 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
     const e = (t as HTMLElement | null)?.closest?.('.sh-slot') as HTMLElement | null;
     return e ? slots.get(Number(e.dataset.k)) : undefined;
   };
+  // Keep the source slot reserved. Moving a cover never shifts neighboring hit targets.
+  const previews = new Map<number, { amount: number }>();
+  let hovered: number | null = null;
+  let pending: number | null = null;
+  let timer = 0;
+  let anchorX = 0;
+  function previewBook(k: number | null) {
+    if (k === hovered) return;
+    const old = hovered;
+    hovered = k;
+    if (k !== null && !previews.has(k)) previews.set(k, { amount: 0 });
+    for (const key of [old, k]) {
+      if (key === null) continue;
+      const state = previews.get(key)!;
+      gsap.to(state, {
+        amount: key === k ? 1 : 0, overwrite: true,
+        duration: reducedMotion() ? 0 : key === k ? 0.47 : 0.34,
+        ease: 'power3.inOut',
+        onComplete: () => { if (key !== hovered) previews.delete(key); },
+      });
+    }
+    showMeta(mod(k ?? selK, n));
+    kick();
+  }
+  function clearPreview() {
+    clearTimeout(timer);
+    timer = 0;
+    pending = null;
+    previewBook(null);
+  }
   stage.addEventListener('pointermove', (e) => {
     if (!active || !interactive || dragging) return;
     const s = slotOf(e.target);
-    setCursor(!s ? 'default' : s.k === Math.round(target) ? 'open' : 'hover');
+    setCursor(!s ? 'default' : s.k === hovered || s.k === Math.round(target) ? 'open' : 'hover');
+    if (e.pointerType !== 'mouse' || e.buttons || tween || shown !== 'shelf') return;
+    // Small gaps and the trip from the source to the centered cover get a grace period.
+    const key = s && s.k !== selK ? s.k : null;
+    if (hovered !== null && !s && Math.abs(e.clientX - anchorX) < 10 &&
+        e.clientY >= g.base - dimAt(hovered).H && e.clientY <= g.base) {
+      clearTimeout(timer);
+      timer = 0;
+      return;
+    }
+    if (pending === key && timer) return;
+    clearTimeout(timer);
+    timer = 0;
+    pending = key;
+    if (key === hovered) return;
+    timer = window.setTimeout(() => {
+      timer = 0;
+      anchorX = e.clientX;
+      previewBook(key);
+    }, key === null ? 130 : 85);
   });
-  stage.addEventListener('pointerleave', () => active && !dragging && setCursor('default'));
+  stage.addEventListener('pointerleave', () => {
+    clearPreview();
+    if (active && !dragging) setCursor('default');
+  });
 
   let suppressClick = false;
   stage.addEventListener('click', (e) => {
     if (suppressClick || !active || !interactive || shown !== 'shelf') return;
     const s = slotOf(e.target);
-    if (!s) return;
+    if (!s) {
+      if (hovered !== null) void goTo(hovered, 'click');
+      return;
+    }
     if (s.k === Math.round(target)) bus.emit('tape:open', { id: itemAt(s.k).id, origin: 'shelf' });
     else void goTo(s.k, 'click');
   });
@@ -621,6 +687,7 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
       mode = m;
     },
     layout(next) {
+      clearPreview();
       g = next;
       el.style.setProperty('--base', g.base.toFixed(1) + 'px');
       el.style.setProperty('--Hmax', g.Hmax.toFixed(1) + 'px');
@@ -663,6 +730,7 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
       else slots.get(Math.round(st.pos))?.box.focus({ preventScroll: true });
     },
     setActive(on, instant = false) {
+      clearPreview();
       active = on;
       // the selected item rotates out of (or back into) the shelf as it becomes (in)active
       gsap.killTweensOf(pr);
@@ -685,6 +753,7 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
       }
     },
     setInteractive(on) {
+      clearPreview();
       interactive = on;
       if (!on) {
         dragging = false;
@@ -692,6 +761,7 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
       }
     },
     setMode(m, instant = false) {
+      clearPreview();
       mode = m;
       if (active) showMode(m, instant);
     },
@@ -703,6 +773,7 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
       void goTo(slotFor(listSel), 'key', true);
     },
     dragStart() {
+      clearPreview();
       dragging = true;
       dragStartPos = st.pos;
       tween?.kill();
@@ -712,7 +783,8 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
     },
     dragMove(dx) {
       if (!dragging) return;
-      st.pos = dragStartPos - dx / pitch;
+      const next = dragStartPos - dx / pitch;
+      st.pos = loops ? next : clamp(next, -1, n);
     },
     dragEnd(vx) {
       if (!dragging) return;
@@ -721,8 +793,7 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
       suppressClick = true;
       setTimeout(() => (suppressClick = false), 0);
       const v = -vx / pitch; // items/s
-      let t = Math.round(st.pos + clamp(v, -6, 6) * 0.12);
-      t = clamp(t, Math.round(dragStartPos) - 4, Math.round(dragStartPos) + 4);
+      const t = Math.round(st.pos + clamp(v, -6, 6) * 0.12);
       void goTo(t, 'drag');
     },
     isDragging: () => dragging,
