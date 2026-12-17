@@ -3,7 +3,7 @@
 .pad textarea {
   display:block; resize:vertical; background:repeating-linear-gradient(transparent 0 27px,var(--d-hair) 27px 28px);
   border:0; width:100%; margin-block:12px 24px; color:var(--c-ink);
-  font:18px/28px var(--font-serif); text-transform:none; padding:0;
+  font:440 17px/28px var(--font-sans); text-transform:none; padding:0;
 }
 .tools small { margin-left:auto; text-transform:none; letter-spacing:0 }
 .tools button { padding:8px 12px; border:1px solid var(--d-hair); border-radius:20px }

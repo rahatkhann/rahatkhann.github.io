@@ -11,7 +11,7 @@ export function photo(item: Item): string {
 export function spec(item: Item) {
   if (item.type === 'project') return (item.meta ?? []).slice(1, 4).join(', ') || item.tags.slice(0, 3).join(', ');
   if (item.type === 'experience') return item.role || item.meta?.at(-1) || '';
-  return item.layout === 'resume' ? 'Education & skills' : item.layout === 'about' ? 'Profile' : 'Contact';
+  return item.layout === 'resume' ? 'Education & skills' : item.layout === 'about' ? 'About Me' : 'Contact';
 }
-export const shortTitle = (item: Item) => item.title.split(':')[0];
+export const shortTitle = (item: Item) => item.id === 'about' ? content.site.name : item.title.split(':')[0];
 export const year = (item: Item) => (item.year.match(/\d{4}|Present/g) ?? [item.year]).join('–');

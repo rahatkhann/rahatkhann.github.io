@@ -1,6 +1,6 @@
-/** The RK monogram: R and K in a stepped arcade style inside a thin square frame (a publisher's mark). */
-export const RK_SVG =
-  '<svg class="rk-logo__svg" viewBox="0 0 44 44" aria-hidden="true" focusable="false">' +
-  '<rect class="rk-logo__frame" x="0.5" y="0.5" width="43" height="43" pathLength="1"/>' +
-  '<path fill="currentColor" fill-rule="evenodd" d="M6 12h12v3h3v7h-3v4h3v6h-4v-5h-3v-3h-4v8H6zm4 4v5h7v-5z"/>' +
-  '<path fill="currentColor" d="M24 12h4v8h3v-4h3v-4h4v6h-3v3h-3v2h3v3h3v6h-4v-4h-3v-4h-3v8h-4z"/></svg>';
+/** Shared outlines for the site header, favicon and home screen icon. */
+export const RK_PATHS = `
+  <path fill-rule="evenodd" d="M1 6h19C31 6 37 10 37 18c0 7-5 11-14 13 7 1 10 6 14 12 5 9 10 14 20 13v1.5C43 61 36 56 30 46l-5-9c-2-4-4-5-8-5h-2v14c0 5 1 6 7 6v1.6H1V52c5 0 6-1 6-6V14c0-5-1-6-6-6zm14 2v22h3c8 0 11-4 11-12 0-7-3-10-10-10z"/>
+  <path d="M35 6h20v1.8c-5 0-6 1.2-6 6.2v17L66 12c2-2 1-4-4-4V6h16v2c-4 0-7 2-10 5L56 26l17 23c2 2 4 3 6 3v1.6H60V52c5 0 5-1 2-5L51 31l-2 2v16c-3-1-6-4-8-7V14c0-5-1-6-6-6z"/>`;
+
+export const RK_SVG = `<svg class="rk-logo__svg" viewBox="0 0 80 62" fill="currentColor" aria-hidden="true" focusable="false">${RK_PATHS}</svg>`;

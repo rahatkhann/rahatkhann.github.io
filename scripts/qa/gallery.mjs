@@ -24,8 +24,9 @@ async function test(width, height, phone = false, calm = false) {
   await p.goto('/', { waitUntil: 'networkidle' });
   await shot('home');
   assert.equal(await p.locator('.socials a').count(), 4);
-  assert.equal(await p.locator('.pause').getAttribute('aria-label'), calm ? 'Start rotation' : 'Pause rotation');
-  if (!calm) await p.click('.pause');
+  await canvas.focus();
+  if (!calm) await p.keyboard.press('Space');
+  await p.waitForTimeout(120);
   const signature = () => canvas.evaluate(el => el.toDataURL());
   const before = await signature();
   await p.waitForTimeout(90);
@@ -49,11 +50,11 @@ async function test(width, height, phone = false, calm = false) {
   assert(before !== await signature(), 'drag should move photos');
   assert.equal(new URL(p.url()).pathname, '/');
   const projects = p.locator('[data-feature="project"]');
-  assert.deepEqual(await p.locator('.directory a').allTextContents(), ['About me','Projects','Experience']);
+  assert.deepEqual(await p.locator('.directory a:visible').allTextContents(), ['About Me','Projects','Experience']);
   const logo = await p.locator('.wordmark').boundingBox();
   assert(Math.abs(logo.x + logo.width / 2 - width / 2) < 2, 'centered name');
   if (!phone) {
-    for (const a of await p.locator('.directory a').all()) {
+    for (const a of await p.locator('.directory a:visible').all()) {
       await a.hover();
       assert.equal(await p.locator('.scene.featured').count(), 0);
     }
@@ -80,7 +81,7 @@ async function test(width, height, phone = false, calm = false) {
   await p.click('.back');
   await p.waitForSelector('.detail', { state: 'detached' });
   assert.match(p.url(), /projects\/\?view=list/);
-  await p.click('.index-bar a:last-child');
+  await p.click('[data-feature="experience"]');
   assert.equal(await rows.count(), 4);
   await p.click('.mode a:first-child');
   await shot('experience');
@@ -94,11 +95,28 @@ async function test(width, height, phone = false, calm = false) {
   await p.click('.rk-logo');
   await p.click('.mode a:last-child');
   assert.equal(await rows.count(), 17);
+  assert.deepEqual(await p.locator('.directory a:visible').allTextContents(),
+    ['Everything', 'About Me', 'Projects', 'Experience']);
+  const checkPortrait = async () => {
+    assert.equal(await rows.first().locator('.row-name').textContent(), 'Rahat Khan');
+    assert.equal(await rows.first().locator('.row-meta').textContent(), 'About Me');
+    assert.equal(await p.locator('.stack').getAttribute('href'), '/me/about');
+    assert.match(await p.locator('.plate[data-depth="0"] img').getAttribute('src'), /portrait/);
+  };
+  await shot('everything');
+  await checkPortrait();
+  await p.click('[data-feature="about"]');
+  assert.equal(new URL(p.url()).searchParams.get('section'), 'about');
+  assert.equal(await rows.count(), 3);
+  await checkPortrait();
+  await p.click('[data-feature="all"]');
+  assert.equal(await rows.count(), 17);
+  await checkPortrait();
   await p.locator('.row[href="/me/resume"] .row-name').click();
   assert.equal(await p.locator('.detail__actions a').first().getAttribute('href'), '/resume.pdf');
   await p.goBack();
   await p.waitForSelector('.detail', { state: 'detached' });
-  await p.click('.wordmark');
+  await p.click(phone ? '.rk-logo' : '.wordmark');
   await p.click('[data-feature="about"]');
   await p.waitForSelector('.detail--about');
   await p.goto('/projects/sufra');

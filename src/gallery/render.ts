@@ -6,8 +6,6 @@ export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 export const symbols = {
   globe: '<circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.8" ry="10"/><path d="M2 12h20M4 6.5q8 3 16 0M4 17.5q8-3 16 0"/>',
   list: '<path d="M3 5h18M3 12h18M3 19h18"/>',
-  pause: '<path stroke-width="3" d="M8 4v16m8-16v16"/>',
-  play: '<path fill="currentColor" d="M6 4l14 8-14 8z"/>',
   left: '<path d="M21 12H3m8-8-8 8 8 8"/>',
   right: '<path d="M3 12h18m-8-8 8 8-8 8"/>',
   arrow: '<path d="M5 19 19 5M6 5h13v13"/>',
@@ -23,36 +21,34 @@ export function renderHome(d: HomeData) {
   return `<header class="mast">
     <a class="rk-logo" href="/" data-nav aria-label="Rahat Khan home">${RK_SVG}</a>
     <div class="identity">
-      <a class="wordmark" href="/" data-nav>${esc(d.name)}</a>
+      <a class="wordmark" href="/" data-nav>${esc(d.name).replace(/ (\S+)$/, ' <em>$1</em>')}</a>
       <p>Electrical &amp; Computer Engineering<span aria-hidden="true"> · </span><br>University of Southern California</p>
     </div>
-    <nav class="mode" aria-label="View">
-      <a data-nav href="/" aria-label="Globe" title="Globe">${icon('globe')}<span>Globe</span></a>
-      <a data-nav href="/?view=list" aria-label="List" title="List">${icon('list')}<span>List</span></a>
+    <nav class="directory" aria-label="Portfolio">
+      <a href="/?view=list" data-nav data-feature="all" hidden>Everything</a>
+      <a href="/me/about" data-nav data-feature="about">About Me</a>
+      <a href="/projects/" data-nav data-feature="project">Projects</a>
+      <a href="/experience/" data-nav data-feature="experience">Experience</a>
     </nav>
   </header>
   <main id="home-main" tabindex="-1">
     <section class="orbit" aria-label="Interactive portfolio">
       <div class="scene">
-        <canvas tabindex="0" aria-label="Photo globe. Drag to rotate, use arrows to browse, Enter to open." role="group"></canvas>
+        <canvas tabindex="0" aria-label="Photo globe. Drag to rotate. Space pauses or resumes. Use arrows to browse and Enter to open." role="group"></canvas>
         <div class="spotlight" aria-hidden="true"></div>
       </div>
       <h1 class="visually-hidden">${esc(d.name)} — Portfolio</h1>
-      <nav class="directory" aria-label="Portfolio">
-        <a href="/me/about" data-nav data-feature="about">About me</a>
-        <a href="/projects/" data-nav data-feature="project">Projects</a>
-        <a href="/experience/" data-nav data-feature="experience">Experience</a>
-      </nav>
       <div class="browse" hidden></div>
       <div class="orbit-foot">
         <div class="place"><span>Los Angeles, CA</span><time></time></div>
-        <div class="controls">
-          <button type="button" class="pause" aria-label="Pause rotation">${icon('pause')}</button>
-          <span class="hint">Drag to rotate</span>
-        </div>
+        <span class="hint" aria-live="polite"></span>
       </div>
     </section>
     <section class="index" hidden></section>
+    <nav class="mode" aria-label="View">
+      <a data-nav href="/" aria-label="Globe" title="Globe">${icon('globe')}<span>Globe</span></a>
+      <a data-nav href="/?view=list" aria-label="List" title="List">${icon('list')}<span>List</span></a>
+    </nav>
   </main>
   <nav class="socials" aria-label="Social links">${socials}</nav>`;
 }

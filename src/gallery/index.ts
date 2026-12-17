@@ -11,15 +11,15 @@ import '../detail/detail.css';
 import '../frame/rk.css';
 import './gallery.css';
 
+// Open Everything on the portrait. Keep résumé and contact after the work.
+const priority = (item: Item) => item.id === 'about' ? 0 : item.type === 'project' ? 1 : item.type === 'experience' ? 2 : 3;
 const groups = {
+  about: items.filter(i => i.type === 'me').sort((a,b) => a.order - b.order),
   project: items.filter(i => i.type === 'project'),
   experience: items.filter(i => i.type === 'experience'),
-  all: [...items].sort((a, b) => {
-    const rank = { project: 0, experience: 1, me: 2, vlog: 3 };
-    return rank[a.type] - rank[b.type] || a.order - b.order;
-  }),
+  all: [...items].sort((a,b) => priority(a) - priority(b) || a.order - b.order),
 };
-const selected = { all: 0, experience: 0, project: 0 };
+const selected = { all: 0, about: 0, experience: 0, project: 0 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -37,7 +37,6 @@ export function startGallery() {
   const browse = q('.browse');
   const hint = q('.hint');
   const index = q('.index');
-  const pause = q<HTMLButtonElement>('.pause');
   const [sphereLink, listLink] = home.querySelectorAll<HTMLAnchorElement>('.mode a');
   const format = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' });
   const refresh = () => { q('time').textContent = format.format(new Date()); };
@@ -51,7 +50,7 @@ export function startGallery() {
   let focused: Item | undefined;
   let returnFocus: HTMLElement | null = null, scroll = 0;
   const globe = createGlobe(canvas, item => {
-    hint.textContent = item ? shortTitle(item) : 'Drag to rotate';
+    hint.textContent = item ? shortTitle(item) : '';
   }, item => {
     selected[section] = groups[section].indexOf(item);
     navigate(item.route);
@@ -59,13 +58,10 @@ export function startGallery() {
 
   function setPlaying(value: boolean) {
     playing = value;
-    pause.innerHTML = icon(playing ? 'pause' : 'play');
-    pause.setAttribute('aria-label', playing ? 'Pause rotation' : 'Start rotation');
     globe.motion(playing, reduced.matches);
   }
   setPlaying(playing);
   reduced.addEventListener('change', () => setPlaying(!reduced.matches));
-  pause.onclick = () => setPlaying(!playing);
 
   function preview(item?: Item) {
     if (section === 'all' && item) return;
@@ -109,14 +105,17 @@ export function startGallery() {
     if (delta) preview(item);
   }
   canvas.onkeydown = e => {
-    if (e.key === ' ') setPlaying(!playing);
+    if (e.key === ' ') {
+      setPlaying(!playing);
+      hint.textContent = playing ? '' : 'Rotation paused';
+    }
     else if (e.key === 'Enter') navigate((focused ?? groups[section][selected[section]]).route);
     else if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
       browseItem(['ArrowRight', 'ArrowDown'].includes(e.key) ? 1 : -1);
     } else return;
     e.preventDefault();
   };
-  canvas.addEventListener('blur', () => { preview(); hint.textContent = 'Drag to rotate'; });
+  canvas.addEventListener('blur', () => { preview(); hint.textContent = ''; });
   canvas.addEventListener('pointermove', () => preview());
   canvas.addEventListener('pointerdown', () => preview());
 
@@ -137,20 +136,24 @@ export function startGallery() {
       if ((link === listLink) === list) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
+    for (const link of directory) {
+      const key = link.dataset.feature as Section;
+      link.hidden = key === 'all' && !list;
+      link.href = list ? listPath(key) : key === 'about' ? '/me/about' : paths[key];
+      if (key === section && !link.hidden) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
     const group = groups[section];
     if (list) {
       globe.hide();
+      if (changed && (section === 'all' || section === 'about')) selected[section] = 0;
       if (changed) mountList(index, section, group, selected[section], i => { selected[section] = i; });
     } else {
       index.replaceChildren();
       q('h1').textContent = section === 'all' ? content.site.name + ' — Portfolio' : labels[section];
       browse.hidden = section === 'all';
       if (!browse.hidden) browseItem();
-      for (const link of directory) {
-        if (link.dataset.feature === section) link.setAttribute('aria-current', 'page');
-        else link.removeAttribute('aria-current');
-      }
-      hint.textContent = 'Drag to rotate';
+      hint.textContent = '';
       globe.show(group, section !== 'all');
     }
     if (rendered && changed && !reduced.matches) {
@@ -208,7 +211,9 @@ export function startGallery() {
     }
     section = slug === '/projects' || slug === '/shelf/projects' ? 'project'
       : slug === '/experience' || slug === '/shelf/experience' ? 'experience' : 'all';
-    list = new URLSearchParams(location.search).get('view') === 'list';
+    const query = new URLSearchParams(location.search);
+    list = query.get('view') === 'list';
+    if (list && section === 'all' && query.get('section') === 'about') section = 'about';
     const url = list ? listPath(section) : paths[section];
     if (location.pathname !== paths[section]) history.replaceState(history.state, '', url);
     current = undefined;

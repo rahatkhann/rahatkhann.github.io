@@ -2,10 +2,10 @@ import type { Item } from '../types';
 import { photo, spec, year, shortTitle } from './photos';
 import { esc, icon } from './render';
 
-export type Section = 'all' | 'project' | 'experience';
-export const labels = { all: 'Everything', project: 'Projects', experience: 'Experience' };
-export const paths = { all: '/', project: '/projects/', experience: '/experience/' };
-export const listPath = (key: Section) => paths[key] + '?view=list';
+export type Section = 'all' | 'about' | 'project' | 'experience';
+export const labels = { all: 'Everything', about: 'About Me', project: 'Projects', experience: 'Experience' };
+export const paths = { all: '/', about: '/', project: '/projects/', experience: '/experience/' };
+export const listPath = (key: Section) => key === 'about' ? '/?view=list&section=about' : paths[key] + '?view=list';
 
 // Use a small, pre-softened copy behind the sharp face. Only their blend
 // changes during the transition, never a full-resolution blur radius.
@@ -32,18 +32,16 @@ export function mountList(root: HTMLElement, section: Section, group: Item[], st
   root.innerHTML = `
     <div class="index-bar">
       <h2>${title}<sup>${group.length}</sup></h2>
-      <nav aria-label="Filter list">${(Object.keys(paths) as Section[]).map(k =>
-        `<a data-nav href="${listPath(k)}" ${section === k ? 'aria-current="page"' : ''}>${labels[k]}</a>`
-      ).join('')}</nav>
     </div>
     <div class="entries">
       <a class="stack" data-nav>
         ${group.map(item => `<span class="plate"><img src="${photo(item)}" alt="" draggable="false"></span>`).join('')}
         <span class="open-label">Open ${icon('arrow')}</span>
       </a>
-      <div class="rows">${group.map(item => `<a data-nav class="row" href="${item.route}" aria-label="${esc(item.title)}, ${esc(item.year)}">
+      <div class="rows">${group.map(item => `<a data-nav class="row" href="${item.route}"
+        aria-label="${esc(item.id === 'about' ? shortTitle(item) + ', ' + spec(item) : item.title + ', ' + item.year)}">
         <span class="row-name">${esc(shortTitle(item))}</span>
-        <span class="row-meta"><span>${esc(spec(item))}</span><time>${esc(year(item))}</time></span>
+        <span class="row-meta"><span>${esc(spec(item))}</span>${item.id === 'about' ? '' : `<time>${esc(year(item))}</time>`}</span>
       </a>`).join('')}</div>
     </div>`;
 
@@ -67,7 +65,9 @@ export function mountList(root: HTMLElement, section: Section, group: Item[], st
   }
 
   rows.forEach((row, i) => {
-    row.onpointerenter = e => { if (e.pointerType === 'mouse') activate(i); };
+    // The list can appear under a stationary pointer when switching views.
+    // Wait for actual movement before replacing the initial portrait.
+    row.onpointermove = e => { if (e.pointerType === 'mouse') activate(i); };
     row.onfocus = () => activate(i);
     row.onkeydown = e => {
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;

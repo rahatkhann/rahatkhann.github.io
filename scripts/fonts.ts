@@ -28,6 +28,8 @@ interface Face {
 }
 
 const faces: Face[] = [
+  { family: 'Manrope', pkg: '@fontsource-variable/manrope', file: 'manrope-latin-wght-normal.woff2', out: 'manrope.woff2', style: 'normal', weight: '200 800' },
+  { family: 'Instrument Serif', pkg: '@fontsource/instrument-serif', file: 'instrument-serif-latin-400-italic.woff2', out: 'instrument-serif-italic.woff2', style: 'italic', weight: '400' },
   { family: 'Instrument Serif', pkg: '@fontsource/instrument-serif', file: 'instrument-serif-latin-400-normal.woff2', out: 'instrument-serif-400.woff2', style: 'normal', weight: '400' },
   { family: 'Newsreader Variable', pkg: '@fontsource-variable/newsreader', file: 'newsreader-latin-opsz-normal.woff2', out: 'newsreader-var.woff2', style: 'normal', weight: '200 800' },
   { family: 'Newsreader Variable', pkg: '@fontsource-variable/newsreader', file: 'newsreader-latin-opsz-italic.woff2', out: 'newsreader-var-italic.woff2', style: 'italic', weight: '200 800' },
