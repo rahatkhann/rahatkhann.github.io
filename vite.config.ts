@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 
-// GitHub Pages user site (rahatkhan.github.io) → base "/".
+// GitHub Pages user site (rahatkhann.github.io) → base "/".
 export default defineConfig({
   base: '/',
   appType: 'spa', // dev server serves index.html for /projects/:id etc.

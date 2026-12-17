@@ -162,7 +162,7 @@ export interface SiteConfig {
   /** Footer "Say hi" sentence (inline Markdown links allowed). */
   sayHi: string;
   seoDescription: string;
-  url: string; // https://rahatkhan.github.io
+  url: string; // https://rahatkhann.github.io
   year: number; // copyright year
   shelves: ShelfConfig[]; // bookcase, top to bottom
   startShelf: ItemType; // shelf shown first

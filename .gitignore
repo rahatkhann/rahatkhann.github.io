@@ -15,3 +15,14 @@ test-results/
 
 # agent worktrees (local only)
 .claude/worktrees/
+
+# secrets / local env: never commit
+.env
+.env.*
+!.env.example
+*.local
+# video files (the reference video lives in reference/)
+*.mp4
+*.mov
+*.mkv
+*.avi

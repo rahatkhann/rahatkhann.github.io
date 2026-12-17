@@ -477,8 +477,8 @@ Done at 1440px and 390px with no console errors. These were fixed during the pas
 - **Side-by-side review:** compare the recorded transition with the reference frames frame by frame (timing, easing, tilt).
 
 ## Deploy (when ready)
-1. Create the GitHub repo `rahatkhan.github.io`.
-2. `git remote add origin https://github.com/<you>/rahatkhan.github.io.git`
+1. Create the GitHub repo `rahatkhann.github.io`.
+2. `git remote add origin https://github.com/rahatkhann/rahatkhann.github.io.git`
 3. `git push -u origin main`
 4. In the repo, go to **Settings → Pages → Source: GitHub Actions**. The workflow in `.github/workflows/deploy.yml` builds and deploys on every push to `main`.
 
