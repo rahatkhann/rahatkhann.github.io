@@ -22,7 +22,7 @@ import './shelf.css';
 const ARROW_L = '<svg viewBox="0 0 28 10" width="28" height="10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1"><path d="M27 5H1M5 1 1 5l4 4"/></svg>';
 const NEIGHBOR_SCALE = 0.76;
 const NEIGHBOR_OPACITY = 0.42;
-const MODE_KEY = 'rk-shelf-modes';
+const MODE_KEY = 'rk-shelf-mode'; // one Shelf/List choice for every shelf
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -34,16 +34,16 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: s
   return e;
 }
 
-function loadModes(): Record<string, Mode> {
+function loadMode(): Mode {
   try {
-    return JSON.parse(localStorage.getItem(MODE_KEY) ?? '{}');
+    return localStorage.getItem(MODE_KEY) === 'list' ? 'list' : 'shelf';
   } catch {
-    return {};
+    return 'shelf';
   }
 }
-function saveModes(m: Record<string, Mode>) {
+function saveMode(m: Mode) {
   try {
-    localStorage.setItem(MODE_KEY, JSON.stringify(m));
+    localStorage.setItem(MODE_KEY, m);
   } catch {
     /* private mode etc. — the choice just isn't remembered across visits */
   }
@@ -91,13 +91,13 @@ export function initShelf(root: HTMLElement): ShelfAPI {
 
   /* ---------- bookcase ---------- */
   const caseEl = h('div', 'bc-case');
-  const modes = loadModes();
+  let viewMode: Mode = loadMode();
   const featured = featuredId();
   const rows: Row[] = shelves.map((s, i) => {
     const list = shelfItems[i];
     const start = Math.max(0, list.findIndex((it) => it.id === featured));
     const r = createRow(s, list, start);
-    r.mode = modes[s.type] === 'list' ? 'list' : 'shelf';
+    r.mode = viewMode;
     caseEl.append(r.el);
     return r;
   });
@@ -322,16 +322,18 @@ export function initShelf(root: HTMLElement): ShelfAPI {
     void activate(next);
   };
 
-  function setMode(m: Mode, instant = false) {
+  /** focus: move keyboard focus into the list (a keyboard switch); a mouse click leaves it on the button. */
+  function setMode(m: Mode, instant = false, focus = false) {
     const r = active();
-    if (r.mode === m) return;
+    if (viewMode === m && r.mode === m) return;
+    viewMode = m;
+    for (const row of rows) row.mode = m; // every shelf follows: moving shelves keeps the view
     r.setMode(m, instant);
-    modes[r.cfg.type] = m;
-    saveModes(modes);
+    saveMode(m);
     syncTabs();
     announce();
     bus.emit('view:mode', { mode: m });
-    if (m === 'list') requestAnimationFrame(() => r.focusSelected());
+    if (m === 'list' && focus) requestAnimationFrame(() => r.focusSelected());
   }
 
   /* ---------- cursor ---------- */
@@ -353,7 +355,7 @@ export function initShelf(root: HTMLElement): ShelfAPI {
   });
   modesEl.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-mode]');
-    if (b && interactive) setMode(b.dataset.mode as Mode);
+    if (b && interactive) setMode(b.dataset.mode as Mode, false, (e as MouseEvent).detail === 0); // detail 0: Enter/Space
   });
   prevBtn.addEventListener('click', () => active().step(-1, 'button'));
   nextBtn.addEventListener('click', () => active().step(1, 'button'));

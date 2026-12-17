@@ -37,14 +37,14 @@ export function start(): RouterAPI {
 function warmShelf(): void {
   const root = $('shelf');
   const r = $('main').getBoundingClientRect();
-  if (r.top < window.innerHeight && r.bottom > 0) return; // already on screen: painted anyway
+  if (r.top < window.innerHeight && r.bottom > 0) return; // already on screen: painted as it is seen
   root.classList.add('is-warming');
-  // a few frames for the GPU to work through the tiles, then hand it back
+  // a few frames for the GPU to work through the tiles (the lists too), then hand it back
   let n = 0;
   const done = () => root.classList.remove('is-warming');
   const tick = () => (++n >= 45 ? done() : requestAnimationFrame(tick));
   requestAnimationFrame(tick);
-  setTimeout(done, 2500); // never leave it parked (hidden tab: no frames)
+  setTimeout(done, 2500); // never leave it parked (a hidden tab gets no frames)
 }
 
 /** Go somewhere from the homepage. Starts the app the first time (the new URL becomes its first route). */

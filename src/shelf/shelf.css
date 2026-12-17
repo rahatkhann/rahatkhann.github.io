@@ -385,9 +385,18 @@
   touch-action: pan-y;
   padding-inline: var(--layout-frame-pad);
   scrollbar-width: thin;
+  /* an opaque sheet over the shelf: the books under it stay as they are (and stay painted) */
+  z-index: 30;
+  background: var(--c-paper);
 }
-.bl[hidden] {
-  display: none;
+/* off: still laid out (no layout cost when it is switched on), just not painted, hit or focusable */
+.bl.is-off {
+  visibility: hidden;
+  pointer-events: none;
+}
+/* …except while the bookcase warms up (app.ts warmShelf): the lists get their first paint then too */
+.sh-root.is-warming .bl.is-off {
+  visibility: visible;
 }
 .bl-list {
   list-style: none;
@@ -422,7 +431,7 @@
   display: block;
   overflow: hidden;
   border-radius: 2px;
-  box-shadow: 0 1px 2px rgba(var(--c-shadow), 0.25), 0 6px 14px -6px rgba(var(--c-shadow), 0.35);
+  box-shadow: 0 3px 8px -2px rgba(var(--c-shadow), 0.4); /* one blurred shadow: two cost far more to paint */
   justify-self: center;
 }
 .bl-thumb__face {

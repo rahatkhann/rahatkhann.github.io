@@ -105,8 +105,7 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
   const mask = h('div', 'sh-meta__mask');
   capIn.append(mask);
   caption.append(capIn);
-  const listEl = h('div', 'bl');
-  listEl.hidden = true;
+  const listEl = h('div', 'bl is-off'); // laid out from the start, invisible until List is chosen
   el.append(line, stage, caption, listEl);
 
   /* ---------- state ---------- */
@@ -540,55 +539,64 @@ export function createRow(cfg: ShelfConfig, items: Item[], startIndex: number): 
     });
   }
 
+  /**
+   * Shelf ⇄ List. The list is an opaque sheet laid over the shelf (it covers the items, caption and
+   * line), so switching only fades and lifts that 2D sheet: the 3D books underneath never change,
+   * stay painted, and cost nothing to show again. (Fading the 3D stage itself made the browser
+   * re-composite every book each frame, and hiding it threw its paint away.)
+   */
+  // Web Animations (opacity + transform only): they run on the compositor, so the frames never wait
+  // on the main thread and the list isn't repainted while it moves. (Script-driven tweens repainted it.)
+  let listAnims: Animation[] = [];
+  const stopList = () => {
+    listAnims.forEach((an) => an.cancel());
+    listAnims = [];
+  };
+  const EXPO_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
   function showMode(m: Mode, instant: boolean) {
     if (m === shown) return;
     shown = m;
     el.classList.toggle('is-list', m === 'list');
     const reduced = reducedMotion();
-    const rows = rowsEls.map((a) => a.parentElement!);
-    gsap.killTweensOf([stage, capIn, listEl, line, ...rows]);
+    stopList();
     if (m === 'list') {
-      listEl.hidden = false;
+      listEl.classList.remove('is-off');
+      stage.inert = true; // the books under the sheet are out of the tab order
       stage.setAttribute('aria-hidden', 'true');
       caption.setAttribute('aria-hidden', 'true');
       syncListSel();
-      if (instant) {
-        gsap.set([stage, capIn, line], { opacity: 0, y: 0 });
-        gsap.set([listEl, ...rows], { opacity: 1, y: 0 });
-        stage.style.visibility = caption.style.visibility = 'hidden';
-        return;
-      }
+      if (instant) return;
       if (reduced) {
-        gsap.to([stage, capIn, line], { opacity: 0, duration: sec(motion.fadeMs) });
-        gsap.fromTo(listEl, { opacity: 0 }, { opacity: 1, duration: sec(motion.fadeMs) });
-        gsap.set(rows, { opacity: 1, y: 0 });
+        listAnims = [listEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: motion.fadeMs })];
         return;
       }
-      // the shelf sinks away, rows rise into place
-      gsap.to([stage, capIn, line], { opacity: 0, y: 18, duration: 0.28, ease: 'power2.in', onComplete: () => { stage.style.visibility = caption.style.visibility = 'hidden'; } });
-      gsap.set(listEl, { opacity: 1 });
-      gsap.fromTo(rows, { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: sec(motion.textRiseMs), ease: 'expo.out', stagger: motion.staggerMs / 1000, delay: 0.12 });
+      // the sheet slides up over the shelf, its rows settle in just behind it
+      listAnims = [
+        listEl.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: EXPO_OUT }),
+        ...rowsEls.map((r, i) =>
+          r.parentElement!.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], {
+            duration: 500,
+            delay: 50 + Math.min(i, 10) * 30,
+            easing: EXPO_OUT,
+            fill: 'backwards',
+          }),
+        ),
+      ];
     } else {
+      stage.inert = false;
       stage.removeAttribute('aria-hidden');
       caption.removeAttribute('aria-hidden');
-      stage.style.visibility = caption.style.visibility = '';
-      render();
-      kick();
-      const hideList = () => {
-        listEl.hidden = true;
+      if (instant) return void listEl.classList.add('is-off');
+      const out = listEl.animate(
+        reduced ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(18px)' }],
+        { duration: reduced ? motion.fadeMs : 260, easing: 'cubic-bezier(0.55, 0, 1, 0.45)', fill: 'forwards' },
+      );
+      listAnims = [out];
+      out.onfinish = () => {
+        listEl.classList.add('is-off');
+        out.cancel(); // drop the fill: the next show starts clean
+        listAnims = [];
       };
-      if (instant) {
-        gsap.set([stage, capIn, line], { opacity: 1, y: 0 });
-        hideList();
-        return;
-      }
-      if (reduced) {
-        gsap.to(listEl, { opacity: 0, duration: sec(motion.fadeMs), onComplete: hideList });
-        gsap.fromTo([stage, capIn, line], { opacity: 0 }, { opacity: 1, y: 0, duration: sec(motion.fadeMs) });
-        return;
-      }
-      gsap.to(rows, { opacity: 0, y: -10, duration: 0.22, ease: 'power2.in', stagger: 0.025, onComplete: hideList });
-      gsap.fromTo([stage, capIn, line], { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: sec(motion.textRiseMs), ease: 'expo.out', delay: 0.18 });
     }
   }
 
