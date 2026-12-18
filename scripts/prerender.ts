@@ -133,7 +133,7 @@ function noscript(p: Page): string {
     .map(([l, u]) => `<a href="${esc(u)}"${linkAttrs(u)}>${l}</a>`)
     .join(' · ');
   return `<noscript>
-      <div style="max-width:40rem;margin:6rem auto 2rem;padding:0 1rem;font-family:Georgia,serif;line-height:1.5;color:#eef6ff;position:relative;z-index:50;background:#050b15">
+      <div style="max-width:40rem;margin:6rem auto 2rem;padding:0 1rem;font-family:Georgia,serif;line-height:1.5;color:#f7eeeb;position:relative;z-index:50;background:#0e090c">
         <h1>${esc(p.path === '/' ? site.name : p.title)}</h1>
         <p>${esc(p.description)}</p>
         <p>${ext}</p>

@@ -35,16 +35,16 @@ function starfield(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d', { alpha: false })!;
   const clouds = new Image();
   clouds.src = dust;
-  const trails = ['#66bbff', '#b8eaff', '#84aaff', '#e1faff'].map(color =>
-    sprite(128, [[0, color+'00'], [.62, color+'6b'], [.94, color], [1, '#eafaff']], true));
-  const aura = sprite(512, [[0,'#44c8ff'],[.1,'#258effc4'],[.32,'#105bc980'],[.62,'#0541aa34'],[1,'#05105c00']]);
-  const core = sprite(384, [[0,'#efffff'],[.08,'#b6f3ff'],[.18,'#6ce8ffca'],[.42,'#369eff63'],[1,'#005aff00']]);
-  const flare = sprite(512, [[0,'#e1faff'],[.1,'#74dfffcf'],[.42,'#4a95ff53'],[1,'#2670ff00']]);
+  const trails = ['#ff6159', '#ffbc9d', '#ff8199', '#ffe7cc'].map(color =>
+    sprite(128, [[0, color+'00'], [.62, color+'6b'], [.94, color], [1, '#fff0db']], true));
+  const aura = sprite(512, [[0,'#ff7d52'],[.1,'#f33d31c4'],[.32,'#b81c3780'],[.62,'#8c0b3534'],[1,'#5b092600']]);
+  const core = sprite(384, [[0,'#fff8e8'],[.08,'#ffd7a2'],[.18,'#ff945cca'],[.42,'#fa423563'],[1,'#b7103200']]);
+  const flare = sprite(512, [[0,'#ffe7cc'],[.1,'#ff965fcf'],[.42,'#ff594853'],[1,'#dc183400']]);
   // A dark body edged by scattered light. The brighter arc is painted once
   // and rotates with the orbit, independently of the camera's forward motion.
-  const planet = sprite(768, [[0,'#020712'],[.39,'#020815'],[.466,'#061329'],
-    [.49,'#144787'],[.498,'#83ddff'],[.502,'#6bcaff'],[.517,'#238aff99'],
-    [.55,'#196aed55'],[.72,'#0738a71f'],[1,'#0029aa00']]);
+  const planet = sprite(768, [[0,'#0d0509'],[.39,'#15060d'],[.466,'#2c0816'],
+    [.49,'#a52629'],[.498,'#ffcb92'],[.502,'#ffa071'],[.517,'#ff4e3199'],
+    [.55,'#f8212e55'],[.72,'#a10b2d1f'],[1,'#99042400']]);
   const rim = planet.getContext('2d')!;
   rim.translate(384,384);
   rim.lineCap = 'round';
@@ -52,7 +52,7 @@ function starfield(canvas: HTMLCanvasElement) {
     rim.beginPath();
     rim.arc(0,0,192,-angle,angle);
     rim.lineWidth = width;
-    rim.strokeStyle = 'rgba(191,247,255,' + opacity + ')';
+    rim.strokeStyle = 'rgba(255,225,168,' + opacity + ')';
     rim.stroke();
   }
   // Pre-render the dust belt's near and far arcs separately for occlusion.
@@ -68,13 +68,13 @@ function starfield(canvas: HTMLCanvasElement) {
       c.beginPath();
       c.ellipse(0,0,r,r*.24,0,0,Math.PI);
       c.lineWidth = i % 7 ? .8 : 2;
-      c.strokeStyle = i % 7 ? '#468eff1c' : '#7ad8ff39';
+      c.strokeStyle = i % 7 ? '#ff625d1c' : '#ffad8b39';
       c.stroke();
     }
     for (let i = 0; i < 3100; i++) {
       const a = Math.random()*Math.PI, r = 305 + Math.random() ** 1.6 * 190;
       const size = .4 + Math.random() ** 5 * 3;
-      c.fillStyle = i % 6 ? '#8aceff73' : '#dcfaff';
+      c.fillStyle = i % 6 ? '#ff998273' : '#ffe8ce';
       c.fillRect(r*Math.cos(a), r*.24*Math.sin(a)+(Math.random()-.5)*8, size*1.6, size);
     }
     return strip;
@@ -103,7 +103,7 @@ function starfield(canvas: HTMLCanvasElement) {
     const cx = w * .5, cy = h * .5;
     ctx.setTransform(1,0,0,1,cx,cy);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = '#030914';
+    ctx.fillStyle = '#100508';
     ctx.fillRect(-cx,-cy,w,h);
     if (clouds.naturalWidth) {
       // Exponential zoom keeps the apparent speed up. Dissolve into the

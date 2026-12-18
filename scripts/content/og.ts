@@ -1,4 +1,4 @@
-// Link-preview (Open Graph) images, 1200x630, in the gallery redesign's style: near-black paper, the blue
+// Link-preview (Open Graph) images, 1200x630, in the gallery redesign's style: near-black paper, the burgundy
 // monogram and wordmark (Instrument Serif, "Khan" in italic), Manrope labels, and the photographs.
 // Text is converted to SVG paths with opentype.js (sharp/librsvg can't use the web fonts); photos are
 // composited with sharp.
@@ -14,18 +14,18 @@ import { displayFont, displayItalicFont, manropeFont, textPath, type Font } from
 import { ROOT } from './paths.ts';
 
 /** Bump to regenerate every preview (the build caches them by content). */
-export const OG_VERSION = 'gallery-5';
+export const OG_VERSION = 'gallery-6';
 
 const W = 1200;
 const H = 630;
 // the gallery palette (src/gallery/gallery.css)
-const PAPER = '#050b15';
-const BLUE = '#70b5ff';
-const ACCENT = '#95cbff';
-const INK = '#eef6ff';
-const SUB = '#bfd1e5';
-const MUTED = '#a1b6cd';
-const RULE = '#314962';
+const PAPER = '#0e090c';
+const WINE = '#c4425d';
+const ACCENT = '#ed91a4';
+const INK = '#f7eeeb';
+const SUB = '#ddcdd0';
+const MUTED = '#c2aeb3';
+const RULE = '#51363e';
 
 const n1 = (n: number) => Math.round(n * 10) / 10;
 const GALLERY_DIR = join(ROOT, 'src', 'gallery', 'images');
@@ -49,7 +49,7 @@ function wordmark(reg: Font, ital: Font, name: string, x: number, y: number, siz
   const a = textPath(reg, first, { x, y, size, tracking: -0.025 });
   const b = last ? textPath(ital, last, { x: x + a.width, y, size, tracking: -0.025 }) : { d: '', width: 0 };
   // two paths: librsvg drops the second word when both are joined into one path
-  return { svg: `<path d="${a.d}" fill="${BLUE}"/>` + (b.d ? `<path d="${b.d}" fill="${BLUE}"/>` : ''), width: a.width + b.width };
+  return { svg: `<path d="${a.d}" fill="${WINE}"/>` + (b.d ? `<path d="${b.d}" fill="${WINE}"/>` : ''), width: a.width + b.width };
 }
 
 /** Greedy word wrap by measured width. */
@@ -164,7 +164,7 @@ async function compose(svg: string, overlays: OverlayOptions[], outFile: string)
   const textLayer = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${svg}</svg>`);
   await sharp({ create: { width: W, height: H, channels: 3, background: PAPER } })
     .composite([...overlays, { input: textLayer, left: 0, top: 0 }])
-    .jpeg({ quality: 86, mozjpeg: true, chromaSubsampling: '4:4:4' }) // 4:4:4 keeps the thin blue type crisp
+    .jpeg({ quality: 86, mozjpeg: true, chromaSubsampling: '4:4:4' }) // 4:4:4 keeps the thin burgundy type crisp
     .toFile(outFile);
 }
 
@@ -172,7 +172,7 @@ async function compose(svg: string, overlays: OverlayOptions[], outFile: string)
 export async function renderSiteOg(items: Item[], site: SiteConfig, portrait: string | null, outFile: string): Promise<void> {
   const [reg, ital, sans5, sans6] = await Promise.all([displayFont(), displayItalicFont(), manropeFont(500), manropeFont(600)]);
   const L = 76;
-  let svg = monogram(L, 66, 70, BLUE);
+  let svg = monogram(L, 66, 70, WINE);
   // the wordmark, as large as fits the left column
   let size = 128;
   let wm = wordmark(reg, ital, site.name, L - 4, 0, size);
@@ -219,7 +219,7 @@ export async function renderItemOg(item: Item, photo: string | null, site: SiteC
   if (when) svg += `<path d="${textPath(sans5, when, { x: L, y: y + 8, size: 22, tracking: 0.005 }).d}" fill="${MUTED}"/>`;
   // the foot: monogram + wordmark
   svg += `<rect x="${L}" y="${H - 104}" width="${Math.min(460, textW)}" height="1" fill="${RULE}"/>`;
-  svg += monogram(L, H - 88, 50, BLUE);
+  svg += monogram(L, H - 88, 50, WINE);
   svg += wordmark(reg, ital, site.name, L + 66, H - 52, 44).svg;
   const overlays: OverlayOptions[] = [];
   if (photo) {
