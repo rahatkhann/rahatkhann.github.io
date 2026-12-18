@@ -54,5 +54,18 @@ export function renderHome(d: HomeData) {
       </span>
     </nav>
   </main>
+  <div class="palette" hidden>
+    <button class="palette-toggle" type="button" aria-label="Change color theme" title="Change color theme"
+      aria-expanded="false" aria-controls="theme-options">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M6 12h12M12 6v12"/>
+      </svg>
+    </button>
+    <div id="theme-options" role="group" aria-label="Color theme" inert>
+      <button type="button" data-color="red" title="Red" aria-label="Red"></button>
+      <button type="button" data-color="blue" title="Blue" aria-label="Blue"></button>
+      <button type="button" data-color="purple" title="Purple" aria-label="Purple"></button>
+    </div>
+  </div>
   <nav class="socials" aria-label="Social links">${socials}</nav>`;
 }

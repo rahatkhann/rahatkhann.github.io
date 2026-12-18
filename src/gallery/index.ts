@@ -9,9 +9,11 @@ import { transitions } from './motion';
 import { mountList, paths, listPath, labels, type Section } from './list';
 import { photo, shortTitle, spec } from './photos';
 import { esc, icon, renderHome } from './render';
+import { bindPalette } from './palette';
 import '../detail/detail.css';
 import '../frame/rk.css';
 import './gallery.css';
+import './palette.css';
 
 // Open Everything on the portrait. Keep résumé and contact after the work.
 const priority = (item: Item) => item.id === 'about' ? 0 : item.type === 'project' ? 1 : item.type === 'experience' ? 2 : item.type === 'blog' ? 3 : 4;
@@ -79,6 +81,7 @@ export function startGallery() {
   if (!home.querySelector('.orbit')) home.innerHTML = renderHome(homeData as HomeData);
   home.hidden = false;
   const q = <T extends HTMLElement = HTMLElement>(selector: string) => home.querySelector<T>(selector)!;
+  const closePalette = bindPalette(q('.palette'), () => playIntro(true));
   const main = q('#home-main');
   const scene = q('.scene');
   const canvas = q<HTMLCanvasElement>('canvas');
@@ -289,6 +292,7 @@ export function startGallery() {
     }
   }
   function sync() {
+    closePalette();
     motion.reset();
     globe.stopFold();
     const route = parsePath(location.pathname);
@@ -353,15 +357,17 @@ export function startGallery() {
   window.addEventListener('popstate', sync);
   history.scrollRestoration = 'manual';
   sync();
-  if (!current && !list && section === 'all') {
+  if (!current && !list && section === 'all') playIntro(false);
+
+  function playIntro(replay: boolean) {
     enterSite(home, reduced, skip => {
-      if (current || list || section !== 'all') return;
-      globe.show(orbitItems,false);
+      if (current || list) return;
+      globe.show(activeGroup(), section !== 'all');
       if (!skip) {
         globe.expand();
         motion.entrance(home);
       }
-    });
+    }, replay);
     if (home.inert) globe.hide();
   }
 }

@@ -25,6 +25,34 @@ async function test(width, height, phone = false, calm = false) {
   if (calm) assert.equal(await p.locator('.flight').count(),0);
   else await p.locator('.flight').waitFor({ state: 'detached', timeout: 5000 });
   await shot('home');
+  const toggle = p.locator('.palette-toggle');
+  const press = button => phone ? button.tap() : button.click();
+  const checkReplay = async () => {
+    const flight = p.locator('.flight');
+    if (!calm) {
+      assert(await flight.isVisible());
+      if (phone) await flight.getByRole('button').tap();
+      else await p.keyboard.press('Escape');
+    }
+    assert.equal(await flight.count(), 0);
+  };
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(await p.locator('#theme-options [aria-pressed="true"]').getAttribute('aria-label'), 'Red');
+  await press(toggle);
+  await shot('palette');
+  await press(p.locator('[data-color="blue"]'));
+  await checkReplay();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  await p.waitForFunction(() => getComputedStyle(document.querySelector('.wordmark')).color === 'rgb(112, 181, 255)');
+  await p.reload({ waitUntil: 'networkidle' });
+  assert.equal(await p.locator('#theme-options [aria-pressed="true"]').getAttribute('aria-label'), 'Blue');
+  await press(toggle);
+  await p.keyboard.press('Escape');
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  await press(toggle);
+  await press(p.locator('[data-color="purple"]'));
+  await checkReplay();
+  assert.equal(await p.locator('html').getAttribute('data-theme'), 'purple');
   assert.equal(await p.locator('.socials a').count(), 4);
   // every link that leaves the site (email too) opens a new tab; moving around the site never does
   assert.equal(await p.locator('.socials a[target="_blank"][rel~="noopener"][rel~="noreferrer"]').count(), 4);

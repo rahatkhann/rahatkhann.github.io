@@ -33,7 +33,7 @@ export function transitions(reduced: MediaQueryList) {
   function entrance(home: HTMLElement) {
     rise(home.querySelector('.wordmark')!, 0, 18);
     rise(home.querySelector('.identity p')!, 100);
-    for (const el of home.querySelectorAll('.directory,.rk-logo,.orbit-foot,.socials,.mode')) {
+    for (const el of home.querySelectorAll('.directory,.rk-logo,.orbit-foot,.socials,.mode,.palette')) {
       play(el, [{ opacity:0 }, { opacity:1 }], 520, 190);
     }
   }

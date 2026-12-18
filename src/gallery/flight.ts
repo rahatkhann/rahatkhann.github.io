@@ -1,4 +1,39 @@
-import dust from './dust.webp?url';
+import redDust from './dust.webp?url';
+import blueDust from './dust-blue.webp?url';
+import purpleDust from './dust-purple.webp?url';
+
+const palettes = {
+  red: {
+    dust: redDust,
+    trails: ['#ff6159', '#ffbc9d', '#ff8199', '#ffe7cc', '#fff0db'],
+    aura: ['#ff7d52', '#f33d31c4', '#b81c3780', '#8c0b3534', '#5b092600'],
+    core: ['#fff8e8', '#ffd7a2', '#ff945cca', '#fa423563', '#b7103200'],
+    flare: ['#ffe7cc', '#ff965fcf', '#ff594853', '#dc183400'],
+    planet: ['#0d0509', '#15060d', '#2c0816', '#a52629', '#ffcb92', '#ffa071', '#ff4e3199', '#f8212e55', '#a10b2d1f', '#99042400'],
+    belt: ['#ff625d1c', '#ffad8b39', '#ff998273', '#ffe8ce'],
+    rim: '255,225,168', sky: '#100508'
+  },
+  blue: {
+    dust: blueDust,
+    trails: ['#66bbff', '#b8eaff', '#84aaff', '#e1faff', '#eafaff'],
+    aura: ['#44c8ff', '#258effc4', '#105bc980', '#0541aa34', '#05105c00'],
+    core: ['#efffff', '#b6f3ff', '#6ce8ffca', '#369eff63', '#005aff00'],
+    flare: ['#e1faff', '#74dfffcf', '#4a95ff53', '#2670ff00'],
+    planet: ['#020712', '#020815', '#061329', '#144787', '#83ddff', '#6bcaff', '#238aff99', '#196aed55', '#0738a71f', '#0029aa00'],
+    belt: ['#468eff1c', '#7ad8ff39', '#8aceff73', '#dcfaff'],
+    rim: '191,247,255', sky: '#030914'
+  },
+  purple: {
+    dust: purpleDust,
+    trails: ['#97c3ff', '#dbdaff', '#ffbf8e', '#bfacff', '#fff1dc'],
+    aura: ['#ffc399', '#fd8eaece', '#cc5fc782', '#6841c643', '#4620af00'],
+    core: ['#fff2e6', '#ffdcbd', '#ffb3b4bc', '#ff85bf4c', '#dc69f500'],
+    flare: ['#ffe7d9', '#e2c5fcbd', '#948dff47', '#5379ff00'],
+    planet: ['#080513', '#100822', '#1e0d39', '#7234bc', '#ffddfa', '#dcafff', '#905aff99', '#742bee55', '#44148c1f', '#400e7a00'],
+    belt: ['#9466ff1c', '#cfa4ff39', '#c4a5ff73', '#fcf0ff'],
+    rim: '249,220,255', sky: '#090812'
+  },
+};
 
 const duration = 2950;
 const revealAt = 2180;
@@ -34,17 +69,19 @@ function sprite(width: number, stops: [number, string][], line = false) {
 function starfield(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d', { alpha: false })!;
   const clouds = new Image();
-  clouds.src = dust;
-  const trails = ['#ff6159', '#ffbc9d', '#ff8199', '#ffe7cc'].map(color =>
-    sprite(128, [[0, color+'00'], [.62, color+'6b'], [.94, color], [1, '#fff0db']], true));
-  const aura = sprite(512, [[0,'#ff7d52'],[.1,'#f33d31c4'],[.32,'#b81c3780'],[.62,'#8c0b3534'],[1,'#5b092600']]);
-  const core = sprite(384, [[0,'#fff8e8'],[.08,'#ffd7a2'],[.18,'#ff945cca'],[.42,'#fa423563'],[1,'#b7103200']]);
-  const flare = sprite(512, [[0,'#ffe7cc'],[.1,'#ff965fcf'],[.42,'#ff594853'],[1,'#dc183400']]);
+  const theme = document.documentElement.dataset.theme;
+  const p = palettes[theme === 'blue' || theme === 'purple' ? theme : 'red'];
+  clouds.src = p.dust;
+  const trails = p.trails.slice(0, 4).map(color =>
+    sprite(128, [[0, color+'00'], [.62, color+'6b'], [.94, color], [1, p.trails[4]]], true));
+  const gradient = (width: number, stops: number[], colors: string[]) =>
+    sprite(width, stops.map((offset, i) => [offset, colors[i]]));
+  const aura = gradient(512, [0, .1, .32, .62, 1], p.aura);
+  const core = gradient(384, [0, .08, .18, .42, 1], p.core);
+  const flare = gradient(512, [0, .1, .42, 1], p.flare);
   // A dark body edged by scattered light. The brighter arc is painted once
   // and rotates with the orbit, independently of the camera's forward motion.
-  const planet = sprite(768, [[0,'#0d0509'],[.39,'#15060d'],[.466,'#2c0816'],
-    [.49,'#a52629'],[.498,'#ffcb92'],[.502,'#ffa071'],[.517,'#ff4e3199'],
-    [.55,'#f8212e55'],[.72,'#a10b2d1f'],[1,'#99042400']]);
+  const planet = gradient(768, [0, .39, .466, .49, .498, .502, .517, .55, .72, 1], p.planet);
   const rim = planet.getContext('2d')!;
   rim.translate(384,384);
   rim.lineCap = 'round';
@@ -52,7 +89,7 @@ function starfield(canvas: HTMLCanvasElement) {
     rim.beginPath();
     rim.arc(0,0,192,-angle,angle);
     rim.lineWidth = width;
-    rim.strokeStyle = 'rgba(255,225,168,' + opacity + ')';
+    rim.strokeStyle = 'rgba(' + p.rim + ',' + opacity + ')';
     rim.stroke();
   }
   // Pre-render the dust belt's near and far arcs separately for occlusion.
@@ -68,13 +105,13 @@ function starfield(canvas: HTMLCanvasElement) {
       c.beginPath();
       c.ellipse(0,0,r,r*.24,0,0,Math.PI);
       c.lineWidth = i % 7 ? .8 : 2;
-      c.strokeStyle = i % 7 ? '#ff625d1c' : '#ffad8b39';
+      c.strokeStyle = i % 7 ? p.belt[0] : p.belt[1];
       c.stroke();
     }
     for (let i = 0; i < 3100; i++) {
       const a = Math.random()*Math.PI, r = 305 + Math.random() ** 1.6 * 190;
       const size = .4 + Math.random() ** 5 * 3;
-      c.fillStyle = i % 6 ? '#ff998273' : '#ffe8ce';
+      c.fillStyle = i % 6 ? p.belt[2] : p.belt[3];
       c.fillRect(r*Math.cos(a), r*.24*Math.sin(a)+(Math.random()-.5)*8, size*1.6, size);
     }
     return strip;
@@ -103,7 +140,7 @@ function starfield(canvas: HTMLCanvasElement) {
     const cx = w * .5, cy = h * .5;
     ctx.setTransform(1,0,0,1,cx,cy);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = '#100508';
+    ctx.fillStyle = p.sky;
     ctx.fillRect(-cx,-cy,w,h);
     if (clouds.naturalWidth) {
       // Exponential zoom keeps the apparent speed up. Dissolve into the
@@ -187,9 +224,11 @@ function starfield(canvas: HTMLCanvasElement) {
   return { draw, resize, simplify };
 }
 
-export function enterSite(home: HTMLElement, reduced: MediaQueryList, reveal: (skip: boolean) => void) {
-  if (!document.body.classList.contains('arriving')) return;
-  if (document.hidden || reduced.matches || performance.now() > 1100) {
+export function enterSite(home: HTMLElement, reduced: MediaQueryList, reveal: (skip: boolean) => void, replay: boolean) {
+  // Initial load includes fetching scripts. A palette change has its own clock.
+  const origin = replay ? performance.now() : 0;
+  if (!replay && !document.body.classList.contains('arriving')) return;
+  if (document.hidden || reduced.matches || (!replay && performance.now() > 1100)) {
     document.body.classList.remove('arriving');
     return;
   }
@@ -200,8 +239,8 @@ export function enterSite(home: HTMLElement, reduced: MediaQueryList, reveal: (s
   const field = starfield(canvas);
   const controller = new AbortController();
   const options = { signal: controller.signal };
-  // Keep time spent fetching scripts inside the three-second budget.
-  const start = performance.now();
+  const start = performance.now() - origin;
+  const returnFocus = replay ? home.querySelector<HTMLButtonElement>('.palette-toggle') : null;
   let frame = 0, shown = false;
   let previous = 0, slow = 0, simplified = false;
   const show = (skip: boolean) => {
@@ -218,9 +257,11 @@ export function enterSite(home: HTMLElement, reduced: MediaQueryList, reveal: (s
     show(true);
     home.inert = false;
     overlay.remove();
+    returnFocus?.focus({ preventScroll: true });
   }
   const timeout = window.setTimeout(finish, 3000 - start);
-  function tick(now: number) {
+  function tick(timestamp: number) {
+    const now = timestamp - origin;
     if (now >= duration) return finish();
     // Sustained missed frames trigger a single resolution drop, never a
     // change to the flight speed or to the portfolio's own canvas quality.
@@ -250,7 +291,8 @@ export function enterSite(home: HTMLElement, reduced: MediaQueryList, reveal: (s
   document.body.append(overlay);
   overlay.addEventListener('click', finish, options);
   window.addEventListener('resize', () => { if (!shown) field.resize(); }, options);
-  window.addEventListener('popstate', finish, options);
+  window.addEventListener('popstate', finish, { ...options, capture: true });
+  overlay.addEventListener('wheel', e => e.preventDefault(), { ...options, passive: false });
   document.addEventListener('visibilitychange', finish, options);
   reduced.addEventListener('change', finish, options);
   document.addEventListener('keydown', e => {
@@ -259,5 +301,5 @@ export function enterSite(home: HTMLElement, reduced: MediaQueryList, reveal: (s
       finish();
     }
   }, { capture: true, signal: controller.signal });
-  tick(start);
+  tick(origin + start);
 }

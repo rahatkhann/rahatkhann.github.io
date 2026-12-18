@@ -1,0 +1,97 @@
+/* Only the small glyphs are visible. Each target stays 44px wide for touch. */
+.palette {
+  position:absolute;
+  bottom:calc(var(--top) + 23px);
+  left:calc(var(--edge) - 13px);
+  width:44px;
+  height:44px;
+  z-index:5;
+}
+.listing .palette { position:fixed; bottom:12px }
+.palette button {
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  padding:0;
+  border-radius:50%;
+  touch-action:manipulation;
+}
+.palette-toggle svg {
+  box-sizing:border-box;
+  width:15px;
+  height:15px;
+  color:var(--c-ink-muted);
+  border:1px solid currentColor;
+  border-radius:50%;
+  transition:transform .36s cubic-bezier(.23,1.52,.37,1), scale .18s, color .18s;
+}
+.palette-toggle[aria-expanded="true"] svg { transform:rotate(45deg); color:var(--c-accent) }
+#theme-options { position:absolute; inset:0; pointer-events:none }
+#theme-options button {
+  position:absolute;
+  top:var(--y);
+  left:var(--x);
+  opacity:0;
+  filter:blur(4px);
+  transform:translate(calc(var(--x) * .3),calc(var(--y) * .3)) scale(.56);
+  transition:transform .19s ease-in, opacity .16s, filter .16s;
+}
+#theme-options button::before {
+  content:'';
+  box-sizing:border-box;
+  width:19px;
+  height:19px;
+  border-radius:50%;
+  border:1px solid rgb(var(--orb) / .86);
+  border-top-color:#ffffffad;
+  background:
+    radial-gradient(ellipse 65% 50% at 33% 7%, #ffffff98, transparent),
+    radial-gradient(ellipse 76% 48% at 70% 104%, rgb(var(--orb) / .63), transparent),
+    linear-gradient(150deg, rgb(var(--orb)), rgb(var(--orb) / .28)), #090913;
+  box-shadow:0 0 0 2px var(--c-paper), 0 1px 10px rgb(var(--orb) / .25);
+  transition:scale .18s var(--ease);
+}
+.palette [data-color="red"]    { --orb:241 53 87;   --x:0px;  --y:-64px; --delay:0ms }
+.palette [data-color="blue"]   { --orb:50 153 255;  --x:45px; --y:-45px; --delay:45ms }
+.palette [data-color="purple"] { --orb:165 105 255; --x:64px; --y:0px;   --delay:90ms }
+#theme-options:not([inert]) button {
+  pointer-events:auto;
+  opacity:1;
+  filter:blur(0);
+  transform:none;
+  transition:transform .38s cubic-bezier(.18,1.46,.32,1) var(--delay),
+    opacity .18s var(--delay), filter .26s var(--delay);
+}
+#theme-options button[aria-pressed="true"]::before {
+  outline:1px solid var(--c-ink);
+  outline-offset:3px;
+}
+@media(hover:hover) {
+  .palette-toggle:hover svg { color:var(--c-ink); scale:1.1 }
+  #theme-options button:hover::before { scale:1.18 }
+}
+.palette-toggle:active svg, #theme-options button:active::before { scale:.86 }
+.palette button:focus-visible { outline:1px dashed var(--c-ink); outline-offset:-5px }
+@media(max-width:800px) and (min-height:501px), (max-width:550px) {
+  .palette { bottom:53px }
+  .listing .palette { position:absolute; bottom:82px }
+}
+@media(max-width:440px) {
+  .palette [data-color="red"]    { --x:0px;  --y:-96px }
+  .palette [data-color="blue"]   { --x:44px; --y:-72px }
+  .palette [data-color="purple"] { --x:0px;  --y:-48px }
+}
+/* In list view, keep the swatches in the free space next to the footer icons. */
+.listing .palette [data-color="red"]    { --x:44px;  --y:0px }
+.listing .palette [data-color="blue"]   { --x:88px;  --y:0px }
+.listing .palette [data-color="purple"] { --x:132px; --y:0px }
+@media(max-width:360px) {
+  .listing .entries { padding-bottom:72px }
+  .listing .palette [data-color="red"]    { --x:0px;  --y:-44px }
+  .listing .palette [data-color="blue"]   { --x:44px; --y:-44px }
+  .listing .palette [data-color="purple"] { --x:88px; --y:-44px }
+}
+@media(forced-colors:active) {
+  #theme-options button::before { content:attr(aria-label); width:auto; border:0; font-size:11px }
+}
