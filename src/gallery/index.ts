@@ -4,6 +4,8 @@ import homeData from '../generated/home.json';
 import { renderDetail } from '../detail/render';
 import { parsePath } from '../routes';
 import { createGlobe } from './globe';
+import { enterSite } from './flight';
+import { transitions } from './motion';
 import { mountList, paths, listPath, labels, type Section } from './list';
 import { photo, shortTitle, spec } from './photos';
 import { esc, icon, renderHome } from './render';
@@ -37,6 +39,10 @@ export function startGallery() {
   const browse = q('.browse');
   const hint = q('.hint');
   const index = q('.index');
+  const motion = transitions(reduced);
+  const front = () => index.querySelector<HTMLElement>('.plate[data-depth="0"]')?.getBoundingClientRect();
+  let origin: DOMRect | undefined;
+  let pressed: DOMRect | undefined;
   const [sphereLink, listLink] = home.querySelectorAll<HTMLAnchorElement>('.mode a');
   const format = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' });
   const refresh = () => { q('time').textContent = format.format(new Date()); };
@@ -52,7 +58,8 @@ export function startGallery() {
   let returnFocus: HTMLElement | null = null, scroll = 0;
   const globe = createGlobe(canvas, item => {
     hint.textContent = item ? shortTitle(item) : '';
-  }, item => {
+  }, (item, rect) => {
+    pressed = rect ?? pressed;
     selected[section] = groups[section].indexOf(item);
     navigate(item.route);
   });
@@ -62,7 +69,10 @@ export function startGallery() {
     globe.motion(playing, reduced.matches);
   }
   setPlaying(playing);
-  reduced.addEventListener('change', () => setPlaying(!reduced.matches));
+  reduced.addEventListener('change', () => {
+    setPlaying(!reduced.matches);
+    if (!current) detail.replaceChildren();
+  });
 
   function preview(item?: Item) {
     if (section === 'all' && item) return;
@@ -79,6 +89,16 @@ export function startGallery() {
   }
 
   const directory = home.querySelectorAll<HTMLAnchorElement>('[data-feature]');
+  const line = document.createElement('span');
+  line.className = 'nav-line';
+  line.setAttribute('aria-hidden', 'true');
+  q('.directory').append(line);
+  function underline() {
+    const link = q('.directory [aria-current]');
+    line.style.opacity = link ? '1' : '0';
+    if (link) line.style.transform = `translateX(${link.offsetLeft}px) scaleX(${link.offsetWidth})`;
+  }
+  new ResizeObserver(underline).observe(q('.directory'));
 
   function browseItem(delta = 0) {
     const group = groups[section];
@@ -118,7 +138,10 @@ export function startGallery() {
   };
   canvas.addEventListener('blur', () => { preview(); hint.textContent = ''; });
   canvas.addEventListener('pointermove', () => preview());
-  canvas.addEventListener('pointerdown', () => preview());
+  canvas.addEventListener('pointerdown', () => {
+    pressed = focused ? spotlight.querySelector('img')?.getBoundingClientRect() : undefined;
+    preview();
+  });
 
   function gallery() {
     home.inert = false;
@@ -127,6 +150,11 @@ export function startGallery() {
     document.title = (section === 'all' && !list ? '' : labels[section] + ' — ') + content.site.name;
     const key = section + list;
     const changed = rendered !== key;
+    const animate = rendered && changed && !reduced.matches;
+    const folding = animate && list && !orbit.hidden ? canvas.getBoundingClientRect() : undefined;
+    const unfolding = animate && !list && !index.hidden ? front() : undefined;
+    if (unfolding) motion.unfold(index, unfolding);
+    const oldName = animate ? q('.wordmark').getBoundingClientRect() : undefined;
     if (changed) {
       unmountList?.();
       unmountList = undefined;
@@ -148,31 +176,54 @@ export function startGallery() {
       if (key === section && !link.hidden) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
+    underline();
     const group = groups[section];
     if (list) {
       globe.hide();
       if (changed && (section === 'all' || section === 'about')) selected[section] = 0;
       if (changed) unmountList = mountList(index, section, group, selected[section], i => { selected[section] = i; });
+      if (animate) {
+        if (folding) globe.fold(folding, front()!);
+        motion.list(index, !!folding);
+      }
     } else {
       index.replaceChildren();
       q('h1').textContent = section === 'all' ? content.site.name + ' — Portfolio' : labels[section];
       browse.hidden = section === 'all';
       if (!browse.hidden) browseItem();
       hint.textContent = '';
-      globe.show(group, section !== 'all');
+      globe.show(group, section !== 'all', unfolding);
+      if (animate && !browse.hidden) motion.rise(browse.querySelector('a')!, 40);
     }
-    if (rendered && changed && !reduced.matches) {
-      (list ? index : orbit).animate([{ opacity: 0 }, { opacity: 1 }],
-        { duration: 360, easing: 'cubic-bezier(.2,.75,.25,1)' });
+    if (oldName && (folding || unfolding)) {
+      const name = q('.wordmark');
+      const box = name.getBoundingClientRect();
+      if (box.width && oldName.width) motion.play(name, [
+        {transform:`translateY(${oldName.y-box.y+(oldName.height-box.height)/2}px) scale(${oldName.width/box.width})`},
+        {transform:'none'}
+      ],460);
+      if (unfolding) {
+        motion.rise(q('.identity p'),70);
+        if (!box.width || !oldName.width) motion.rise(name);
+      }
     }
     rendered = key;
   }
 
   function open(item: Item) {
+    const first = !current;
     if (!current) {
       returnFocus = document.activeElement as HTMLElement;
       scroll = window.scrollY;
+      const sceneBox = scene.getBoundingClientRect();
+      origin = list ? front() : pressed ?? (focused && spotlight.querySelector('img')?.getBoundingClientRect());
+      if (!origin && sceneBox.width) {
+        const w = sceneBox.width;
+        origin = new DOMRect(sceneBox.left+w*.40,sceneBox.top+w*.375,w*.2,w*.25);
+      }
     }
+    pressed = undefined;
+    preview();
     current = item;
     globe.hide();
     home.inert = true;
@@ -186,11 +237,8 @@ export function startGallery() {
     back.onclick = close;
     detail.replaceChildren(back, view.el);
     view.title.focus({ preventScroll: true });
-    if (!reduced.matches) {
-      view.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 285 });
-      view.figure.animate([{ transform: 'translateY(18px) scale(.93)' }, { transform: 'none' }],
-        { duration: 580, easing: 'cubic-bezier(.16,.7,.16,1)' });
-    }
+    motion.play(view.el, [{opacity:0}, {opacity:1}], 340);
+    motion.detail(view.el, first ? origin : undefined, false);
   }
   function close() {
     if (history.state?.levels) history.go(-history.state.levels);
@@ -200,13 +248,15 @@ export function startGallery() {
     }
   }
   function sync() {
-    preview();
+    motion.reset();
+    globe.stopFold();
     const route = parsePath(location.pathname);
     const item = route.name === 'item' && byId(route.id);
     if (item && route.name === 'item' && item.type === route.type) {
       open(item);
       return;
     }
+    preview();
     const wasDetail = !!current;
     const slug = location.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '');
     if (slug === '/shelf/me') {
@@ -223,10 +273,14 @@ export function startGallery() {
     if (location.pathname !== paths[section]) history.replaceState(history.state, '', url);
     current = undefined;
     const leaving = Array.from(detail.children);
-    if (leaving.length && !reduced.matches) {
+    if (wasDetail && !reduced.matches) {
+      const view = detail.querySelector<HTMLElement>('.detail')!;
+      if (view.dataset.id === groups[section][selected[section]]?.id || !list) {
+        motion.detail(view, list ? front() : origin, true);
+      }
       for (const el of leaving) {
         el.setAttribute('inert', '');
-        el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 235, fill: 'forwards' }).onfinish = () => el.remove();
+        motion.play(el, [{ opacity: 1 }, { opacity: 0 }], 330)!.addEventListener('finish', () => el.remove());
       }
     } else detail.replaceChildren();
     gallery();
@@ -256,4 +310,15 @@ export function startGallery() {
   window.addEventListener('popstate', sync);
   history.scrollRestoration = 'manual';
   sync();
+  if (!current && !list && section === 'all') {
+    enterSite(home, reduced, skip => {
+      if (current || list || section !== 'all') return;
+      globe.show(groups.all,false);
+      if (!skip) {
+        globe.expand();
+        motion.entrance(home);
+      }
+    });
+    if (home.inert) globe.hide();
+  }
 }

@@ -3,7 +3,7 @@ import { imageFor, photo } from './photos';
 
 type Tile = {
   x: number; y: number; z: number; radius: number; size: number; pick: number; lift: number; alpha: number;
-  px: number; py: number; depth: number; width: number; height: number; src: number;
+  px: number; py: number; depth: number; width: number; height: number; src: number; previous: number;
 };
 
 function constellation(count: number): Tile[] {
@@ -18,12 +18,12 @@ function constellation(count: number): Tile[] {
     return {
       x: ring * Math.cos(angle), y, z: ring * Math.sin(angle),
       radius: .88 + random() * .12, size: .52 + random() * .67, pick: random(), lift: 0, alpha: 1,
-      px: 0, py: 0, depth: 0, width: 0, height: 0, src: 0,
+      px: 0, py: 0, depth: 0, width: 0, height: 0, src: 0, previous: 0,
     };
   });
 }
 
-export function createGlobe(canvas: HTMLCanvasElement, onHover: (item?: Item) => void, onOpen: (item: Item) => void) {
+export function createGlobe(canvas: HTMLCanvasElement, onHover: (item?: Item) => void, onOpen: (item: Item, origin?: DOMRect) => void) {
   const ctx = canvas.getContext('2d')!;
   const atlas = document.createElement('canvas');
   const sheet = atlas.getContext('2d')!;
@@ -36,6 +36,9 @@ export function createGlobe(canvas: HTMLCanvasElement, onHover: (item?: Item) =>
   let yaw = .47, pitch = -.19, vx = 0, vy = 0;
   let pointer = -1, startX = 0, startY = 0, x = 0, y = 0, stamp = 0, moved = false;
   let pressed: Item | undefined;
+  let pressedRect: DOMRect | undefined;
+  let blend = 1, startXOffset = 0, startYOffset = 0;
+  let cancelFold: (() => void) | undefined;
 
   function schedule() {
     if (active && !document.hidden && !frame) frame = requestAnimationFrame(paint);
@@ -120,6 +123,14 @@ export function createGlobe(canvas: HTMLCanvasElement, onHover: (item?: Item) =>
 
   function draw(t: Tile, emphasis = 1) {
     const w = t.width * emphasis, h = t.height * emphasis;
+    if (blend < 1 && t.previous !== t.src) {
+      const alpha = ctx.globalAlpha;
+      const mix = Math.max(0, Math.min(1, blend * 1.6 - t.pick * .6));
+      ctx.globalAlpha = alpha * (1 - mix);
+      ctx.drawImage(atlas, t.previous % capacity * tw, Math.floor(t.previous / capacity) * th, tw, th,
+        t.px - w / 2, t.py - h / 2, w, h);
+      ctx.globalAlpha = alpha * mix;
+    }
     ctx.drawImage(atlas, t.src % capacity * tw, Math.floor(t.src / capacity) * th, tw, th,
       t.px - w / 2, t.py - h / 2, w, h);
   }
@@ -140,7 +151,8 @@ export function createGlobe(canvas: HTMLCanvasElement, onHover: (item?: Item) =>
     const target = feature ? 1.055 : 1;
     zoom += (target - zoom) * (reduced ? 1 : 1 - Math.exp(-dt * 8));
     intro = reduced ? 1 : Math.min(1, intro + dt * 1.5);
-    const half = size * .5, radius = half * .79 * zoom * (1 - .32 * (1 - intro) ** 3);
+    blend = reduced ? 1 : Math.min(1, blend + dt * 2.2);
+    const half = size * .5, radius = half * .79 * zoom;
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     // Compose each drag in camera space. After a vertical half turn, dragging
     // right must still move the front surface to the right.
@@ -158,9 +170,11 @@ export function createGlobe(canvas: HTMLCanvasElement, onHover: (item?: Item) =>
       t.depth = t.z * t.radius;
       // Weak perspective keeps distant pictures readable and edges circular.
       const scale = 1 / (1 - .17 * t.depth);
-      t.px = half + radius * a * scale * t.radius;
-      t.py = half + radius * t.y * scale * t.radius;
-      t.width = unit * t.size * scale * (1 + .23 * t.depth);
+      const fold = intro === 1 ? 0 : (1 - intro) ** (2.1 + 1.45 * t.pick);
+      const spread = radius * scale * t.radius * (1 - .91 * fold);
+      t.px = half + startXOffset * fold + a * spread;
+      t.py = half + startYOffset * fold + t.y * spread;
+      t.width = unit * t.size * scale * (1 + .23 * t.depth) * (1 - .48 * fold);
       t.height = t.width * th / tw;
     }
     tiles.sort((a, b) => a.depth - b.depth);
@@ -176,7 +190,7 @@ export function createGlobe(canvas: HTMLCanvasElement, onHover: (item?: Item) =>
     }
     ctx.globalAlpha = 1;
     if (hovered && !feature) draw(hovered, 1 + .9 * hovered.lift);
-    if (spinning || settling || Math.abs(vx) + Math.abs(vy) > .001 || intro < 1 || Math.abs(target - zoom) > .001) schedule();
+    if (spinning || settling || Math.abs(vx) + Math.abs(vy) > .001 || intro < 1 || blend < 1 || Math.abs(target - zoom) > .001) schedule();
   }
 
   function hit(px: number, py: number, pad = 1) {
@@ -203,6 +217,10 @@ export function createGlobe(canvas: HTMLCanvasElement, onHover: (item?: Item) =>
     const tile = hovered ?? hit(e.offsetX, e.offsetY, e.pointerType === 'touch' ? 7 : 1);
     const centered = Math.abs(e.offsetX - size / 2) <= size * .17 && Math.abs(e.offsetY - size / 2) <= size * .213;
     pressed = feature && centered ? feature : tile && owners[tile.src];
+    const box = canvas.getBoundingClientRect();
+    const width = tile ? tile.width * (1 + .9 * tile.lift) : 0;
+    const height = width * th / tw;
+    pressedRect = tile && !(feature && centered) ? new DOMRect(box.x + tile.px - width/2, box.y + tile.py - height/2, width, height) : undefined;
     vx = vy = 0;
     hover();
   };
@@ -234,7 +252,7 @@ export function createGlobe(canvas: HTMLCanvasElement, onHover: (item?: Item) =>
     if (!auto || reduced || e.timeStamp - stamp > 90 || e.type !== 'pointerup') vx = vy = 0;
     vx = Math.max(-4, Math.min(4, vx));
     vy = Math.max(-4, Math.min(4, vy));
-    if (!moved && pressed && e.type === 'pointerup') onOpen(pressed);
+    if (!moved && pressed && e.type === 'pointerup') onOpen(pressed, pressedRect);
     schedule();
   };
   document.addEventListener('visibilitychange', () => {
@@ -243,17 +261,69 @@ export function createGlobe(canvas: HTMLCanvasElement, onHover: (item?: Item) =>
     else schedule();
   });
   return {
-    show(group: Item[], allowHover: boolean) {
+    show(group: Item[], allowHover: boolean, from?: DOMRect) {
       hover();
       interactiveHover = allowHover;
       if (items !== group) {
+        blend = active && !reduced ? 0 : 1;
+        for (const t of tiles) t.previous = t.src;
         items = group;
         assign();
+      }
+      if (from) {
+        const rect = canvas.getBoundingClientRect();
+        startXOffset = from.x + from.width / 2 - rect.x - rect.width / 2;
+        startYOffset = from.y + from.height / 2 - rect.y - rect.height / 2;
         intro = 0;
       }
       active = true;
       last = 0;
       resize();
+    },
+    expand() {
+      startXOffset = startYOffset = intro = 0;
+      schedule();
+    },
+    stopFold() { cancelFold?.(); },
+    fold(box: DOMRect, card: DOMRect) {
+      if (reduced || !size || !box.width || !card.width) return;
+      // Keep the last projected tiles while the list replaces the globe in layout.
+      const layer = document.createElement('canvas');
+      const c = layer.getContext('2d')!;
+      layer.className = 'constellation-motion';
+      layer.setAttribute('aria-hidden','true');
+      const x = card.x + card.width / 2, y = card.y + card.height / 2;
+      const left = Math.min(x,box.left), top = Math.min(y,box.top);
+      const w = Math.max(x,box.right)-left, h = Math.max(y,box.bottom)-top;
+      const ratio = Math.min(devicePixelRatio, 1280 / Math.max(w,h));
+      layer.width = Math.round(w*ratio);
+      layer.height = Math.round(h*ratio);
+      Object.assign(layer.style,{left:left+'px',top:top+'px',width:w+'px',height:h+'px'});
+      c.scale(ratio,ratio);
+      document.body.append(layer);
+      const start = performance.now();
+      let id = 0;
+      function stop() {
+        cancelAnimationFrame(id);
+        layer.remove();
+        cancelFold = undefined;
+      }
+      function step(now: number) {
+        const time = Math.max(0, (now-start)/570);
+        if (time >= 1 || reduced) return stop();
+        c.clearRect(0,0,w,h);
+        for (const t of tiles) {
+          const p = Math.max(0,Math.min(1,time*1.26-t.pick*.26));
+          const k = 1 - p*p*(3-2*p);
+          const width = t.width * (.48+.52*k), height = width*th/tw;
+          c.globalAlpha = Math.min(1,.84+.48*t.depth) * t.alpha * Math.min(1,k*2);
+          c.drawImage(atlas,t.src%capacity*tw,Math.floor(t.src/capacity)*th,tw,th,
+            x-left+(box.x+t.px-x)*k-width/2, y-top+(box.y+t.py-y)*k-height/2,width,height);
+        }
+        id = requestAnimationFrame(step);
+      }
+      cancelFold = stop;
+      step(start);
     },
     hide() {
       active = false;

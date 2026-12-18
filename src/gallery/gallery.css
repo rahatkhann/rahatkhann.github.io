@@ -3,13 +3,13 @@
   color-scheme: dark;
   --font-sans: 'Manrope', 'Helvetica Neue', Arial, sans-serif;
   --font-display: 'Instrument Serif', Georgia, serif;
-  --wine: #b33950;
-  --c-accent: #d9798d;
-  --c-accent-hover: #e5a3b0;
-  --c-rule: #54484d;
-  --c-ink: #f1eae5;
-  --c-ink-muted: #afa5a7;
-  --c-paper: #100e10;
+  --violet: #a28aff;
+  --c-accent: #bfafff;
+  --c-accent-hover: #daceff;
+  --c-rule: #42415b;
+  --c-ink: #f1effb;
+  --c-ink-muted: #adaac4;
+  --c-paper: #090a13;
   --c-paper-light: var(--c-paper);
   --c-on-accent: var(--c-paper);
   --edge: clamp(24px,3.25vw,68px);
@@ -30,20 +30,48 @@ body { font: 470 16px/1.42 var(--font-sans); letter-spacing: -.012em }
   justify-content:space-between; pointer-events:none; z-index:4;
 }
 .mast a,.mast nav { pointer-events:auto }
-.mast .rk-logo { --rk:clamp(48px,4.2vw,74px); color:var(--wine) }
+.mast .rk-logo { --rk:clamp(48px,4.2vw,74px); color:var(--violet) }
 .mast .rk-logo:hover { color:var(--c-ink) }
 .identity { position:absolute; left:50%; transform:translateX(-50%); white-space:nowrap; text-align:center }
 .identity br { display:none }
 .identity p span { margin-inline:.25em; color:var(--c-ink-muted) }
 .wordmark {
-  display:inline-block; color:var(--wine);
+  display:inline-block; color:var(--violet);
   font:400 min(6.15vw,9.2dvh)/.9 var(--font-display);
   letter-spacing:-.025em; word-spacing:.025em;
 }
 .wordmark em { font-weight:400; letter-spacing:-.025em }
-.identity p { margin:12px 0 0; font-size:clamp(12px,.94vw,17px); line-height:1.3; letter-spacing:.005em; color:#c7bfc0 }
+.identity p { margin:12px 0 0; font-size:clamp(12px,.94vw,17px); line-height:1.3; letter-spacing:.005em; color:#c7c4dc }
 .socials { position:absolute; right:var(--edge); bottom:calc(var(--top) - 8px); height:40px; gap:14px; z-index:3 }
 .home { position:relative }
+.arriving .home { visibility:hidden }
+.flight {
+  position:fixed; inset:0; overflow:hidden; background:var(--c-paper);
+  z-index:1000; isolation:isolate; cursor:pointer;
+}
+.flight canvas { width:100%; height:100% }
+.flight button {
+  position:absolute; right:var(--edge); bottom:max(var(--top),env(safe-area-inset-bottom));
+  display:flex; align-items:center; gap:12px; min-height:44px;
+  color:#efedf9; font-size:14px; text-shadow:0 1px 6px #090a13; transition:opacity .16s;
+}
+body:not(.arriving) .flight button { opacity:0 }
+.flight button span { font-size:19px; color:var(--c-accent) }
+.flight button:hover { color:var(--c-accent) }
+.mast .rk-logo__svg,.socials svg { transition:transform .36s var(--ease) }
+.mast .rk-logo:hover svg { transform:scale(1.055) }
+.socials a:hover svg { transform:translateY(-3px) }
+.directory { position:relative }
+.nav-line,.row-band {
+  position:absolute; pointer-events:none; inset:0 auto auto 0;
+  transition: transform .32s var(--ease), opacity .2s;
+}
+.nav-line { top:auto; bottom:4px; width:1px; height:1px; transform-origin:left; background:var(--violet) }
+.rows { position:relative; isolation:isolate }
+.row-band { width:100%; height:1px; transform-origin:top; background:#242039; z-index:-1; transition-duration:.22s }
+.photo-motion,.constellation-motion { position:fixed; pointer-events:none; transform-origin:0 0 }
+.photo-motion { object-fit:cover; z-index:calc(var(--z-detail) + 2) }
+.constellation-motion { z-index:2 }
 .socials a { padding:7px 1px }
 .socials svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
 .orbit { height:100dvh; min-height:420px; position:relative; overflow:clip; isolation:isolate }
@@ -65,15 +93,16 @@ body { font: 470 16px/1.42 var(--font-sans); letter-spacing: -.012em }
 .directory a { position:relative; display:flex; align-items:center; min-height:44px; white-space:nowrap }
 .directory a[aria-current] { color:var(--c-accent) }
 .directory a::after {
-  content:''; position:absolute; inset:auto 0 4px; height:1px; background:var(--wine);
+  content:''; position:absolute; inset:auto 0 4px; height:1px; background:var(--violet);
   transform:scaleX(0); transform-origin:left; transition:transform .32s var(--ease)
 }
-.directory a:hover::after,.directory a[aria-current]::after { transform:scaleX(1) }
+.directory a:hover:not([aria-current])::after { transform:scaleX(1) }
 .browse { position:absolute; top:54%; transform:translateY(-50%); z-index:2;
   left:var(--edge); max-width:17vw; font-size:clamp(13px,1vw,18px); color:var(--c-ink-muted) }
 .browse strong { display:block; margin-bottom:10px; font:400 clamp(29px,2.6vw,52px)/1.02 var(--font-display);
   letter-spacing:-.02em; color:var(--c-ink); overflow-wrap:anywhere }
 .browse a:hover strong { color:var(--c-accent) }
+.browse a { display:block }
 .browse svg { display:inline-block; vertical-align:middle }
 .counter { gap:15px; color:var(--c-ink-muted); margin:0 0 12px -6px; font:500 13px var(--font-sans); font-variant-numeric:tabular-nums }
 .counter button { padding:6px; color:var(--c-ink) }
@@ -82,7 +111,7 @@ body { font: 470 16px/1.42 var(--font-sans); letter-spacing: -.012em }
   font-size:14px; z-index:3; pointer-events:none;
 }
 .place { gap:9px }
-.place::before { content:'';width:7px;height:7px;border-radius:50%;background:var(--wine) }
+.place::before { content:'';width:7px;height:7px;border-radius:50%;background:var(--violet) }
 .place time { color:var(--c-ink-muted);font-variant-numeric:tabular-nums }
 .hint { position:absolute; right:0; top:-40px; font-size:13px; color:var(--c-ink-muted) }
 .mode {
@@ -111,10 +140,10 @@ body { font: 470 16px/1.42 var(--font-sans); letter-spacing: -.012em }
 .entries { position:relative; padding-bottom:4vh }
 .row {
   display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:28vw; padding:9px var(--edge);
-  min-height:clamp(42px,5.7vh,82px); font-size:clamp(16px,1.22vw,22px); color:#a39b9e;
+  min-height:clamp(42px,5.7vh,82px); font-size:clamp(16px,1.22vw,22px); color:#abaac1;
   transition:color .22s,background .22s; scroll-margin-block:15vh;
 }
-.row.current { color:var(--c-ink); background:#321c25 }
+.row.current { color:var(--c-ink) }
 .row-meta { display:flex;align-items:center;justify-content:end;gap:1.4vw;text-align:right;font-size:.82em }
 .row time { white-space:nowrap; font-variant-numeric:tabular-nums }
 .stack {

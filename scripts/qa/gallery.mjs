@@ -22,6 +22,8 @@ async function test(width, height, phone = false, calm = false) {
     await p.screenshot({ path: `${out}/${name}-${width}.png` });
   };
   await p.goto('/', { waitUntil: 'networkidle' });
+  if (calm) assert.equal(await p.locator('.flight').count(),0);
+  else await p.locator('.flight').waitFor({ state: 'detached', timeout: 5000 });
   await shot('home');
   assert.equal(await p.locator('.socials a').count(), 4);
   // every link that leaves the site (email too) opens a new tab; moving around the site never does
@@ -155,6 +157,21 @@ async function test(width, height, phone = false, calm = false) {
   assert.equal(await p.locator('textarea').inputValue(), 'Personal notes');
   await p.goto('/shelf/experience');
   await p.waitForSelector('[data-feature="experience"][aria-current]');
+  assert.equal(await p.locator('.flight').count(), 0);
+  await p.goto('/?intro=1');
+  const intro = p.locator('.flight');
+  if (!calm && await intro.isVisible()) {
+    if (phone) await intro.getByRole('button').tap();
+    else await p.keyboard.press('Escape');
+  }
+  assert.equal(await intro.count(), 0);
+  await p.goto('/');
+  assert.equal(await intro.count(), 0, 'intro should only play once per tab');
+  await p.click('.mode a:last-child');
+  await p.click('.mode a:first-child');
+  await p.waitForTimeout(710);
+  assert.equal(await p.locator('.photo-motion, .constellation-motion').count(), 0);
+  assert.equal(await canvas.isVisible(), true);
   console.log('Passed', width, height, { phone, calm });
   await p.close();
 }

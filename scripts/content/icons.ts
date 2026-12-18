@@ -9,8 +9,8 @@ const DIR = join(OUT_DIR, 'icons');
 function monogram(padding: number) {
   const size = 80 + 2 * padding;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}">
-    <rect width="100%" height="100%" fill="#801e39"/>
-    <g transform="translate(${padding} ${padding + 9})" fill="#f1eae5">${RK_PATHS}</g>
+    <rect width="100%" height="100%" fill="#48368e"/>
+    <g transform="translate(${padding} ${padding + 9})" fill="#f1effb">${RK_PATHS}</g>
   </svg>`;
 }
 

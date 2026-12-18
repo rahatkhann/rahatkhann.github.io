@@ -49,11 +49,22 @@ export function mountList(root: HTMLElement, section: Section, group: Item[], st
   const stack = root.querySelector<HTMLAnchorElement>('.stack')!;
   const plates = root.querySelectorAll<HTMLElement>('.plate');
   const rows = Array.from(root.querySelectorAll<HTMLAnchorElement>('.row'));
+  const band = document.createElement('span');
+  band.className = 'row-band';
+  band.setAttribute('aria-hidden', 'true');
+  root.querySelector('.rows')!.append(band);
   plates.forEach(soften);
   let current = -1;
+  function positionBand() {
+    const row = rows[current];
+    band.style.transform = `translateY(${row.offsetTop}px) scaleY(${row.offsetHeight})`;
+  }
+  const sizes = new ResizeObserver(positionBand);
+  rows.forEach(row => sizes.observe(row));
   function activate(index: number) {
     if (current === index) return;
     current = index;
+    positionBand();
     select(index);
     stack.href = group[index].route;
     stack.setAttribute('aria-label', 'Open ' + group[index].title);
@@ -145,6 +156,7 @@ export function mountList(root: HTMLElement, section: Section, group: Item[], st
   });
   activate(start);
   return () => {
+    sizes.disconnect();
     window.removeEventListener('scroll', followRow);
     cancelAnimationFrame(frame);
   };
