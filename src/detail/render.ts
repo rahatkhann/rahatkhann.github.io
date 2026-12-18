@@ -87,6 +87,7 @@ function timeline(entries: NonNullable<Item['timeline']>): string {
 }
 
 function sections(item: Item): string {
+  if (item.type === 'blog') return '';
   const out: string[] = [];
   const body = bodySections(item.bodyHtml);
   if (item.type === 'vlog') out.push(embed(item));
@@ -155,6 +156,7 @@ export function renderDetail(item: Item): DetailView {
   const el = document.createElement('article');
   el.className = `detail detail--${item.layout ?? 'default'}`;
   el.dataset.id = item.id;
+  if (item.type === 'blog') el.classList.add('blog');
   const p = primary(item);
   const { links } = content;
   const contactLinks =
@@ -181,6 +183,7 @@ export function renderDetail(item: Item): DetailView {
       <h1 class="detail__title" tabindex="-1">${nobr(esc(item.title))}</h1>
       ${item.meta?.length ? `<p class="t-micro detail__meta">${nobr(esc(item.meta.join(' / ')))}</p>` : ''}
       <p class="detail__desc">${esc(item.description)}</p>
+      ${item.type === 'blog' ? `<div class="prose">${item.bodyHtml}</div>` : ''}
       ${item.credit ? `<p class="detail__credit">${esc(item.credit)}</p>` : ''}
       ${contactLinks ? `<div class="detail__extra">${contactLinks}</div>` : ''}
       <div class="detail__actions">
@@ -195,7 +198,7 @@ export function renderDetail(item: Item): DetailView {
   </div>
   <div class="detail__rest">
     ${sections(item)}
-    <a class="detail__next" href="${esc(next.route)}" data-next="${esc(next.id)}"><span class="t-micro">Up next</span><span class="detail__nextTitle">${esc(next.title)} <span aria-hidden="true">&rarr;</span></span></a>
+    <a class="detail__next" href="${esc(next.route)}" data-next="${esc(next.id)}"><span class="t-micro">${next.type === 'blog' ? esc(next.kicker) : 'Up next'}</span><span class="detail__nextTitle">${esc(next.title)} <span aria-hidden="true">&rarr;</span></span></a>
   </div>`;
 
   // Include links from Markdown and photo credits as well as the action buttons.

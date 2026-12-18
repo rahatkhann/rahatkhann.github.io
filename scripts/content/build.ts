@@ -13,7 +13,7 @@ import { readNotes, readRoom } from './room.ts';
 import { buildHome, inlineMd } from './home.ts';
 import { buildAlbum } from './album.ts';
 
-const TYPES = ['project', 'vlog', 'experience', 'me'];
+const TYPES = ['project', 'blog', 'vlog', 'experience', 'me'];
 const TAPE_NAMES = Object.keys(tape);
 
 function resolveColor(v: string, field: string, id: string): string {
@@ -130,7 +130,13 @@ export async function build() {
       object,
       geom: resolveGeom(object, fm.id),
     };
-    const images = await processItemImages(base as any);
+    // Leave unpublished artwork blank. A gallery image named after the slug
+    // can replace the shared empty frame without changing the Markdown.
+    const images = fm.type === 'blog' && !fm.photo ? {
+      cover: { src: '/blank.svg', srcset: '', width: 400, height: 500 },
+      spineArt: { src: '/blank.svg', width: 400, height: 500 },
+      og: '/generated/og/site.jpg',
+    } : await processItemImages(base);
     items.push({ ...base, ...images } as Item);
   }
   items.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
@@ -140,7 +146,7 @@ export async function build() {
   if (!portrait.placeholder) site.portrait = { src: portrait.src, srcset: portrait.srcset, w: portrait.w, h: portrait.h, alt: portrait.alt };
   // link previews last: About's uses the cropped portrait
   const portraitFile = portrait.placeholder ? null : join(ROOT, 'public', portrait.src.replace(/^\//, ''));
-  await generateOgImages(items, site, portraitFile);
+  await generateOgImages(items.filter(i => i.cover.src !== '/blank.svg'), site, portraitFile);
   const out: Content = { site, links, room, notes, items };
   mkdirSync(join(ROOT, 'src/generated'), { recursive: true });
   writeFileSync(join(ROOT, 'src/generated/content.json'), JSON.stringify(out, null, 2));

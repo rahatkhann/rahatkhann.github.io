@@ -14,14 +14,17 @@ import '../frame/rk.css';
 import './gallery.css';
 
 // Open Everything on the portrait. Keep résumé and contact after the work.
-const priority = (item: Item) => item.id === 'about' ? 0 : item.type === 'project' ? 1 : item.type === 'experience' ? 2 : 3;
+const priority = (item: Item) => item.id === 'about' ? 0 : item.type === 'project' ? 1 : item.type === 'experience' ? 2 : item.type === 'blog' ? 3 : 4;
 const groups = {
   about: items.filter(i => i.type === 'me').sort((a,b) => a.order - b.order),
   project: items.filter(i => i.type === 'project'),
   experience: items.filter(i => i.type === 'experience'),
+  blog: items.filter(i => i.type === 'blog'),
   all: [...items].sort((a,b) => priority(a) - priority(b) || a.order - b.order),
 };
-const selected = { all: 0, about: 0, experience: 0, project: 0 };
+// The list can include posts awaiting a photo. Only show real photos in orbit.
+const orbitItems = groups.all.filter(i => photo(i) !== '/blank.svg');
+const selected = { all: 0, blog: 0, about: 0, experience: 0, project: 0 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -56,11 +59,12 @@ export function startGallery() {
   let current: Item | undefined;
   let focused: Item | undefined;
   let returnFocus: HTMLElement | null = null, scroll = 0;
+  const activeGroup = () => section === 'all' && !list ? orbitItems : groups[section];
   const globe = createGlobe(canvas, item => {
     hint.textContent = item ? shortTitle(item) : '';
   }, (item, rect) => {
     pressed = rect ?? pressed;
-    selected[section] = groups[section].indexOf(item);
+    selected[section] = activeGroup().indexOf(item);
     navigate(item.route);
   });
 
@@ -96,12 +100,12 @@ export function startGallery() {
   function underline() {
     const link = q('.directory [aria-current]');
     line.style.opacity = link ? '1' : '0';
-    if (link) line.style.transform = `translateX(${link.offsetLeft}px) scaleX(${link.offsetWidth})`;
+    if (link) line.style.transform = `translateX(${link.offsetLeft+link.offsetWidth*.33}px) scaleX(${link.offsetWidth*.34})`;
   }
   new ResizeObserver(underline).observe(q('.directory'));
 
   function browseItem(delta = 0) {
-    const group = groups[section];
+    const group = activeGroup();
     selected[section] = (selected[section] + delta + group.length) % group.length;
     const i = selected[section], item = group[i];
     if (section === 'all') {
@@ -130,7 +134,7 @@ export function startGallery() {
       setPlaying(!playing);
       hint.textContent = playing ? '' : 'Rotation paused';
     }
-    else if (e.key === 'Enter') navigate((focused ?? groups[section][selected[section]]).route);
+    else if (e.key === 'Enter') navigate((focused ?? activeGroup()[selected[section]]).route);
     else if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
       browseItem(['ArrowRight', 'ArrowDown'].includes(e.key) ? 1 : -1);
     } else return;
@@ -163,7 +167,7 @@ export function startGallery() {
     home.classList.toggle('filtered', section !== 'all');
     orbit.hidden = list;
     index.hidden = !list;
-    sphereLink.href = paths[section];
+    sphereLink.href = section === 'blog' ? '/' : paths[section];
     listLink.href = listPath(section);
     for (const link of [sphereLink, listLink]) {
       if ((link === listLink) === list) link.setAttribute('aria-current', 'page');
@@ -177,7 +181,8 @@ export function startGallery() {
       else link.removeAttribute('aria-current');
     }
     underline();
-    const group = groups[section];
+    const group = activeGroup();
+    if (!list && selected[section] >= group.length) selected[section] = 0;
     if (list) {
       globe.hide();
       if (changed && (section === 'all' || section === 'about')) selected[section] = 0;
@@ -243,7 +248,7 @@ export function startGallery() {
   function close() {
     if (history.state?.levels) history.go(-history.state.levels);
     else {
-      history.replaceState({}, '', '/');
+      history.replaceState({}, '', current?.type === 'blog' ? paths.blog : '/');
       sync();
     }
   }
@@ -264,10 +269,12 @@ export function startGallery() {
       open(byId('about')!);
       return;
     }
-    section = slug === '/projects' || slug === '/shelf/projects' ? 'project'
-      : slug === '/experience' || slug === '/shelf/experience' ? 'experience' : 'all';
+    const category = slug.replace(/^\/shelf\//, '/');
+    section = category === '/projects' ? 'project'
+      : category === '/experience' ? 'experience'
+      : category === '/blogs' ? 'blog' : 'all';
     const query = new URLSearchParams(location.search);
-    list = query.get('view') === 'list';
+    list = section === 'blog' || query.get('view') === 'list';
     if (list && section === 'all' && query.get('section') === 'about') section = 'about';
     const url = list ? listPath(section) : paths[section];
     if (location.pathname !== paths[section]) history.replaceState(history.state, '', url);
@@ -305,7 +312,7 @@ export function startGallery() {
     if (e.key !== 'Escape' || e.defaultPrevented) return;
     if (current) close();
     else if (focused) preview();
-    else if (list || section !== 'all') navigate(list ? paths[section] : '/');
+    else if (list || section !== 'all') navigate(list ? sphereLink.getAttribute('href')! : '/');
   });
   window.addEventListener('popstate', sync);
   history.scrollRestoration = 'manual';
@@ -313,7 +320,7 @@ export function startGallery() {
   if (!current && !list && section === 'all') {
     enterSite(home, reduced, skip => {
       if (current || list || section !== 'all') return;
-      globe.show(groups.all,false);
+      globe.show(orbitItems,false);
       if (!skip) {
         globe.expand();
         motion.entrance(home);

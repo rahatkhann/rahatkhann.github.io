@@ -41,6 +41,12 @@
       "label": "Experience",
       "format": "journal",
       "description": "Teams I’ve built with and people I’ve taught."
+    },
+    {
+      "type": "blog",
+      "label": "Blogs",
+      "format": "journal",
+      "description": "Notes on engineering, teaching and the road from El Camino College to USC."
     }
   ]
 }

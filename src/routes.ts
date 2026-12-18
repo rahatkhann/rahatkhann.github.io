@@ -3,6 +3,7 @@ import type { ItemType } from './types';
 
 export const typeToSegment: Record<ItemType, string> = {
   project: 'projects',
+  blog: 'blogs',
   vlog: 'vlogs',
   experience: 'experience',
   me: 'me',
@@ -41,9 +42,10 @@ export const FILTERS = [
   { id: 'me', label: 'Me' },
 ] as const;
 
-export const BADGE: Record<ItemType, string> = { project: 'BUILD', vlog: 'VLOG', experience: 'WORK', me: 'ME' };
+export const BADGE: Record<ItemType, string> = { project: 'BUILD', blog: 'BLOG', vlog: 'VLOG', experience: 'WORK', me: 'ME' };
 export const COVER_LINE: Record<ItemType, string> = {
   project: 'A RAHAT KHAN BUILD',
+  blog: 'BY RAHAT KHAN',
   vlog: 'A RAHAT KHAN VLOG',
   experience: 'A RAHAT KHAN ORIGINAL',
   me: 'A RAHAT KHAN ORIGINAL',

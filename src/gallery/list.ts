@@ -2,15 +2,16 @@ import type { Item } from '../types';
 import { photo, spec, year, shortTitle } from './photos';
 import { esc, icon } from './render';
 
-export type Section = 'all' | 'about' | 'project' | 'experience';
-export const labels = { all: 'Everything', about: 'About Me', project: 'Projects', experience: 'Experience' };
-export const paths = { all: '/', about: '/', project: '/projects/', experience: '/experience/' };
-export const listPath = (key: Section) => key === 'about' ? '/?view=list&section=about' : paths[key] + '?view=list';
+export type Section = 'all' | 'about' | 'project' | 'experience' | 'blog';
+export const labels = { all: 'Everything', about: 'About Me', project: 'Projects', experience: 'Experience', blog: 'Blogs' };
+export const paths = { all: '/', about: '/', project: '/projects/', experience: '/experience/', blog: '/blogs/' };
+export const listPath = (key: Section) => key === 'blog' ? paths.blog : key === 'about' ? '/?view=list&section=about' : paths[key] + '?view=list';
 
 // Use a small, pre-softened copy behind the sharp face. Only their blend
 // changes during the transition, never a full-resolution blur radius.
 function soften(plate: HTMLElement) {
   const img = plate.querySelector('img')!;
+  if (img.getAttribute('src') === '/blank.svg') return;
   const back = document.createElement('canvas');
   back.width = 140;
   back.height = 168;
@@ -39,8 +40,8 @@ export function mountList(root: HTMLElement, section: Section, group: Item[], st
         <span class="open-label">Open ${icon('arrow')}</span>
       </a>
       <div class="rows">${group.map(item => `<a data-nav class="row" href="${item.route}"
-        aria-label="${esc(item.id === 'about' ? shortTitle(item) + ', ' + spec(item) : item.title + ', ' + item.year)}">
-        <span class="row-name">${esc(shortTitle(item))}</span>
+        aria-label="${esc(item.id === 'about' ? shortTitle(item) + ', ' + spec(item) : (item.type === 'blog' ? item.kicker + ', ' : '') + item.title + ', ' + item.year)}">
+        <span class="row-name">${item.type === 'blog' ? `<small>${esc(item.kicker)}</small>` : ''}${esc(shortTitle(item))}</span>
         <span class="row-meta"><span>${esc(spec(item))}</span>${item.id === 'about' ? '' : `<time>${esc(year(item))}</time>`}</span>
       </a>`).join('')}</div>
     </div>`;

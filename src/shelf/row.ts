@@ -39,7 +39,7 @@ interface Slot {
   jr: number;
 }
 
-export const TYPE_LABEL: Record<ItemType, string> = { project: 'Project', vlog: 'Vlog', experience: 'Experience', me: 'Me' };
+export const TYPE_LABEL: Record<ItemType, string> = { project: 'Project', blog: 'Blog', vlog: 'Vlog', experience: 'Experience', me: 'Me' };
 
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));

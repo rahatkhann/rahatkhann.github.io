@@ -55,7 +55,7 @@ async function test(width, height, phone = false, calm = false) {
   assert(before !== await signature(), 'drag should move photos');
   assert.equal(new URL(p.url()).pathname, '/');
   const projects = p.locator('[data-feature="project"]');
-  assert.deepEqual(await p.locator('.directory a:visible').allTextContents(), ['About Me','Projects','Experience']);
+  assert.deepEqual(await p.locator('.directory a:visible').allTextContents(), ['About Me','Projects','Experience','Blogs']);
   const logo = await p.locator('.wordmark').boundingBox();
   assert(Math.abs(logo.x + logo.width / 2 - width / 2) < 2, 'centered name');
   if (!phone) {
@@ -112,9 +112,9 @@ async function test(width, height, phone = false, calm = false) {
   await p.waitForSelector('.detail', { state: 'detached' });
   await p.click('.rk-logo');
   await p.click('.mode a:last-child');
-  assert.equal(await rows.count(), 17);
+  assert.equal(await rows.count(), 21);
   assert.deepEqual(await p.locator('.directory a:visible').allTextContents(),
-    ['Everything', 'About Me', 'Projects', 'Experience']);
+    ['Everything', 'About Me', 'Projects', 'Experience', 'Blogs']);
   const checkPortrait = async () => {
     assert.equal(await rows.first().locator('.row-name').textContent(), 'Rahat Khan');
     assert.equal(await rows.first().locator('.row-meta').textContent(), 'About Me');
@@ -143,7 +143,7 @@ async function test(width, height, phone = false, calm = false) {
   assert.equal(await rows.count(), 3);
   await checkPortrait();
   await p.click('[data-feature="all"]');
-  assert.equal(await rows.count(), 17);
+  assert.equal(await rows.count(), 21);
   await checkPortrait();
   await p.locator('.row[href="/me/resume"] .row-name').click();
   assert.equal(await p.locator('.detail__actions a').first().getAttribute('href'), '/resume.pdf');
@@ -153,6 +153,32 @@ async function test(width, height, phone = false, calm = false) {
   await p.click(phone ? '.rk-logo' : '.wordmark');
   await p.click('[data-feature="about"]');
   await p.waitForSelector('.detail--about');
+  await p.goto('/blogs/');
+  await shot('blogs');
+  assert.deepEqual(await p.locator('.row-name small').allTextContents(), ['Blog #001','Blog #002','Blog #003','Blog #004']);
+  for (const [i, row] of (await rows.all()).entries()) {
+    const label = await row.locator('small').textContent();
+    if (phone && i) await row.tap();
+    if (phone) await row.tap();
+    else await row.locator('.row-name').click();
+    await p.waitForSelector('.detail.blog .prose p');
+    assert.equal(await p.locator('.detail__kicker').textContent(), label);
+    if (!i) await shot('award');
+    await p.click('.back');
+    await p.waitForSelector('.detail', { state: 'detached' });
+    assert.equal(new URL(p.url()).pathname, '/blogs/');
+  }
+  await p.click('.mode a:first-child');
+  assert.equal(await canvas.isVisible(), true);
+  await p.click('[data-feature="blog"]');
+  await p.waitForSelector('.row.current');
+  await p.goto('/blogs/usc-high-tech/');
+  await p.waitForSelector('.detail.blog');
+  await p.click('.detail__next');
+  await p.waitForSelector('.detail[data-id="sharer-scholars"]');
+  await p.click('.back');
+  await p.waitForSelector('.detail', { state: 'detached' });
+  assert.equal(new URL(p.url()).pathname, '/blogs/');
   await p.goto('/projects/sufra');
   assert.equal(await p.locator('textarea').inputValue(), 'Personal notes');
   await p.goto('/shelf/experience');

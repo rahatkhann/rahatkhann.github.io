@@ -30,6 +30,7 @@ export function renderHome(d: HomeData) {
       <a href="/me/about" data-nav data-feature="about">About Me</a>
       <a href="/projects/" data-nav data-feature="project">Projects</a>
       <a href="/experience/" data-nav data-feature="experience">Experience</a>
+      <a href="/blogs/" data-nav data-feature="blog">Blogs</a>
     </nav>
   </header>
   <main id="home-main" tabindex="-1">

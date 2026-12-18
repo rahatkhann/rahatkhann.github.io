@@ -3,7 +3,7 @@
  */
 import type { AccentColorName, TapeColorName } from './theme/tokens';
 
-export type ItemType = 'project' | 'vlog' | 'experience' | 'me';
+export type ItemType = 'project' | 'blog' | 'vlog' | 'experience' | 'me';
 export type Filter = 'all' | ItemType;
 export type Layout = 'default' | 'about' | 'resume' | 'contact';
 /** Shelf-level format (site.json → shelves[].format). */

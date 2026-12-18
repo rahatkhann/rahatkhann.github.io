@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import type { Content, HomeData, Item } from '../src/types';
 import { renderHome } from '../src/gallery/render';
 import { linkAttrs } from '../src/links';
-import { shelfRoute } from '../src/routes';
+import { shelfRoute, typeToSegment } from '../src/routes';
 import { plainMd } from './content/home';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -70,8 +70,8 @@ const pages: Page[] = [
       sameAs: [links.github, links.linkedin, links.instagram].filter((u) => u && !/TODO/.test(u)),
     },
   },
-  ...site.shelves.filter(s => s.type === 'project' || s.type === 'experience').map((s): Page => ({
-    path: s.type === 'project' ? '/projects/' : '/experience/',
+  ...site.shelves.filter(s => s.type !== 'me').map((s): Page => ({
+    path: '/' + typeToSegment[s.type] + '/',
     title: `${s.label} — ${site.name}`,
     description: trim(s.description),
     image: abs(versioned(SITE_OG)),
