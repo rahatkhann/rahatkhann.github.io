@@ -44,6 +44,7 @@ export function startGallery() {
   setInterval(refresh, 15000);
 
   let section: Section = 'all', list = false, rendered = '';
+  let unmountList: (() => void) | undefined;
   let playing = !reduced.matches;
 
   let current: Item | undefined;
@@ -126,6 +127,10 @@ export function startGallery() {
     document.title = (section === 'all' && !list ? '' : labels[section] + ' — ') + content.site.name;
     const key = section + list;
     const changed = rendered !== key;
+    if (changed) {
+      unmountList?.();
+      unmountList = undefined;
+    }
     home.classList.toggle('listing', list);
     home.classList.toggle('filtered', section !== 'all');
     orbit.hidden = list;
@@ -147,7 +152,7 @@ export function startGallery() {
     if (list) {
       globe.hide();
       if (changed && (section === 'all' || section === 'about')) selected[section] = 0;
-      if (changed) mountList(index, section, group, selected[section], i => { selected[section] = i; });
+      if (changed) unmountList = mountList(index, section, group, selected[section], i => { selected[section] = i; });
     } else {
       index.replaceChildren();
       q('h1').textContent = section === 'all' ? content.site.name + ' — Portfolio' : labels[section];

@@ -77,7 +77,20 @@ async function test(width, height, phone = false, calm = false) {
   else await row.locator('.row-name').hover();
   await p.waitForSelector('.stack[href="/projects/sufra"]');
   await shot('list');
-  await p.click('.stack');
+  if (phone) await p.tap('.stack');
+  else {
+    // Cross the center photo vertically, then open the row under the pointer.
+    const centerRow = async i => {
+      const box = await rows.nth(i).boundingBox();
+      await p.mouse.move(width / 2, box.y + box.height / 2);
+      await p.waitForSelector(`.row.current[href="${await rows.nth(i).getAttribute('href')}"]`);
+    };
+    await centerRow(4);
+    await centerRow(3);
+    await centerRow(2);
+    await p.mouse.down();
+    await p.mouse.up();
+  }
   await p.waitForSelector('.detail[data-id="sufra"]');
   await shot('detail');
   await p.fill('textarea', 'Personal notes');
@@ -108,6 +121,21 @@ async function test(width, height, phone = false, calm = false) {
   };
   await shot('everything');
   await checkPortrait();
+  if (!phone) {
+    const portrait = await rows.first().boundingBox();
+    await p.mouse.move(width / 2, portrait.y + portrait.height / 2);
+    await p.mouse.wheel(0, portrait.height);
+    await p.waitForSelector('.stack[href="/projects/artemis"]');
+    await p.mouse.wheel(0, -portrait.height);
+    await p.waitForSelector('.stack[href="/me/about"]');
+    const box = await rows.nth(5).boundingBox();
+    await p.mouse.move(width / 2, box.y + box.height / 2);
+    await p.waitForSelector('.row.current:nth-child(6)');
+    await p.mouse.wheel(0, box.height);
+    await p.waitForSelector('.row.current:nth-child(7)');
+    await p.mouse.wheel(0, -box.height);
+    await p.waitForSelector('.row.current:nth-child(6)');
+  }
   await p.click('[data-feature="about"]');
   assert.equal(new URL(p.url()).searchParams.get('section'), 'about');
   assert.equal(await rows.count(), 3);

@@ -45,9 +45,10 @@ export function mountList(root: HTMLElement, section: Section, group: Item[], st
       </a>`).join('')}</div>
     </div>`;
 
+  const entries = root.querySelector<HTMLElement>('.entries')!;
   const stack = root.querySelector<HTMLAnchorElement>('.stack')!;
   const plates = root.querySelectorAll<HTMLElement>('.plate');
-  const rows = root.querySelectorAll<HTMLAnchorElement>('.row');
+  const rows = Array.from(root.querySelectorAll<HTMLAnchorElement>('.row'));
   plates.forEach(soften);
   let current = -1;
   function activate(index: number) {
@@ -64,11 +65,64 @@ export function mountList(root: HTMLElement, section: Section, group: Item[], st
     });
   }
 
+  // The desktop photo is a fixed link above the rows. Look through it so the
+  // same row responds across the full width, including while the page scrolls.
+  let pointer: { x: number; y: number } | undefined;
+  let frame = 0;
+  function previewAtPointer() {
+    frame = 0;
+    if (!pointer) return;
+    const hits = document.elementsFromPoint(pointer.x, pointer.y);
+    if (hits[0] === stack) {
+      if (getComputedStyle(stack).position !== 'fixed') return;
+    } else if (!hits[0]?.closest('.row')) return;
+    const index = rows.findIndex(row => hits.includes(row));
+    if (index >= 0) activate(index);
+  }
+  const followRow = () => {
+    if (pointer && !frame) frame = requestAnimationFrame(previewAtPointer);
+  };
+  // Track the exposed rows too. The softened card edges extend beyond the
+  // link, and a stationary mouse won't emit a new move as rows scroll by.
+  entries.onpointermove = e => {
+    if (e.pointerType !== 'mouse') return;
+    pointer = { x: e.clientX, y: e.clientY };
+    if (e.target === stack) followRow();
+  };
+  entries.onpointerleave = () => { pointer = undefined; };
+  stack.onpointerdown = e => {
+    if (e.pointerType !== 'mouse' || !frame) return;
+    cancelAnimationFrame(frame);
+    previewAtPointer();
+  };
+  window.addEventListener('scroll', followRow, { passive: true });
+
+  // Keep native scrolling. At either end, a wheel over the photo can still
+  // reach the remaining entries, even if the whole list fits on screen.
+  let travel = 0, lastWheel = 0;
+  stack.addEventListener('wheel', e => {
+    if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    if (getComputedStyle(stack).position !== 'fixed') return;
+    const down = e.deltaY > 0;
+    const edge = down ? window.scrollY + innerHeight >= document.documentElement.scrollHeight - 1 : window.scrollY <= 0;
+    if (!edge) {
+      pointer = { x: e.clientX, y: e.clientY };
+      travel = 0;
+      return;
+    }
+    if (e.timeStamp - lastWheel > 200 || travel * e.deltaY < 0) travel = 0;
+    lastWheel = e.timeStamp;
+    travel += e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? 1 : 48);
+    if (Math.abs(travel) < 48) return;
+    travel = 0;
+    activate(Math.max(0, Math.min(rows.length - 1, current + (down ? 1 : -1))));
+  }, { passive: true });
+
   rows.forEach((row, i) => {
     // The list can appear under a stationary pointer when switching views.
     // Wait for actual movement before replacing the initial portrait.
     row.onpointermove = e => { if (e.pointerType === 'mouse') activate(i); };
-    row.onfocus = () => activate(i);
+    row.onfocus = () => { pointer = undefined; activate(i); };
     row.onkeydown = e => {
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
       e.preventDefault();
@@ -90,4 +144,8 @@ export function mountList(root: HTMLElement, section: Section, group: Item[], st
     };
   });
   activate(start);
+  return () => {
+    window.removeEventListener('scroll', followRow);
+    cancelAnimationFrame(frame);
+  };
 }
