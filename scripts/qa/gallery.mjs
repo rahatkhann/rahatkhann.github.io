@@ -54,6 +54,17 @@ async function test(width, height, phone = false, calm = false) {
   await p.waitForTimeout(140);
   assert(before !== await signature(), 'drag should move photos');
   assert.equal(new URL(p.url()).pathname, '/');
+  // Measure the actual lens after movement, including both ends of each panel.
+  const checkBubble = async link => {
+    await p.waitForFunction(a => {
+      const bubble = getComputedStyle(a.closest('.glass-panel'), '::before');
+      return bubble.opacity === '1' && Math.abs(parseFloat(bubble.translate) - a.offsetLeft) < 1
+        && Math.abs(parseFloat(bubble.width) - a.offsetWidth) < 1;
+    }, await link.elementHandle());
+  };
+  const globeLink = p.locator('.mode a:first-child');
+  const listLink = p.locator('.mode a:last-child');
+  await checkBubble(globeLink);
   const projects = p.locator('[data-feature="project"]');
   assert.deepEqual(await p.locator('.directory a:visible').allTextContents(), ['About Me','Projects','Experience','Blogs']);
   const logo = await p.locator('.wordmark').boundingBox();
@@ -61,13 +72,24 @@ async function test(width, height, phone = false, calm = false) {
   if (!phone) {
     for (const a of await p.locator('.directory a:visible').all()) {
       await a.hover();
+      await checkBubble(a);
       assert.equal(await p.locator('.scene.featured').count(), 0);
     }
+    await listLink.hover();
+    await checkBubble(listLink);
     await p.mouse.move(x,y);
+    await checkBubble(globeLink);
+    assert.equal(await p.locator('.directory[data-highlight]').count(), 0);
+    await canvas.focus();
+    await p.keyboard.press('Shift+Tab');
+    await checkBubble(p.locator('[data-feature="blog"]'));
+    await p.keyboard.press('Shift+Tab');
+    await checkBubble(p.locator('[data-feature="experience"]'));
     assert.equal(await p.locator('.scene.featured').count(), 0);
   }
   await projects.click();
   await shot('projects');
+  await checkBubble(projects);
   await p.click('[aria-label="Next item"]');
   await p.waitForSelector('.scene.featured');
   assert.match(await p.locator('.browse strong').innerText(), /UroTrack/);
@@ -79,6 +101,14 @@ async function test(width, height, phone = false, calm = false) {
   else await row.locator('.row-name').hover();
   await p.waitForSelector('.stack[href="/projects/sufra"]');
   await shot('list');
+  await checkBubble(listLink);
+  await checkBubble(projects);
+  const panel = await p.locator('.mode .glass-panel').boundingBox();
+  assert(Math.abs(panel.x + panel.width / 2 - width / 2) < 1, 'view panel stays centered in list view');
+  if (phone) {
+    const mark = await p.locator('.rk-logo').boundingBox();
+    assert(mark.x + mark.width < panel.x, 'home logo clears the view panel');
+  }
   if (phone) await p.tap('.stack');
   else {
     // Cross the center photo vertically, then open the row under the pointer.

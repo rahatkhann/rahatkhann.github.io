@@ -67,12 +67,10 @@ body:not(.arriving) .flight button { opacity:0 }
 .mast .rk-logo__svg,.socials svg { transition:transform .36s var(--ease) }
 .mast .rk-logo:hover svg { transform:scale(1.055) }
 .socials a:hover svg { transform:translateY(-3px) }
-.directory { position:relative }
-.nav-line,.row-band {
+.row-band {
   position:absolute; pointer-events:none; inset:0 auto auto 0;
   transition: transform .32s var(--ease), opacity .2s;
 }
-.nav-line { top:auto; bottom:1px; z-index:1; width:1px; height:2px; box-shadow:0 -2px 7px #baa5ff; transform-origin:left; background:var(--violet) }
 .rows { position:relative; isolation:isolate }
 .row-band { width:100%; height:1px; transform-origin:top; background:#242039; z-index:-1; transition-duration:.22s }
 .photo-motion,.constellation-motion { position:fixed; pointer-events:none; transform-origin:0 0 }
@@ -95,9 +93,8 @@ body:not(.arriving) .flight button { opacity:0 }
 .featured .spotlight { opacity:1; transform:none }
 .spotlight img { width:34%; aspect-ratio:4/5; object-fit:cover; animation:focus-in .42s var(--ease) }
 @keyframes focus-in { from { opacity:.05; transform:translateY(10px) scale(.92) } }
-.directory { display:flex; align-items:center; gap:clamp(14px,1.8vw,36px); font-size:clamp(14px,1.07vw,19px) }
-.directory a { position:relative; display:flex; align-items:center; min-height:44px; white-space:nowrap }
-.directory a[aria-current] { color:var(--c-accent) }
+.directory { font-size:clamp(12px,.95vw,17px); font-weight:550 }
+.directory a { display:flex; align-items:center; padding:0 clamp(12px,1.1vw,22px); min-height:clamp(36px,2.55vw,46px) }
 
 .browse { position:absolute; top:54%; transform:translateY(-50%); z-index:2;
   left:var(--edge); max-width:17vw; font-size:clamp(13px,1vw,18px); color:var(--c-ink-muted) }
@@ -118,10 +115,10 @@ body:not(.arriving) .flight button { opacity:0 }
 .hint { position:absolute; right:0; top:-40px; font-size:13px; color:var(--c-ink-muted) }
 .mode {
   position:absolute; left:50%; transform:translateX(-50%); bottom:calc(var(--top) - 8px);
-  gap:23px; font-size:14px; z-index:3;
+  font-size:14px; z-index:3;
 }
-.mode a { gap:8px; color:var(--c-ink-muted); height:40px }
-.mode [aria-current] { color:var(--c-ink) }
+.mode .glass-panel { flex:none }
+.mode a { gap:8px; padding-inline:16px; color:#c5c2d8; height:36px }
 .mode [aria-current] svg { color:var(--c-accent) }
 .mode svg { width:17px }
 
@@ -187,8 +184,6 @@ body:not(.arriving) .flight button { opacity:0 }
 .detail .pad { max-width:560px; margin-inline:auto }
 
 @media(max-width:1150px) {
-  .directory { gap:16px; font-size:13px }
-  .listing .directory { gap:12px }
   .listing .wordmark { font-size:42px }
 }
 @media(max-width:980px) {
@@ -197,15 +192,12 @@ body:not(.arriving) .flight button { opacity:0 }
   .row-meta { flex-direction:column; gap:2px; align-items:end }
   .identity p span { display:none }
   .identity br { display:block }
-  .directory { gap:12px; font-size:12px }
   .wordmark { font-size:5.7vw }
 }
 @media(max-width:800px) and (min-height:501px), (max-width:550px) {
   :root { --edge:20px; --top:17px }
   .mast .rk-logo { --rk:40px; height:36px }
-  .mast .directory { gap:clamp(14px,4vw,30px); font-size:clamp(12px,3.3vw,15px) }
-  .directory a { min-height:36px }
-  .identity,.listing .identity { left:50%; top:46px }
+  .identity,.listing .identity { left:50%; top:53px }
   .wordmark,.listing .wordmark { font-size:clamp(42px,11vw,57px) }
   .identity p { margin-top:8px; font-size:clamp(11px,3vw,13px) }
   .socials { gap:10px; bottom:14px }
@@ -216,7 +208,7 @@ body:not(.arriving) .flight button { opacity:0 }
   .orbit-foot { bottom:14px; font-size:12px }
   .place { gap:5px; flex-direction:column;align-items:start }
   .place::before { display:none }
-  .mode { bottom:86px; gap:24px }
+  .mode { bottom:84px }
   .hint { left:50%; right:auto; transform:translateX(-50%); top:-104px; white-space:nowrap; max-width:90vw; text-overflow:ellipsis; overflow:hidden }
   .filtered .hint { display:none }
   .filtered .scene { top:45%; width:min(102vw,50dvh) }
@@ -227,8 +219,7 @@ body:not(.arriving) .flight button { opacity:0 }
   .counter button { padding:9px }
   .listing .mast { height:74px }
   .listing .identity { display:none }
-  .listing .directory { gap:clamp(9px,3vw,18px); font-size:clamp(11px,3.1vw,14px) }
-  .listing .socials { position:absolute; bottom:70px }
+  .listing .socials { position:absolute; bottom:84px }
   .listing { padding-bottom:105px }
   .index { padding-top:90px }
   .index-bar { gap:9px; flex-wrap:wrap;align-items:center;margin-bottom:15px }
@@ -254,7 +245,7 @@ body:not(.arriving) .flight button { opacity:0 }
   .scene { width:min(100vw,53dvh) }
   .filtered .scene { top:43%; width:min(88vw,40dvh) }
   .browse { bottom:114px }
-  .mode { bottom:66px }
+  .mode { bottom:64px }
   .hint { top:-82px }
   .wordmark { font-size:38px }
   .identity p { font-size:11px }
@@ -289,7 +280,6 @@ body:not(.arriving) .flight button { opacity:0 }
 @media(min-width:551px) and (max-width:800px) and (max-height:500px) {
   :root { --edge:16px; --top:10px }
   .mast .rk-logo { --rk:38px }
-  .directory { font-size:11px; gap:10px }
   .socials { gap:10px }
   .socials svg { width:17px; height:17px }
   .mode,.orbit-foot { font-size:12px; gap:14px }
@@ -302,7 +292,7 @@ body:not(.arriving) .flight button { opacity:0 }
   .home *, .detail * { transition:none!important; animation:none!important }
 }
 /* Small glass surfaces keep the blur off the continuously rotating canvas. */
-:is(.directory a, .mode a, .counter button, .back, .flight button, .detail .btn-outline, .tools button) {
+:is(.counter button, .back, .flight button, .detail .btn-outline, .tools button) {
   --tint: rgb(139 130 207 / .075);
   --rim: rgb(205 201 255 / .19);
   border:1px solid var(--rim);
@@ -319,15 +309,15 @@ body:not(.arriving) .flight button { opacity:0 }
   backdrop-filter:blur(12px) saturate(145%);
   transition:color .2s, background-position .55s var(--ease), scale .25s var(--ease), box-shadow .25s;
 }
-:is(.directory a, .mode a)[aria-current], .tools button[aria-pressed="true"] {
+.tools button[aria-pressed="true"] {
   --tint: #8260e83d;
   --rim: #c4acff8a;
   color:#f3eeff;
   box-shadow:inset 0 1px 2px #f5ecff45, inset 0 -4px 10px #b298ff23, 0 2px 18px #6240ad24;
 }
 @media(hover:hover) {
-  :is(.directory a,.mode a,.counter button,.back,.flight button,.detail .btn-outline,.tools button):enabled:hover,
-  :is(.directory a,.mode a,.detail .btn-outline):hover {
+  :is(.counter button,.back,.flight button,.tools button):enabled:hover,
+  .detail .btn-outline:hover {
     --tint:#a18aff29;
     --rim:#d6caff80;
     background-position:2% 0, 0 0, 0 0;
@@ -335,11 +325,62 @@ body:not(.arriving) .flight button { opacity:0 }
     scale:1.035;
   }
 }
-:is(.directory a,.mode a,.counter button,.back,.flight button,.detail .btn-outline,.tools button):active { scale:.96 }
-.home .directory { gap:clamp(6px,.52vw,10px); font-size:clamp(12px,.95vw,17px); font-weight:550 }
-.home .directory a { justify-content:center; padding:0 clamp(10px,.96vw,20px); min-height:clamp(38px,2.95vw,48px) }
-.home .mode { gap:6px }
-.mode a,.back,.flight button { padding-inline:17px; min-height:40px }
+:is(.counter button,.back,.flight button,.detail .btn-outline,.tools button):active { scale:.96 }
+/* A single continuous rim and one sliding lens for each navigation group. */
+.glass-panel {
+  display:flex;
+  position:relative;
+  isolation:isolate;
+  align-items:center;
+  padding:3px;
+  border-radius:999px;
+  background:
+    radial-gradient(ellipse 55% 110% at 12% 0%, #d9d3ff18, transparent),
+    radial-gradient(ellipse 45% 95% at 90% 105%, #ac9aff13, transparent),
+    linear-gradient(175deg,#ffffff0d,transparent 62%),
+    #9284d70d;
+  border:1px solid #c9beff40;
+  border-top-color:#e7e4ff61;
+  box-shadow:inset 0 1px 1px #ffffff12,inset 0 -1px 3px #c4baff0e,0 5px 16px #03010f38;
+  -webkit-backdrop-filter:blur(12px) saturate(145%);
+  backdrop-filter:blur(12px) saturate(145%);
+}
+.glass-panel::before {
+  content:'';
+  pointer-events:none;
+  position:absolute;
+  z-index:-1;
+  inset:3px auto 3px 0;
+  width:var(--bubble-width,0px);
+  translate:var(--bubble-x,0px) 0;
+  border-radius:inherit;
+  background:
+    radial-gradient(ellipse 65% 70% at 28% 0%,#f5eaff55,transparent),
+    radial-gradient(ellipse 80% 85% at 78% 112%,#bcafff4d,transparent),
+    linear-gradient(155deg,#b3a0ff4d,#7457dc3d 60%,#ab94f94a);
+  box-shadow:inset 0 0 0 1px #e1d8ff3b,inset 0 1px 1px #ffffff69,
+    inset 0 -1px 2px #cab8ff45,0 2px 7px #08031655;
+  opacity:0;
+  scale:.92;
+  transition:opacity .16s, scale .25s var(--ease);
+}
+.glass-panel[data-highlight]::before {
+  opacity:1;
+  scale:1;
+  transition:translate var(--slide,0s) cubic-bezier(.2,.8,.23,1),width var(--slide,0s) var(--ease),
+    opacity .15s,scale .24s var(--ease);
+}
+.glass-panel a { justify-content:center; border-radius:inherit; white-space:nowrap }
+.glass-panel a[aria-current] { color:#f3eeff }
+.home .glass-panel a:is(:hover,:focus-visible) { color:white }
+.glass-panel:has(a:active)::before { scale:.95 }
+@media(prefers-reduced-motion:reduce) {
+  .glass-panel::before { transition:none!important; scale:1!important }
+}
+@media(forced-colors:active) {
+  .glass-panel a[aria-current] { text-decoration:underline }
+}
+.back,.flight button { padding-inline:17px; min-height:40px }
 .counter button { padding:9px }
 .counter { gap:10px }
 .row-name small {
@@ -359,26 +400,26 @@ img[src="/blank.svg"] {
 @media(max-width:1320px) {
   .identity p span { display:none }
   .identity br { display:block }
-  .home .directory { font-size:12px; gap:5px }
-  .home .directory a { padding-inline:10px }
+  .directory { font-size:12px }
+  .directory a { padding-inline:12px }
 }
 @media(max-width:960px) {
   .listing .identity { display:none }
 }
 @media(max-width:1130px) {
-  .home .directory a { padding-inline:8px }
+  .directory a { padding-inline:10px }
 }
 @media(max-width:960px) and (min-width:801px), (max-width:800px) and (min-width:551px) and (max-height:500px) {
-  .home .directory { font-size:11px; gap:4px }
-  .home .directory a { padding-inline:6px; min-height:34px }
+  .directory { font-size:11px }
+  .directory a { padding-inline:8px; min-height:34px }
 }
 @media(max-width:800px) and (min-width:551px) and (max-height:500px) {
   .identity { left:clamp(32%,calc(70% - 210px),44%) }
   .identity p { font-size:10px }
 }
 @media(max-width:800px) and (min-height:501px), (max-width:550px) {
-  .home .directory { font-size:clamp(11px,3vw,14px); gap:clamp(4px,1.2vw,8px) }
-  .home .directory a { padding-inline:clamp(6px,2vw,14px); min-height:36px }
+  .directory { font-size:clamp(11px,3vw,14px) }
+  .directory a { padding-inline:clamp(7px,2.55vw,16px); min-height:34px }
   .detail.blog .detail__title { font-size:clamp(34px,9.5vw,48px) }
   .detail.blog .detail__figure:has([src="/blank.svg"]) { width:42vw; max-width:160px }
   .index:has(.row:first-child small) .stack { height:clamp(165px,27vh,290px) }
@@ -387,15 +428,14 @@ img[src="/blank.svg"] {
 @media(max-width:500px) {
   .listing .rk-logo { position:fixed; bottom:14px; left:var(--edge) }
   .listing .mast { justify-content:center; padding-inline:6px }
-  .listing .directory { font-size:clamp(11px,2.96vw,13px); gap:4px }
-  .listing .directory a { padding-inline:clamp(5px,1.68vw,8px) }
-  .listing .socials { bottom:76px }
+  .listing .directory { font-size:clamp(11px,2.96vw,13px) }
+  .listing .directory a { padding-inline:clamp(6px,2.14vw,11px) }
 }
 @media(max-width:374px) {
-  .home .directory { font-size:10.5px; gap:3px }
-  .home .directory a { padding-inline:5px }
+  .home .directory { font-size:10.5px }
+  .home .directory a { padding-inline:6px }
 }
 @media(prefers-reduced-motion:reduce) {
   .back,.flight button { transition:none }
-  :is(.directory a,.mode a,.counter button,.back,.flight button,.detail .btn-outline,.tools button) { scale:1!important }
+  :is(.counter button,.back,.flight button,.detail .btn-outline,.tools button) { scale:1!important }
 }

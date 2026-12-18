@@ -28,6 +28,51 @@ const selected = { all: 0, blog: 0, about: 0, experience: 0, project: 0 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const pad = (n: number) => String(n).padStart(2, '0');
 
+// Each panel has one highlight. Read geometry on target changes and resize
+// only. Offset coordinates stay local even when the footer becomes fixed.
+function bindPanel(panel: HTMLElement) {
+  const links = panel.querySelectorAll('a');
+  let hovered: HTMLAnchorElement | undefined;
+
+  function position() {
+    const target = hovered ?? panel.querySelector<HTMLAnchorElement>('a:focus-visible')
+      ?? panel.querySelector<HTMLAnchorElement>('a[aria-current]');
+    const slide = panel.hasAttribute('data-highlight');
+    panel.toggleAttribute('data-highlight', !!target);
+    if (!target) return;
+    const x = target.offsetLeft, width = target.offsetWidth;
+    panel.style.setProperty('--slide', slide ? '.32s' : '0s');
+    panel.style.setProperty('--bubble-x', x + 'px');
+    panel.style.setProperty('--bubble-width', width + 'px');
+  }
+
+  for (const link of links) {
+    link.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'touch') return;
+      hovered = link;
+      position();
+    });
+    link.addEventListener('focus', () => {
+      if (link.matches(':focus-visible')) hovered = undefined;
+      position();
+    });
+    link.addEventListener('blur', event => {
+      if (!(event.relatedTarget instanceof Node && panel.contains(event.relatedTarget))) position();
+    });
+  }
+  panel.addEventListener('pointerleave', () => {
+    hovered = undefined;
+    position();
+  });
+  const resize = new ResizeObserver(position);
+  resize.observe(panel);
+  links.forEach(link => resize.observe(link));
+  return () => {
+    if (hovered?.hidden || !hovered?.matches(':hover')) hovered = undefined;
+    position();
+  };
+}
+
 export function startGallery() {
   const home = document.getElementById('home')!;
   const detail = document.getElementById('detail-root')!;
@@ -93,16 +138,7 @@ export function startGallery() {
   }
 
   const directory = home.querySelectorAll<HTMLAnchorElement>('[data-feature]');
-  const line = document.createElement('span');
-  line.className = 'nav-line';
-  line.setAttribute('aria-hidden', 'true');
-  q('.directory').append(line);
-  function underline() {
-    const link = q('.directory [aria-current]');
-    line.style.opacity = link ? '1' : '0';
-    if (link) line.style.transform = `translateX(${link.offsetLeft+link.offsetWidth*.33}px) scaleX(${link.offsetWidth*.34})`;
-  }
-  new ResizeObserver(underline).observe(q('.directory'));
+  const panels = Array.from(home.querySelectorAll<HTMLElement>('.glass-panel'), bindPanel);
 
   function browseItem(delta = 0) {
     const group = activeGroup();
@@ -180,7 +216,7 @@ export function startGallery() {
       if (key === section && !link.hidden) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
-    underline();
+    panels.forEach(refreshPanel => refreshPanel());
     const group = activeGroup();
     if (!list && selected[section] >= group.length) selected[section] = 0;
     if (list) {
