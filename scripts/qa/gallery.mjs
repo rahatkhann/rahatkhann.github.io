@@ -142,7 +142,7 @@ async function test(width, height, phone = false, calm = false) {
   await p.waitForSelector('.detail', { state: 'detached' });
   await p.click('.rk-logo');
   await p.click('.mode a:last-child');
-  assert.equal(await rows.count(), 21);
+  assert.equal(await rows.count(), 29);
   assert.deepEqual(await p.locator('.directory a:visible').allTextContents(),
     ['Everything', 'About Me', 'Projects', 'Experience', 'Blogs']);
   const checkPortrait = async () => {
@@ -173,7 +173,7 @@ async function test(width, height, phone = false, calm = false) {
   assert.equal(await rows.count(), 3);
   await checkPortrait();
   await p.click('[data-feature="all"]');
-  assert.equal(await rows.count(), 21);
+  assert.equal(await rows.count(), 29);
   await checkPortrait();
   await p.locator('.row[href="/me/resume"] .row-name').click();
   assert.equal(await p.locator('.detail__actions a').first().getAttribute('href'), '/resume.pdf');
@@ -185,9 +185,11 @@ async function test(width, height, phone = false, calm = false) {
   await p.waitForSelector('.detail--about');
   await p.goto('/blogs/');
   await shot('blogs');
-  assert.deepEqual(await p.locator('.row-name small').allTextContents(), ['Blog #001','Blog #002','Blog #003','Blog #004']);
+  assert.deepEqual(await p.locator('.row-name small').allTextContents(), ['Blog #012','Blog #011','Blog #010','Blog #009','Blog #008','Blog #007','Blog #006','Blog #005',
+    'Blog #001','Blog #002','Blog #003','Blog #004']);
   for (const [i, row] of (await rows.all()).entries()) {
     const label = await row.locator('small').textContent();
+    await row.evaluate(a => a.scrollIntoView({ block: 'center' }));
     if (phone && i) await row.tap();
     if (phone) await row.tap();
     else await row.locator('.row-name').click();
@@ -202,6 +204,11 @@ async function test(width, height, phone = false, calm = false) {
   assert.equal(await canvas.isVisible(), true);
   await p.click('[data-feature="blog"]');
   await p.waitForSelector('.row.current');
+  await p.goto('/blogs/shura/');
+  await p.click('.blog .prose a');
+  await p.waitForSelector('.detail[data-id="sufra"]');
+  await p.goBack();
+  await p.waitForSelector('.detail[data-id="shura"]');
   await p.goto('/blogs/usc-high-tech/');
   await p.waitForSelector('.detail.blog');
   await p.click('.detail__next');

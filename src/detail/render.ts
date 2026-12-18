@@ -203,6 +203,7 @@ export function renderDetail(item: Item): DetailView {
 
   // Include links from Markdown and photo credits as well as the action buttons.
   for (const link of el.querySelectorAll<HTMLAnchorElement>('a[href]')) {
+    if (item.type === 'blog' && link.getAttribute('href')?.startsWith('/projects/')) link.dataset.nav = '';
     if (!opensNewTab(link.getAttribute('href')!)) continue;
     link.target = '_blank';
     link.relList.add('noopener', 'noreferrer');

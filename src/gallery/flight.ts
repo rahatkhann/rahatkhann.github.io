@@ -1,5 +1,8 @@
 import dust from './dust.webp?url';
 
+const duration = 2950;
+const revealAt = 2180;
+
 const smooth = (a: number, b: number, t: number) => {
   const x = Math.max(0, Math.min(1, (t - a) / (b - a)));
   return x * x * (3 - 2 * x);
@@ -32,12 +35,52 @@ function starfield(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d', { alpha: false })!;
   const clouds = new Image();
   clouds.src = dust;
-  const trails = ['#97c3ff', '#dbdaff', '#ffbf8e', '#bfacff'].map(color =>
-    sprite(128, [[0, color+'00'], [.6, color+'93'], [.92, color], [1, '#fff1dc']], true));
-  const aura = sprite(512, [[0,'#ffc399'],[.055,'#fd8eaece'],[.19,'#cc5fc782'],[.46,'#6841c643'],[1,'#4620af00']]);
-  const core = sprite(384, [[0,'#fff2e6'],[.08,'#ffdcbd'],[.18,'#ffb3b4bc'],[.42,'#ff85bf4c'],[1,'#dc69f500']]);
-  const flare = sprite(512, [[0,'#ffe7d9'],[.12,'#e2c5fcbd'],[.5,'#948dff47'],[1,'#5379ff00']]);
-  const stars = Array.from({length: innerWidth < 760 ? 580 : 1150}, (_, i) => {
+  const trails = ['#66bbff', '#b8eaff', '#84aaff', '#e1faff'].map(color =>
+    sprite(128, [[0, color+'00'], [.62, color+'6b'], [.94, color], [1, '#eafaff']], true));
+  const aura = sprite(512, [[0,'#44c8ff'],[.1,'#258effc4'],[.32,'#105bc980'],[.62,'#0541aa34'],[1,'#05105c00']]);
+  const core = sprite(384, [[0,'#efffff'],[.08,'#b6f3ff'],[.18,'#6ce8ffca'],[.42,'#369eff63'],[1,'#005aff00']]);
+  const flare = sprite(512, [[0,'#e1faff'],[.1,'#74dfffcf'],[.42,'#4a95ff53'],[1,'#2670ff00']]);
+  // A dark body edged by scattered light. The brighter arc is painted once
+  // and rotates with the orbit, independently of the camera's forward motion.
+  const planet = sprite(768, [[0,'#020712'],[.39,'#020815'],[.466,'#061329'],
+    [.49,'#144787'],[.498,'#83ddff'],[.502,'#6bcaff'],[.517,'#238aff99'],
+    [.55,'#196aed55'],[.72,'#0738a71f'],[1,'#0029aa00']]);
+  const rim = planet.getContext('2d')!;
+  rim.translate(384,384);
+  rim.lineCap = 'round';
+  for (const [width, angle, opacity] of [[14,.78,.09],[8,.59,.18],[4,.46,.36],[2,.32,.91]]) {
+    rim.beginPath();
+    rim.arc(0,0,192,-angle,angle);
+    rim.lineWidth = width;
+    rim.strokeStyle = 'rgba(191,247,255,' + opacity + ')';
+    rim.stroke();
+  }
+  // Pre-render the dust belt's near and far arcs separately for occlusion.
+  function belt(near: boolean) {
+    const strip = document.createElement('canvas');
+    strip.width = 1024;
+    strip.height = 256;
+    const c = strip.getContext('2d')!;
+    c.translate(512,128);
+    c.scale(1,near ? 1 : -1);
+    for (let i = 0; i < 42; i++) {
+      const r = 310 + Math.random() ** 2 * 180;
+      c.beginPath();
+      c.ellipse(0,0,r,r*.24,0,0,Math.PI);
+      c.lineWidth = i % 7 ? .8 : 2;
+      c.strokeStyle = i % 7 ? '#468eff1c' : '#7ad8ff39';
+      c.stroke();
+    }
+    for (let i = 0; i < 3100; i++) {
+      const a = Math.random()*Math.PI, r = 305 + Math.random() ** 1.6 * 190;
+      const size = .4 + Math.random() ** 5 * 3;
+      c.fillStyle = i % 6 ? '#8aceff73' : '#dcfaff';
+      c.fillRect(r*Math.cos(a), r*.24*Math.sin(a)+(Math.random()-.5)*8, size*1.6, size);
+    }
+    return strip;
+  }
+  const far = belt(false), near = belt(true);
+  const stars = Array.from({length: innerWidth < 760 ? 520 : 980}, (_, i) => {
     const angle = Math.random() * 2 * Math.PI;
     // Different depths cross the camera at different speeds. A small offset
     // between passes keeps the same streak from repeating in the same lane.
@@ -46,31 +89,30 @@ function starfield(canvas: HTMLCanvasElement) {
   });
   let w = 0, h = 0, lite = false;
   function resize() {
-    const ratio = Math.min(2, devicePixelRatio, (lite ? 810 : 1360) / Math.max(innerWidth, innerHeight));
+    const ratio = Math.min(1.5, devicePixelRatio, (lite ? 780 : 1120) / Math.max(innerWidth, innerHeight));
     w = canvas.width = Math.round(innerWidth * ratio);
     h = canvas.height = Math.round(innerHeight * ratio);
   }
   resize();
-  function draw(t: number) {
-    const approach = smooth(0, 3.18, t);
-    const bloom = smooth(2.28, 3.28, t);
-    // Decelerate inside the glow so the streaks settle before the handoff.
-    const flight = .52 * t + .235 * t * t - 1.42 * Math.max(0, t - 2.5) ** 2;
-    const distance = .42 * t + .14 * t * t;
+  function draw(progress: number) {
+    const approach = smooth(0, 1, progress);
+    const bloom = smooth(.71, 1, progress);
+    const flight = 1.15*progress + 2.25*progress**2 - 10.5*Math.max(0,progress-.8)**2;
+    const distance = 1.05*progress + 1.73*progress**2;
     const span = Math.hypot(w,h), scale = Math.min(w,h);
     const cx = w * .5, cy = h * .5;
     ctx.setTransform(1,0,0,1,cx,cy);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = '#090812';
+    ctx.fillStyle = '#030914';
     ctx.fillRect(-cx,-cy,w,h);
     if (clouds.naturalWidth) {
       // Exponential zoom keeps the apparent speed up. Dissolve into the
       // next rotated cloud before the current one runs out of detail.
       const layer = Math.floor(distance);
       const phase = distance - layer;
-      const mix = smooth(.48, 1, phase);
+      const mix = smooth(.68, 1, phase);
       const width = Math.max(w, h * 4 / 3) * 1.12 * 3.4 ** phase;
-      const opacity = .26 + approach * .62;
+      const opacity = .42 + approach * .41;
       for (let i = 0; i <= 1; i++) {
         if (i && !mix) break;
         const sign = (layer + i) % 2 ? -1 : 1;
@@ -88,19 +130,19 @@ function starfield(canvas: HTMLCanvasElement) {
       ctx.globalAlpha = opacity;
       ctx.drawImage(image,-radius,-height,2*radius,2*height);
     };
-    const radius = scale * (.22 + .33 * approach + bloom * .46);
-    veil(aura, radius, radius, .62 + .36 * approach);
+    const glow = scale * (.24 + .38 * approach + bloom * .21);
+    veil(aura, glow, glow, .6 + .24 * approach);
     // A second, earlier camera position gives the projected exposure trail.
-    const shutter = (.042 + .104 * approach) * (1 - .94 * bloom);
+    const shutter = (.045 + .118 * approach) * (1 - .94 * bloom);
     for (let i = 0; i < stars.length; i++) {
       const star = stars[i];
-      if (lite && star.light < .09) continue;
+      if (star.light < (lite ? .08 : .01) + .26 * bloom) continue;
       const pass = star.z + flight * star.speed;
       const z = 1 - (pass % 1);
       const u = Math.floor(pass) % 2 ? -star.u : star.u;
       const v = Math.floor(pass) % 4 >= 2 ? -star.v : star.v;
       const d = star.r / z;
-      if (d > .85 || Math.abs(star.u*d*span) > cx*1.45 || Math.abs(star.v*d*span) > cy*1.6) continue;
+      if (d < .025 || d > .85 || Math.abs(star.u*d*span) > cx*1.45 || Math.abs(star.v*d*span) > cy*1.6) continue;
       const tail = star.r / (z + shutter * star.speed);
       const length = Math.max(1.5, span * (d - tail));
       const thickness = Math.max(1.5, scale * (.0012 + star.light * .0028) * (.65 + d * 2));
@@ -108,11 +150,35 @@ function starfield(canvas: HTMLCanvasElement) {
       ctx.globalAlpha = (.24 + .62 * star.light) * smooth(1,.76,z) * (1 - .86 * bloom);
       ctx.drawImage(star.trail, span * d - length,-thickness * .5,length,thickness);
     }
-    // One slow, localized bloom. The outer field stays dark throughout.
-    const size = scale * (.042 + .088 * approach + .33 * bloom);
-    veil(flare, w*(.17+.46*bloom), scale*(.02+.07*bloom), .46+.38*bloom);
-    veil(flare, w*(.25+.35*bloom), scale*(.0025+.008*bloom), .68);
-    veil(core, size, size, 1);
+    const radius = scale * (.036 + .105 * approach + .22 * bloom ** 2);
+    const orbit = -.42 + .24 * approach;
+    const drawOrbit = (image: HTMLCanvasElement) => {
+      ctx.setTransform(1,0,0,1,cx,cy);
+      ctx.rotate(orbit);
+      ctx.globalAlpha = .95 * (1 - bloom);
+      ctx.drawImage(image,-2.8*radius,-.7*radius,5.6*radius,1.4*radius);
+    };
+    if (bloom < .98) drawOrbit(far);
+    ctx.setTransform(1,0,0,1,cx,cy);
+    const angle = -2.54 + 1.68 * approach;
+    ctx.rotate(angle);
+    ctx.globalAlpha = 1 - smooth(.22,1,bloom);
+    if (bloom < .98) {
+      ctx.drawImage(planet,-radius*2,-radius*2,4*radius,4*radius);
+      drawOrbit(near);
+    }
+    // Track the sunrise along the limb, then bring its focus to the
+    // vanishing point just before the photo sphere takes its place.
+    const offset = radius * (1 - bloom);
+    const sunX = cx + Math.cos(angle)*offset, sunY = cy + Math.sin(angle)*offset;
+    const size = scale * (.039 + .051*approach + .25*bloom);
+    ctx.setTransform(1,0,0,1,sunX,sunY);
+    ctx.globalAlpha = .82;
+    ctx.drawImage(core,-size,-size,size*2,size*2);
+    const length = scale * (.18 + .18*approach + .52*bloom);
+    const height = scale * (.006 + .015*bloom);
+    ctx.globalAlpha = .67;
+    ctx.drawImage(flare,-length,-height,length*2,height*2);
   }
   function simplify() {
     lite = true;
@@ -123,7 +189,7 @@ function starfield(canvas: HTMLCanvasElement) {
 
 export function enterSite(home: HTMLElement, reduced: MediaQueryList, reveal: (skip: boolean) => void) {
   if (!document.body.classList.contains('arriving')) return;
-  if (document.hidden || reduced.matches || performance.now() > 1600) {
+  if (document.hidden || reduced.matches || performance.now() > 1100) {
     document.body.classList.remove('arriving');
     return;
   }
@@ -134,8 +200,8 @@ export function enterSite(home: HTMLElement, reduced: MediaQueryList, reveal: (s
   const field = starfield(canvas);
   const controller = new AbortController();
   const options = { signal: controller.signal };
-  // Count slow script loads against the five-second limit.
-  const start = Math.min(420, performance.now());
+  // Keep time spent fetching scripts inside the three-second budget.
+  const start = performance.now();
   let frame = 0, shown = false;
   let previous = 0, slow = 0, simplified = false;
   const show = (skip: boolean) => {
@@ -153,32 +219,30 @@ export function enterSite(home: HTMLElement, reduced: MediaQueryList, reveal: (s
     home.inert = false;
     overlay.remove();
   }
-  const timeout = window.setTimeout(finish, Math.min(4480, 4870 - performance.now()));
+  const timeout = window.setTimeout(finish, 3000 - start);
   function tick(now: number) {
-    const t = Math.max(0, now - start) / 1000;
-    if (t >= 4.3) return finish();
+    if (now >= duration) return finish();
     // Sustained missed frames trigger a single resolution drop, never a
     // change to the flight speed or to the portfolio's own canvas quality.
-    if (!simplified && previous && t > .08) {
-      slow = Math.max(0, slow + (now - previous > 22 ? 2 : -1));
+    if (!simplified && previous && now - start > 80) {
+      slow = Math.max(0, slow + (now - previous > 22 ? 3 : -1));
       if (slow >= 6) {
         field.simplify();
         simplified = true;
       }
     }
     previous = now;
-    if (t < 3.22) {
-      field.draw(t);
+    if (now < revealAt) {
+      field.draw(Math.max(0, now - start) / (revealAt - start));
       frame = requestAnimationFrame(tick);
       return;
     }
     // Stop the flight loop before the globe starts drawing. Composite the
     // final glow without reallocating the canvas during the crossfade.
-    field.draw(3.22);
+    field.draw(1);
     show(false);
     overlay.classList.add('release');
-    const timing = { duration: (4.3 - t) * 1000, easing: 'ease-in-out', fill: 'forwards' as const };
-    canvas.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.32)' }], timing);
+    const timing = { duration: duration - now, easing: 'ease-in-out', fill: 'forwards' as const };
     overlay.animate([{ opacity: 1 }, { opacity: 0 }], timing).onfinish = finish;
   }
   try { sessionStorage.setItem('rk-intro', 'seen'); } catch { /* storage disabled */ }
