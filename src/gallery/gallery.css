@@ -439,6 +439,8 @@ img[src="/blank.svg"] {
 .detail.blog .prose a { color:var(--c-accent); text-underline-offset:3px }
 .detail.blog .prose a:hover { color:var(--c-accent-hover) }
 .detail.blog .detail__rest { padding-top:0 }
+.detail .gallery figure { margin:0 }
+.detail .gallery img { display:block; max-height:80vh; width:auto; max-width:100% }
 .detail.blog .detail__next { margin-top:0 }
 @media(max-width:1320px) {
   .identity p span { display:none }

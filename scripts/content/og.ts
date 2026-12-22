@@ -14,7 +14,7 @@ import { displayFont, displayItalicFont, manropeFont, textPath, type Font } from
 import { ROOT } from './paths.ts';
 
 /** Bump to regenerate every preview (the build caches them by content). */
-export const OG_VERSION = 'gallery-6';
+export const OG_VERSION = 'gallery-7';
 
 const W = 1200;
 const H = 630;

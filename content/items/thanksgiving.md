@@ -11,6 +11,7 @@ summary: "A full house for Thanksgiving."
 description: "My cousins came over for Thanksgiving this year. It was one of those days when there are a few conversations going on at once and you’re trying to follow all of them."
 spineColor: navy
 accentColor: "#72b8ff"
+alt: "Rahat and three cousins drinking soda in a row under string lights"
 ---
 
 We spent a lot of time just hanging out and laughing. Having everyone over was my favorite part of the holiday.

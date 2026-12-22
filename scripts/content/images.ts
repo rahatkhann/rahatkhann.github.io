@@ -175,7 +175,7 @@ async function renderArt(item: ItemWithoutImages, src: Source, artHash: string) 
 
 /* ---------------- gallery ---------------- */
 
-async function renderGallery(item: ItemWithoutImages): Promise<Item['galleryOut']> {
+export async function renderGallery(item: ItemWithoutImages): Promise<Item['galleryOut']> {
   if (!item.gallery?.length) return undefined;
   const out: NonNullable<Item['galleryOut']> = [];
   for (let i = 0; i < item.gallery.length; i++) {

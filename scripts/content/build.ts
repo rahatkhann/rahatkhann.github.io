@@ -6,7 +6,8 @@ import { marked } from 'marked';
 import { tape, art, onTape } from '../../src/theme/tokens.ts';
 import { itemRoute, BADGE, COVER_LINE } from '../../src/routes.ts';
 import type { Item, ItemFrontmatter, SiteConfig, Links, Content, ObjectFormat, ObjectGeom, ShelfConfig } from '../../src/types.ts';
-import { processItemImages, generateOgImages } from './images.ts';
+import { processItemImages, generateOgImages, renderGallery } from './images.ts';
+import { photoFile } from './og.ts';
 import { ROOT, CONTENT_DIR } from './paths.ts';
 import { generateIcons } from './icons.ts';
 import { readNotes, readRoom } from './room.ts';
@@ -135,7 +136,8 @@ export async function build() {
     const images = fm.type === 'blog' && !fm.photo ? {
       cover: { src: '/blank.svg', srcset: '', width: 400, height: 500 },
       spineArt: { src: '/blank.svg', width: 400, height: 500 },
-      og: '/generated/og/site.jpg',
+      og: photoFile(base) ? `/generated/og/${fm.id}.jpg` : '/generated/og/site.jpg',
+      galleryOut: await renderGallery(base),
     } : await processItemImages(base);
     items.push({ ...base, ...images } as Item);
   }
@@ -146,7 +148,7 @@ export async function build() {
   if (!portrait.placeholder) site.portrait = { src: portrait.src, srcset: portrait.srcset, w: portrait.w, h: portrait.h, alt: portrait.alt };
   // link previews last: About's uses the cropped portrait
   const portraitFile = portrait.placeholder ? null : join(ROOT, 'public', portrait.src.replace(/^\//, ''));
-  await generateOgImages(items.filter(i => i.cover.src !== '/blank.svg'), site, portraitFile);
+  await generateOgImages(items.filter(i => i.type !== 'blog' || photoFile(i)), site, portraitFile);
   const out: Content = { site, links, room, notes, items };
   mkdirSync(join(ROOT, 'src/generated'), { recursive: true });
   writeFileSync(join(ROOT, 'src/generated/content.json'), JSON.stringify(out, null, 2));

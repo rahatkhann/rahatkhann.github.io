@@ -17,6 +17,10 @@ alt: "The ARTEMIS aim-assist bow"
 motif: compass
 order: 1
 featured: true
+gallery:
+  - src: artemis-bow.webp
+    alt: "A hand holding the ARTEMIS bow, with a Raspberry Pi, camera and jumper wires mounted above the grip"
+    caption: "The bow, with its Raspberry Pi and camera"
 ---
 
 ## The idea

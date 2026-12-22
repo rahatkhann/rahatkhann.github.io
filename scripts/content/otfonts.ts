@@ -57,8 +57,12 @@ export function textPath(font: Font, text: string, o: TextOpts): { d: string; wi
   let x = o.x - (o.anchor === 'middle' ? w / 2 : o.anchor === 'end' ? w : 0);
   let d = '';
   glyphs.forEach((g: Font, i: number) => {
-    d += g.getPath(x, o.y, o.size).toPathData(2);
+    const p = g.getPath(x, o.y, o.size);
+    // toPathData gives NaN for coordinates a hair off a whole number, and librsvg stops drawing there
+    for (const c of p.commands) for (const k in c) if (typeof c[k] === 'number') c[k] = Math.round(c[k] * 100) / 100;
+    d += p.toPathData(2);
     x += adv[i] + tr;
   });
+  if (d.includes('NaN')) throw new Error(`textPath: broken outline for "${text}"`);
   return { d, width: w };
 }

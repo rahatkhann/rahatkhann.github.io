@@ -86,8 +86,16 @@ function timeline(entries: NonNullable<Item['timeline']>): string {
     .join('')}</ol>`;
 }
 
+function gallery(item: Item): string {
+  if (!item.galleryOut?.length) return '';
+  const figures = item.galleryOut.map(
+    (g) => `<figure>${imgTag(g, g.alt, '(min-width: 720px) 60vw, 90vw')}${g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : ''}</figure>`,
+  );
+  return section('Photos', `<div class="gallery">${figures.join('')}</div>`);
+}
+
 function sections(item: Item): string {
-  if (item.type === 'blog') return '';
+  if (item.type === 'blog') return gallery(item);
   const out: string[] = [];
   const body = bodySections(item.bodyHtml);
   if (item.type === 'vlog') out.push(embed(item));
@@ -123,18 +131,7 @@ function sections(item: Item): string {
       out.push(body);
       out.push(list('Tech used', item.tags, 'dsec--tags'));
       out.push(list('What I learned', item.learned ?? []));
-      if (item.galleryOut?.length)
-        out.push(
-          section(
-            'Gallery',
-            `<div class="gallery">${item.galleryOut
-              .map(
-                (g) =>
-                  `<figure>${imgTag(g, g.alt, '(min-width: 720px) 40vw, 90vw')}${g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : ''}</figure>`,
-              )
-              .join('')}</div>`,
-          ),
-        );
+      out.push(gallery(item));
   }
   return out.join('');
 }
@@ -192,7 +189,7 @@ export function renderDetail(item: Item): DetailView {
         ${secondary ? `<ul class="detail__links">${secondary}</ul>` : ''}
       </div>
     </div>
-    <figure class="detail__figure"><img src="${photo(item)}" alt="${item.id === 'about' ? esc(content.site.portrait?.alt ?? item.title) : ''}">
+    <figure class="detail__figure"><img src="${photo(item)}" alt="${item.id === 'about' ? esc(content.site.portrait?.alt ?? item.title) : item.type === 'blog' ? esc(item.alt ?? '') : ''}">
       ${item.id === 'artemis' ? `<figcaption class="photo-credit">Archery study · <a href="https://commons.wikimedia.org/wiki/File:Archery_Arrows_in_Paper_Target.jpg">Jack Soley</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · cropped</figcaption>` : ''}
     </figure>
   </div>

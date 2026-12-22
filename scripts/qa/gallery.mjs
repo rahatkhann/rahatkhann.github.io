@@ -237,6 +237,14 @@ async function test(width, height, phone = false, calm = false) {
   await p.waitForSelector('.detail[data-id="sufra"]');
   await p.goBack();
   await p.waitForSelector('.detail[data-id="shura"]');
+  await p.goto('/blogs/big-bear/');
+  await p.waitForSelector('.detail.blog .gallery img');
+  assert.equal(await p.locator('.gallery img[alt]:not([alt=""])').count(), 3);
+  for (const img of await p.locator('.detail img').all()) {
+    await img.scrollIntoViewIfNeeded();
+    await img.evaluate(i => i.decode());
+  }
+  await shot('blog-photos');
   await p.goto('/blogs/usc-high-tech/');
   await p.waitForSelector('.detail.blog');
   await p.click('.detail__next');
