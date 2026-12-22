@@ -25,7 +25,7 @@ export function renderHome(d: HomeData) {
       <a class="wordmark" href="/" data-nav>${esc(d.name).replace(/ (\S+)$/, ' <em>$1</em>')}</a>
       <p>Electrical &amp; Computer Engineering<span aria-hidden="true"> · </span><br>University of Southern California</p>
     </div>
-    <nav class="directory glass-panel" aria-label="Portfolio">
+    <nav class="directory tabs" aria-label="Portfolio">
       <a href="/?view=list" data-nav data-feature="all" hidden>Everything</a>
       <a href="/me/about" data-nav data-feature="about">About Me</a>
       <a href="/projects/" data-nav data-feature="project">Projects</a>
@@ -48,7 +48,7 @@ export function renderHome(d: HomeData) {
     </section>
     <section class="index" hidden></section>
     <nav class="mode" aria-label="View">
-      <span class="glass-panel">
+      <span class="tabs">
         <a data-nav href="/" aria-label="Globe" title="Globe">${icon('globe')}<span>Globe</span></a>
         <a data-nav href="/?view=list" aria-label="List" title="List">${icon('list')}<span>List</span></a>
       </span>

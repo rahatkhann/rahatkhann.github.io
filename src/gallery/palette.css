@@ -33,23 +33,16 @@
   top:var(--y);
   left:var(--x);
   opacity:0;
-  filter:blur(4px);
   transform:translate(calc(var(--x) * .3),calc(var(--y) * .3)) scale(.56);
-  transition:transform .19s ease-in, opacity .16s, filter .16s;
+  transition:transform .19s ease-in, opacity .16s;
 }
 #theme-options button::before {
   content:'';
   box-sizing:border-box;
-  width:19px;
-  height:19px;
+  width:16px;
+  height:16px;
   border-radius:50%;
-  border:1px solid rgb(var(--orb) / .86);
-  border-top-color:#ffffffad;
-  background:
-    radial-gradient(ellipse 65% 50% at 33% 7%, #ffffff98, transparent),
-    radial-gradient(ellipse 76% 48% at 70% 104%, rgb(var(--orb) / .63), transparent),
-    linear-gradient(150deg, rgb(var(--orb)), rgb(var(--orb) / .28)), #090913;
-  box-shadow:0 0 0 2px var(--c-paper), 0 1px 10px rgb(var(--orb) / .25);
+  background:rgb(var(--orb));
   transition:scale .18s var(--ease);
 }
 .palette [data-color="red"]    { --orb:241 53 87;   --x:0px;  --y:-64px; --delay:0ms }
@@ -58,10 +51,9 @@
 #theme-options:not([inert]) button {
   pointer-events:auto;
   opacity:1;
-  filter:blur(0);
   transform:none;
   transition:transform .38s cubic-bezier(.18,1.46,.32,1) var(--delay),
-    opacity .18s var(--delay), filter .26s var(--delay);
+    opacity .18s var(--delay);
 }
 #theme-options button[aria-pressed="true"]::before {
   outline:1px solid var(--c-ink);

@@ -30,7 +30,7 @@ const selected = { all: 0, blog: 0, about: 0, experience: 0, project: 0 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const pad = (n: number) => String(n).padStart(2, '0');
 
-// Each panel has one highlight. Read geometry on target changes and resize
+// Each panel has one sliding underline. Read geometry on target changes and resize
 // only. Offset coordinates stay local even when the footer becomes fixed.
 function bindPanel(panel: HTMLElement) {
   const links = panel.querySelectorAll('a');
@@ -44,8 +44,8 @@ function bindPanel(panel: HTMLElement) {
     if (!target) return;
     const x = target.offsetLeft, width = target.offsetWidth;
     panel.style.setProperty('--slide', slide ? '.32s' : '0s');
-    panel.style.setProperty('--bubble-x', x + 'px');
-    panel.style.setProperty('--bubble-width', width + 'px');
+    panel.style.setProperty('--line-x', x + 'px');
+    panel.style.setProperty('--line-width', width + 'px');
   }
 
   for (const link of links) {
@@ -141,7 +141,7 @@ export function startGallery() {
   }
 
   const directory = home.querySelectorAll<HTMLAnchorElement>('[data-feature]');
-  const panels = Array.from(home.querySelectorAll<HTMLElement>('.glass-panel'), bindPanel);
+  const panels = Array.from(home.querySelectorAll<HTMLElement>('.tabs'), bindPanel);
 
   function browseItem(delta = 0) {
     const group = activeGroup();
