@@ -2,7 +2,7 @@
 
 [Archery Arrows in Paper Target](https://commons.wikimedia.org/wiki/File:Archery_Arrows_in_Paper_Target.jpg) by Jack Soley, 2020. The version in `artemis.webp` is auto-oriented, center-cropped, resized and encoded as WebP. The original photograph and this version are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). It illustrates archery and does not show the ARTEMIS prototype.
 
-`medesign.webp` is the UroTrack concept render from the MEDesign team’s Fall 2026 presentation.
+`medesign.webp` and `urotrack.webp` are the UroTrack concept render from the MEDesign team’s Fall 2026 presentation.
 
 The remaining WebP images in this directory are AI-generated editorial illustrations. About uses Rahat’s own portrait from the content folder.
 
