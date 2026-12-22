@@ -279,6 +279,7 @@ export function startGallery() {
     back.className = 'back';
     back.innerHTML = `${icon('left')} Back`;
     back.onclick = close;
+    view.el.setAttribute('role', 'main'); // the gallery's own main is inert behind it
     detail.replaceChildren(back, view.el);
     view.title.focus({ preventScroll: true });
     motion.play(view.el, [{opacity:0}, {opacity:1}], 340);

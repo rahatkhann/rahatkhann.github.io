@@ -32,7 +32,7 @@ export function mountList(root: HTMLElement, section: Section, group: Item[], st
   const title = labels[section];
   root.innerHTML = `
     <div class="index-bar">
-      <h2>${title}<sup>${group.length}</sup></h2>
+      <h1>${title}<sup>${group.length}</sup></h1>
     </div>
     <div class="entries">
       <a class="stack" data-nav>

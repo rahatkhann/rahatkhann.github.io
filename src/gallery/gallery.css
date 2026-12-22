@@ -173,7 +173,7 @@ body { font: 470 16px/1.42 var(--font-sans); letter-spacing: -.012em }
 .listing .socials { position:fixed; bottom:14px }
 .index { padding-top:calc(var(--top) + clamp(82px,8.5vw,144px)) }
 .index-bar { display:flex; justify-content:space-between; align-items:baseline; padding:0 var(--edge); margin-bottom:clamp(22px,4vh,55px) }
-.index-bar h2 { margin:0; font:400 clamp(42px,4.2vw,76px)/1 var(--font-display); letter-spacing:-.035em }
+.index-bar h1 { margin:0; font:400 clamp(42px,4.2vw,76px)/1 var(--font-display); letter-spacing:-.035em }
 .index-bar sup { font:500 .26em var(--font-sans); vertical-align:top; display:inline-block; margin:.48em 0 0 .6em; letter-spacing:0; color:var(--c-accent) }
 .entries { position:relative; padding-bottom:4vh }
 .row {
@@ -204,6 +204,7 @@ body { font: 470 16px/1.42 var(--font-sans); letter-spacing: -.012em }
 
 /* Detail pages share the photographs with the index and reuse the authored content. */
 .reading { overflow:hidden }
+.reading .skip-link { display:none }
 .back { position:fixed; top:var(--top); left:var(--edge); gap:9px; z-index:calc(var(--z-detail) + 1); font-size:16px }
 .detail { --d-pad-l:9vw; --d-pad-r:9vw }
 .detail .detail__hero { padding-top:112px; justify-content:space-evenly; min-height:min(92vh,980px) }
@@ -262,7 +263,7 @@ body { font: 470 16px/1.42 var(--font-sans); letter-spacing: -.012em }
   .listing { padding-bottom:105px }
   .index { padding-top:90px }
   .index-bar { gap:9px; flex-wrap:wrap;align-items:center;margin-bottom:15px }
-  .index-bar h2 { font-size:36px }
+  .index-bar h1 { font-size:36px }
   .entries { padding-bottom:55px }
   .stack { position:sticky; top:74px; display:block; left:auto; transform:none; width:100%; aspect-ratio:auto; height:clamp(170px,34vh,335px);background:var(--c-paper) }
   .plate { margin:auto; inset:14% 0 0; height:74%; aspect-ratio:5/6 }
@@ -313,7 +314,7 @@ body { font: 470 16px/1.42 var(--font-sans); letter-spacing: -.012em }
   .listing .mode { padding:2px 0 6px }
   .index { padding-top:70px }
   .index-bar { margin-bottom:14px }
-  .index-bar h2 { font-size:32px }
+  .index-bar h1 { font-size:32px }
   .row { font-size:14px; scroll-margin-top:72px }
 }
 @media(min-width:551px) and (max-width:800px) and (max-height:500px) {
